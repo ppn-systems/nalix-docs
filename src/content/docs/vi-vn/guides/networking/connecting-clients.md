@@ -1,6 +1,6 @@
 ---
 title: Phiên kết nối Client
-description: "Hướng dẫn này trình bày cách tạo, cấu hình và kết nối một phiên client bằng Nalix.SDK. Nó tập trung vào bề mặt SDK thực tế trong cây mã nguồn hiện tại: TransportOptions, TcpSession, DatagramSession và các extension method của transport được xây dựng trên chúng..."
+description: "Hướng dẫn này trình bày cách tạo, cấu hình và kết nối một phiên client bằng Nalix.SDK. Nó tập trung vào bề mặt SDK thực tế trong cây mã nguồn hiện tại: TransportOptions, TcpSession, DatagramSession và các extension method của transport được xây dựng trên chúng."
 section: Guides
 ---
 

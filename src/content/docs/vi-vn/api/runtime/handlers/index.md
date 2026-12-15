@@ -1,6 +1,6 @@
 ---
 title: Nalix.Runtime.Handlers
-description: Nalix.Runtime.Handlers cung cấp mẫu controller cốt lõi và các handler giao thức tích hợp sẵn, quản lý luồng bắt tay cơ bản, quản lý phiên và logic điều khiển hệ thống của framework Nalix...
+description: Nalix.Runtime.Handlers cung cấp mẫu controller cốt lõi và các handler giao thức tích hợp sẵn, quản lý luồng bắt tay cơ bản, quản lý phiên và logic điều khiển hệ thống của framework Nalix.
 section: API Reference
 package: Nalix.Runtime
 ---

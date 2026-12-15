@@ -1,6 +1,6 @@
 ---
 title: How Packets Work
-description: A packet is a plain C# class with attributes that tell Nalix how to put it on the wire and read it back off. You write the class once, in a project shared by server and client,...
+description: A packet is a plain C# class with attributes that tell Nalix how to put it on the wire and read it back off. You write the class once, in a project shared by server and client, and both sides use the same definition.
 section: Concepts
 ---
 

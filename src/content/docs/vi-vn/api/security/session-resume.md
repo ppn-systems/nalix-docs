@@ -1,6 +1,6 @@
 ---
 title: Giao thức khôi phục phiên
-description: Khôi phục phiên cho phép kết nối lại với độ trễ thấp bằng cách bỏ qua handshake X25519 đầy đủ. Client có thể thiết lập lại một phiên bảo mật bằng các khóa đối xứng đã thương lượng trước đó và một session token hợp lệ, bằng cách sử dụng symmet...
+description: Khôi phục phiên cho phép kết nối lại với độ trễ thấp bằng cách bỏ qua handshake X25519 đầy đủ. Client có thể thiết lập lại một phiên bảo mật bằng các bí mật đối xứng đã thương lượng trước đó và một session token hợp lệ.
 section: API Reference
 package: Nalix.Codec / Nalix.Network
 ---

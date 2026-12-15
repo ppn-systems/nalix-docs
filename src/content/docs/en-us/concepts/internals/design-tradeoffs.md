@@ -1,6 +1,6 @@
 ---
 title: Design Tradeoffs
-description: Nalix is built for high-performance, real-time networking. Achieving this goal required making several intentional tradeoffs that prioritize runtime efficiency and predictabilit...
+description: Nalix is built for high-performance, real-time networking. Achieving this goal required making several intentional tradeoffs that prioritize runtime efficiency and predictability over development convenience.
 section: Concepts
 ---
 

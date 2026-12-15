@@ -1,6 +1,6 @@
 ---
 title: Zero-Allocation Hot Path
-description: To support thousands of concurrent connections with sub-millisecond latency, Nalix implements a "Zero-Allocation Hot Path." During peak traffic, the core networking loop execute...
+description: To support thousands of concurrent connections with sub-millisecond latency, Nalix implements a "Zero-Allocation Hot Path." During peak traffic, the core networking loop executes without triggering any managed heap allocations.
 section: Concepts
 ---
 

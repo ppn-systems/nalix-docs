@@ -1,6 +1,6 @@
 ---
 title: API phiên mức thấp
-description: Hướng dẫn Client Session chính tập trung vào các quy trình cấp cao như đăng ký gói tin có kiểu mạnh và các helper kết nối lại. Trang này bao gồm bề mặt transport cấp thấp được cung cấp bởi TransportSession, TcpSession và DatagramSession...
+description: Hướng dẫn Client Session chính tập trung vào các quy trình cấp cao như đăng ký gói tin có kiểu mạnh và các helper kết nối lại. Trang này bao gồm bề mặt transport cấp thấp được cung cấp bởi TransportSession, TcpSession và DatagramSession.
 section: Concepts
 ---
 

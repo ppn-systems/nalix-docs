@@ -1,6 +1,6 @@
 ---
 title: Kết nối WebSocket
-description: Lớp WebSocketConnection đại diện cho một kết nối WebSocket full-duplex đang hoạt động giữa máy chủ và client. Nó bao bọc kiểu System.Net.WebSockets.WebSocket chuẩn...
+description: Lớp WebSocketConnection đại diện cho một kết nối WebSocket full-duplex đang hoạt động giữa máy chủ và client. Nó bao bọc kiểu System.Net.WebSockets.WebSocket chuẩn và triển khai IConnection để thống nhất với các abstraction transport của Nalix.
 section: API Reference
 package: Nalix.Network
 ---

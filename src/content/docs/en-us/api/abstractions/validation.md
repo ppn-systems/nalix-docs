@@ -1,6 +1,6 @@
 ---
 title: Validation Attributes
-description: Nalix provides AOT-safe validation attributes in Nalix.Abstractions.Validation as replacements for System.ComponentModel.DataAnnotations. These attributes are read by the Config...
+description: Nalix provides AOT-safe validation attributes in Nalix.Abstractions.Validation as replacements for System.ComponentModel.DataAnnotations. These attributes are read by the ConfigurationGenerator source generator at compile time — no runtime reflection or DataAnnotations dependency is required.
 section: API Reference
 package: Nalix.Abstractions
 ---

@@ -1,6 +1,6 @@
 ---
 title: Giao thức handshake
-description: Nalix triển khai giao thức handshake không tin cậy-mặc định (zero-trust) dựa trên X25519 (Curve25519) Elliptic Curve Diffie-Hellman (ECDH). Giao thức này đảm bảo mỗi session được mã hóa bằng một khóa phiên duy nhất, không bao giờ được truyền trên đường truyền...
+description: Nalix triển khai giao thức handshake bảo mật cao, theo mô hình zero-trust, dựa trên X25519 (Curve25519) Elliptic Curve Diffie-Hellman (ECDH). Giao thức này đảm bảo mỗi session được mã hóa bằng một khóa phiên duy nhất, không bao giờ được truyền trên đường truyền.
 section: Concepts
 ---
 

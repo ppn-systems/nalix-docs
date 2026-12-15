@@ -1,6 +1,6 @@
 ---
 title: DataWriter
-description: Nalix.Environment.Memory.DataWriter is a mutable, growable, high-performance write buffer implemented as a ref struct. It is specifically designed to handle high-throughput seri...
+description: Nalix.Environment.Memory.DataWriter is a mutable, growable, high-performance write buffer implemented as a ref struct. It is specifically designed to handle high-throughput serialization with minimal overhead.
 section: API Reference
 package: Nalix.Environment
 ---

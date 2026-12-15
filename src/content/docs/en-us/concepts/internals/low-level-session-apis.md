@@ -1,6 +1,6 @@
 ---
 title: Low-Level Session APIs
-description: The primary Client Session Guide focuses on high-level workflows like strongly-typed packet subscriptions and reconnect helpers. This page covers the lower-level transport surfa...
+description: The primary Client Session Guide focuses on high-level workflows like strongly-typed packet subscriptions and reconnect helpers. This page covers the lower-level transport surface exposed by TransportSession, TcpSession, and DatagramSession.
 section: Concepts
 ---
 

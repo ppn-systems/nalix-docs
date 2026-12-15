@@ -1,6 +1,6 @@
 ---
 title: Concepts Overview
-description: These pages explain the ideas behind Nalix in plain language — what a packet is, how a request reaches your code, and what's encrypted by default. You don't need all of them bef...
+description: These pages explain the ideas behind Nalix in plain language — what a packet is, how a request reaches your code, and what's encrypted by default. You don't need all of them before you start; Quick Start gets you running first.
 section: Concepts
 ---
 

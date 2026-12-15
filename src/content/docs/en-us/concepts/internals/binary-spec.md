@@ -1,6 +1,6 @@
 ---
 title: Nalix Binary Serialization Specification
-description: This document defines the wire format used by the Nalix framework for packet serialization. It is intended for developers implementing Nalix SDKs in languages other than C# (e.g...
+description: This document defines the wire format used by the Nalix framework for packet serialization. It is intended for developers implementing Nalix SDKs in languages other than C# (e.g., Rust, Go, TypeScript).
 section: Concepts
 ---
 

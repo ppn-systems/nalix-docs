@@ -1,6 +1,6 @@
 ---
 title: Idle Connection Timeout
-description: Nalix provides a built-in mechanism to automatically detect and disconnect client connections that have been inactive for a specified duration. This is critical for reclaiming r...
+description: Nalix provides a built-in mechanism to automatically detect and disconnect client connections that have been inactive for a specified duration. This is critical for reclaiming resources and protecting against persistent connection exhaustion (Slowloris-style attacks).
 section: Guides
 ---
 

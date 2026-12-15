@@ -1,6 +1,6 @@
 ---
 title: Nalix.Runtime.Handlers
-description: Nalix.Runtime.Handlers provides the core controller pattern and built-in protocol handlers that manage the basic handshaking, session management, and system control logic of the...
+description: Nalix.Runtime.Handlers provides the core controller pattern and built-in protocol handlers that manage the basic handshaking, session management, and system control logic of the Nalix framework.
 section: API Reference
 package: Nalix.Runtime
 ---

@@ -1,6 +1,6 @@
 ---
 title: Real-Time Engine
-description: Nalix is designed around a real-time server model with long-lived sessions, predictable dispatch flow, and explicit throttling controls. This page explains the runtime mindset b...
+description: Nalix is designed around a real-time server model with long-lived sessions, predictable dispatch flow, and explicit throttling controls. This page explains the runtime mindset behind the network layer — how sessions, dispatch, and protection work together.
 section: Concepts
 ---
 

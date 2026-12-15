@@ -1,6 +1,6 @@
 ---
 title: Custom Packet Router
-description: This guide provides actionable instructions for implementing a custom packet router that leverages Nalix's shard-aware dispatch system to maintain strict sequential processing f...
+description: This guide provides actionable instructions for implementing a custom packet router that leverages Nalix's shard-aware dispatch system to maintain strict sequential processing for logically related connections (e.g., User, Room, or GameSession).
 section: Guides
 ---
 

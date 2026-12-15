@@ -1,6 +1,6 @@
 ---
 title: Securing Your Server
-description: Nalix encrypts a connection through a handshake, not through configuration you write by hand — turn it on with one call and the framework negotiates a shared key per connection....
+description: Nalix encrypts a connection through a handshake, not through configuration you write by hand — turn it on with one call and the framework negotiates a shared key per connection.
 section: Guides
 ---
 

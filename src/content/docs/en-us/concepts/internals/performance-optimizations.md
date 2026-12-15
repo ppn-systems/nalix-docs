@@ -1,6 +1,6 @@
 ---
 title: Performance Optimizations
-description: Nalix is engineered to minimize latency and maximize throughput on the networking hot path. This page explains the specific techniques used and why they matter for production wo...
+description: Nalix is engineered to minimize latency and maximize throughput on the networking hot path. This page explains the specific techniques used and why they matter for production workloads.
 section: Concepts
 ---
 

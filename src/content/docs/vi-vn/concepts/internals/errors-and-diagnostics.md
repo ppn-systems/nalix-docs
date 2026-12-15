@@ -1,6 +1,6 @@
 ---
 title: Lỗi & chẩn đoán
-description: Nalix dùng một hệ thống tín hiệu có cấu trúc để truyền các lỗi lúc chạy và vi phạm giao thức về cho client. Lỗi được báo cáo bằng các gói tín hiệu chuyên biệt (Directive, Handshake hoặc SessionResume) tùy theo vị trí lỗi trong pipeline xử lý...
+description: Nalix dùng một hệ thống tín hiệu có cấu trúc để truyền các lỗi lúc chạy và vi phạm giao thức về cho client. Lỗi được báo cáo bằng các gói tín hiệu chuyên biệt (Directive, Handshake hoặc SessionResume) tùy theo vị trí xảy ra lỗi trong pipeline xử lý.
 section: Concepts
 ---
 

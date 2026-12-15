@@ -1,6 +1,6 @@
 ---
 title: Hệ thống cấu hình
-description: Trang này giải thích cách cấu hình trở thành một máy chủ Nalix đang chạy. Nội dung bao gồm trình tự khởi tạo khi khởi động, xác thực tùy chọn, đăng ký service và mối quan hệ giữa cấu hình, dispatch và transport...
+description: Trang này giải thích cách cấu hình trở thành một máy chủ Nalix đang chạy. Nội dung bao gồm trình tự khởi tạo khi khởi động, xác thực tùy chọn, đăng ký service và mối quan hệ giữa cấu hình, dispatch và transport.
 section: Concepts
 ---
 

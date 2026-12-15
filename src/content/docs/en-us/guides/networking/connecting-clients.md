@@ -1,6 +1,6 @@
 ---
 title: Client Sessions
-description: "This guide walks through creating, configuring, and connecting a client session using Nalix.SDK. It focuses on the actual SDK surface in the current source tree: TransportOption..."
+description: "This guide walks through creating, configuring, and connecting a client session using Nalix.SDK. It focuses on the actual SDK surface in the current source tree: TransportOptions, TcpSession, DatagramSession, and the transport extension methods built on top of them."
 section: Guides
 ---
 

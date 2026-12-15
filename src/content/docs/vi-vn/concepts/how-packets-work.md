@@ -1,6 +1,6 @@
 ---
 title: Gói tin hoạt động như thế nào
-description: Gói tin là một lớp C# thuần với các thuộc tính cho Nalix biết cách đưa nó lên đường truyền và đọc lại từ đường truyền. Bạn viết lớp này một lần, trong một dự án dùng chung cho máy chủ và client,...
+description: Gói tin là một lớp C# thuần với các thuộc tính cho Nalix biết cách đưa nó lên đường truyền và đọc lại từ đường truyền. Bạn viết lớp này một lần, trong một dự án dùng chung cho máy chủ và client, và cả hai phía đều dùng cùng một định nghĩa.
 section: Concepts
 ---
 

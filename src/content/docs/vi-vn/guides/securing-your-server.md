@@ -1,6 +1,6 @@
 ---
 title: Bảo mật máy chủ
-description: Nalix mã hóa kết nối thông qua bắt tay (handshake), không phải qua cấu hình bạn viết tay — bật bằng một lời gọi và framework sẽ thương lượng một khóa dùng chung cho mỗi kết nối....
+description: Nalix mã hóa kết nối thông qua bắt tay (handshake), không phải qua cấu hình bạn viết tay — bật bằng một lời gọi và framework sẽ thương lượng một khóa dùng chung cho mỗi kết nối.
 section: Guides
 ---
 

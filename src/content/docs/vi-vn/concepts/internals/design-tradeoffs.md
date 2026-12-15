@@ -1,6 +1,6 @@
 ---
 title: Đánh đổi thiết kế
-description: Nalix được xây dựng cho truyền thông mạng hiệu năng cao, thời gian thực. Để đạt mục tiêu này, framework đã phải chấp nhận nhiều đánh đổi có chủ đích, ưu tiên **hiệu quả runtime** và **khả năng dự đoán** hơn **sự tiện lợi khi phát triển**...
+description: Nalix được xây dựng cho truyền thông mạng hiệu năng cao, thời gian thực. Trang này giải thích các quyết định kiến trúc đằng sau Nalix và những đánh đổi có chủ đích, để bạn quyết định Nalix có phù hợp với dự án của mình hay không.
 section: Concepts
 ---
 
