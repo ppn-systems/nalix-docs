@@ -66,6 +66,8 @@ package: Nalix.SDK
 | `KeepAliveMissThreshold` | `int` | `3` | `[ValueRange(1, int.MaxValue)]` | Số phản hồi `PONG` keepalive bị bỏ lỡ liên tiếp trước khi socket bị đánh dấu lỗi và chuyển cho `ReconnectSupervisor`. |
 | `TimeSyncEnabled` | `bool` | `true` | — | Cho phép `SyncTimeAsync` đồng bộ đồng hồ client với thời gian server. |
 | `TimeOffsetMs` | `double` | `0` | — | Độ lệch thời gian hiện tại tính bằng mili giây được áp dụng bởi đồng bộ đồng hồ. |
+| `Dispatcher` | `IThreadDispatcher?` | `null` | — | Dispatcher tùy chọn dùng để chuyển các sự kiện phiên sang một thread đích (ví dụ thread UI của Blazor WebAssembly hoặc MAUI). Không được nạp từ INI (`[ConfiguredIgnore]`). |
+| `TofuKeyPersister` | `Action<string>?` | `null` | — | Callback tùy chọn được gọi để lưu khóa công khai của máy chủ phát hiện qua TOFU khi `PersistTofuKey` được bật (ví dụ `localStorage` của trình duyệt trong Blazor WASM). Không được nạp từ INI (`[ConfiguredIgnore]`). |
 
 ## Ví dụ cấu hình
 

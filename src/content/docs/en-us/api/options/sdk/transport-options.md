@@ -66,6 +66,8 @@ Loaded from the `[Transport]` section of `default.ini` via `ConfigurationManager
 | `KeepAliveMissThreshold` | `int` | `3` | `[ValueRange(1, int.MaxValue)]` | Consecutive missed keepalive `PONG` responses before the socket is faulted and handed to `ReconnectSupervisor`. |
 | `TimeSyncEnabled` | `bool` | `true` | — | Allows `SyncTimeAsync` to synchronize the client clock with server time. |
 | `TimeOffsetMs` | `double` | `0` | — | Current time offset in milliseconds applied by clock synchronization. |
+| `Dispatcher` | `IThreadDispatcher?` | `null` | — | Optional dispatcher used to marshal session events onto a target thread (for example a Blazor WebAssembly or MAUI UI thread). Not loaded from INI (`[ConfiguredIgnore]`). |
+| `TofuKeyPersister` | `Action<string>?` | `null` | — | Optional callback invoked to persist a TOFU-discovered server public key when `PersistTofuKey` is enabled (for example browser `localStorage` in Blazor WASM). Not loaded from INI (`[ConfiguredIgnore]`). |
 
 ## Configuration Examples
 

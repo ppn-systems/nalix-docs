@@ -36,6 +36,8 @@ Loaded from the `[NetworkSocket]` section of `default.ini`:
 | `ReuseAddress` | `bool` | `true` | — | TCP only: sets `ExclusiveAddressUse = OperatingSystem.IsWindows() || !ReuseAddress` and `SocketOptionName.ReuseAddress` (applied on non-Windows only). The datagram listener never sets `SO_REUSEADDR`. |
 | `ReusePort` | `bool` | `false` | — | Attempts to enable `SO_REUSEPORT` on the TCP listener socket; only attempted on Linux (`TcpListener.SocketConfig.cs`). Can let another local process of the same user share the port. |
 | `TcpFastOpen` | `bool` | `true` | — | Attempts to enable `TCP_FASTOPEN` (`SocketOptionName.FastOpen`) on the listening socket where supported by the OS. |
+| `MaxPendingSends` | `int` | `1024` | `[ValueRange(0, int.MaxValue)]` | Maximum number of pending concurrent sends per TCP connection (`0` = unlimited). |
+| `SendTimeoutMs` | `int` | `30000` | `[ValueRange(0, 300_000)]` | Maximum time in milliseconds to wait for a TCP send to acquire the lock and complete (`0` = infinite). |
 | `DispatchProcessorAffinity` | `int` | `-1` | — | 0-based CPU core index used to pin the TCP accept-channel consumer thread (`-1` leaves OS default scheduling). |
 | `ProcessChannelCapacity` | `int` | `256` | `[ValueRange(1, int.MaxValue)]` | Capacity of the bounded `Channel<AcceptConnectionResult>` between TCP accept workers and the initialization consumer. |
 | `ProcessChannelDrainTimeout` | `int` | `5000` | `[ValueRange(0, 60000)]` | Maximum milliseconds to wait for the TCP accept process channel to drain gracefully during `Deactivate`. |
@@ -48,7 +50,7 @@ Loaded from the `[NetworkSocket]` section of `default.ini`:
 | :--- | :---: | :---: |
 | `EnableDualStack`, `DualMode` | Yes | Yes |
 | `Port` | Yes (default port) | No (the port is passed to the constructor; `MapDatagram` without `OnPort` uses `0`) |
-| `Backlog`, `NoDelay`, `KeepAlive`, `TcpFastOpen`, `EnableTimeout`, `MaxParallel`, `BufferSize`, `ReuseAddress`, `ReusePort`, `DispatchProcessorAffinity`, `ProcessChannelCapacity`, `ProcessChannelDrainTimeout` | Yes | No |
+| `Backlog`, `NoDelay`, `KeepAlive`, `TcpFastOpen`, `MaxPendingSends`, `SendTimeoutMs`, `EnableTimeout`, `MaxParallel`, `BufferSize`, `ReuseAddress`, `ReusePort`, `DispatchProcessorAffinity`, `ProcessChannelCapacity`, `ProcessChannelDrainTimeout` | Yes | No |
 
 `MaxParallelUDP` and `MaxUdpDatagramSize` were removed. The datagram size cap is `DatagramEngine.MaxDatagramSize` (`1472`) and the receive workers are `DatagramOptions.ReceiveWorkers`.
 

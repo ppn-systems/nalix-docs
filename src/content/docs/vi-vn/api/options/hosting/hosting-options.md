@@ -37,6 +37,8 @@ package: Nalix.Hosting
 | `MinCompletionPortThreads` | `int` | `0` | `[ValueRange(0, int.MaxValue)]` | Số luồng completion port (IOCP) tối thiểu của `ThreadPool` (`0` giữ mặc định của hệ điều hành/.NET). |
 | `EnableGlobalExceptionHandling` | `bool` | `true` | Không có | Đăng ký các handler `UnhandledException` và `UnobservedTaskException` trong quá trình bootstrap. |
 | `EnableHighPrecisionTimer` | `bool` | `true` | Không có | Gọi `timeBeginPeriod(1)` trên Windows để có độ phân giải timer 1 ms (tự động được ghép cặp với `timeEndPeriod(1)` khi tiến trình thoát). |
+| `GracefulDrainTimeoutMs` | `int` | `2000` | `[ValueRange(0, 300_000)]` | Thời gian tối đa (mili giây) để xả các gói đang xử lý trên các kết nối đang hoạt động khi tắt (`0` bỏ qua bước xả). |
+| `ShutdownTimeoutMs` | `int` | `10000` | `[ValueRange(0, 300_000)]` | Thời gian tối đa (mili giây) chờ các nhóm worker nền dừng khi tắt (`0` chờ vô hạn). |
 
 `Validate()` thực thi `this.ValidateDataAnnotations()`.
 
@@ -60,6 +62,8 @@ MinWorkerThreads = 0
 MinCompletionPortThreads = 0
 EnableGlobalExceptionHandling = true
 EnableHighPrecisionTimer = true
+GracefulDrainTimeoutMs = 2000
+ShutdownTimeoutMs = 10000
 ```
 
 ## API liên quan
