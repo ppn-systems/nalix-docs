@@ -36,6 +36,8 @@ package: Nalix.Network
 | `ReuseAddress` | `bool` | `true` | — | Chỉ TCP: đặt `ExclusiveAddressUse = OperatingSystem.IsWindows() || !ReuseAddress` và `SocketOptionName.ReuseAddress` (chỉ áp dụng trên hệ không phải Windows). Datagram listener không bao giờ đặt `SO_REUSEADDR`. |
 | `ReusePort` | `bool` | `false` | — | Cố gắng bật `SO_REUSEPORT` trên socket listener TCP; chỉ thử trên Linux (`TcpListener.SocketConfig.cs`). Có thể cho phép một tiến trình cục bộ khác của cùng người dùng dùng chung cổng. |
 | `TcpFastOpen` | `bool` | `true` | — | Cố gắng bật `TCP_FASTOPEN` (`SocketOptionName.FastOpen`) trên socket lắng nghe khi hệ điều hành hỗ trợ. |
+| `MaxPendingSends` | `int` | `1024` | `[ValueRange(0, int.MaxValue)]` | Số lượng gửi đồng thời đang chờ tối đa trên mỗi kết nối TCP (`0` = không giới hạn). |
+| `SendTimeoutMs` | `int` | `30000` | `[ValueRange(0, 300_000)]` | Thời gian tối đa (mili giây) chờ một lần gửi TCP giành được khóa và hoàn tất (`0` = vô hạn). |
 | `DispatchProcessorAffinity` | `int` | `-1` | — | Chỉ số nhân CPU bắt đầu từ 0, dùng để ghim luồng consumer của kênh chấp nhận TCP (`-1` để hệ điều hành tự lập lịch). |
 | `ProcessChannelCapacity` | `int` | `256` | `[ValueRange(1, int.MaxValue)]` | Dung lượng của `Channel<AcceptConnectionResult>` có giới hạn giữa các worker chấp nhận TCP và consumer khởi tạo. |
 | `ProcessChannelDrainTimeout` | `int` | `5000` | `[ValueRange(0, 60000)]` | Thời gian tối đa tính bằng mili giây để chờ kênh xử lý chấp nhận TCP được xả hết một cách êm thuận trong `Deactivate`. |
@@ -48,7 +50,7 @@ package: Nalix.Network
 | :--- | :---: | :---: |
 | `EnableDualStack`, `DualMode` | Có | Có |
 | `Port` | Có (cổng mặc định) | Không (cổng được truyền vào constructor; `MapDatagram` không có `OnPort` dùng `0`) |
-| `Backlog`, `NoDelay`, `KeepAlive`, `TcpFastOpen`, `EnableTimeout`, `MaxParallel`, `BufferSize`, `ReuseAddress`, `ReusePort`, `DispatchProcessorAffinity`, `ProcessChannelCapacity`, `ProcessChannelDrainTimeout` | Có | Không |
+| `Backlog`, `NoDelay`, `KeepAlive`, `TcpFastOpen`, `MaxPendingSends`, `SendTimeoutMs`, `EnableTimeout`, `MaxParallel`, `BufferSize`, `ReuseAddress`, `ReusePort`, `DispatchProcessorAffinity`, `ProcessChannelCapacity`, `ProcessChannelDrainTimeout` | Có | Không |
 
 `MaxParallelUDP` và `MaxUdpDatagramSize` đã bị loại bỏ. Giới hạn kích thước datagram là `DatagramEngine.MaxDatagramSize` (`1472`) và các worker nhận là `DatagramOptions.ReceiveWorkers`.
 

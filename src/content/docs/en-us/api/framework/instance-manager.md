@@ -58,7 +58,7 @@ flowchart TD
 | Method | Signature | Description |
 | :--- | :--- | :--- |
 | `Register<T>` | `public void Register<T>(T instance) where T : class` | Registers or atomically replaces `instance` under `typeof(T)` and any interfaces mapped via `[Injectable(typeof(IService))]`. Tracks `IDisposable` and built-in `CoreTelemetryTarget` `IReportable` instances. |
-| `RegisterForClassOnly<T>` | `public void RegisterForClassOnly<T>(T instance) where T : class` | Alias for `Register<T>(instance)`. |
+| `RegisterForClassOnly<T>` | `public void RegisterForClassOnly<T>(T instance) where T : class` | Like `Register<T>`, but registers `instance` under `typeof(T)` only and skips the `[Injectable]` interface mappings. |
 | `RegisterActivator` | `public static void RegisterActivator(Type type, Func<object?[], object> factory)` | Registers a compile-time factory delegate (invoked automatically by `InstanceGenerator`). |
 | `RegisterServiceMapping` | `public static void RegisterServiceMapping(Type concreteType, Type serviceType)` | Maps `concreteType` to `serviceType` (invoked automatically by `InstanceGenerator`). |
 | `Lockdown` | `public void Lockdown()` | Freezes the manager state. Subsequent `Register<T>`, `RegisterForClassOnly<T>`, `RemoveInstance`, `Clear()`, `GetOrCreateInstance(Type, args)`, or `GetOrCreateInstance<T>(args)` (when `args.Length > 0`) calls throw `InvalidOperationException`. |

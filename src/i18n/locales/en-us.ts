@@ -18,6 +18,7 @@ export const enUs = {
   'nav.filterSidebar': 'Filter by title',
   'nav.github': 'GitHub',
   'nav.nuget': 'NuGet Packages',
+  'nav.carbon': 'Carbon (example game)',
   'nav.language': 'Select a language',
   'nav.comingSoon': 'Soon',
   'nav.themeToggle': 'Toggle the theme',

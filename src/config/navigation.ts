@@ -77,6 +77,12 @@ export const NAVIGATION_TREE: NavItem[] = [
             "file": "guides/blazor-wasm.md"
           },
           {
+            "title": "Nalix in Carbon",
+            "titles": { "vi-vn": "Nalix trong Carbon" },
+            "slug": "guides/nalix-in-carbon",
+            "file": "guides/nalix-in-carbon.md"
+          },
+          {
             "title": "Securing Your Server",
             "titles": { "vi-vn": "Bảo mật máy chủ" },
             "slug": "guides/securing-your-server",
@@ -1720,6 +1726,7 @@ export function getMegaMenu(locale: LocaleCode): MegaTab[] {
         links: [
           { title: t('nav.github'), href: 'https://github.com/ppn-systems/nalix', external: true },
           { title: t('nav.nuget'), href: 'https://www.nuget.org/packages?q=Nalix', external: true },
+          { title: t('nav.carbon'), href: 'https://github.com/ppn-systems/carbon', external: true },
         ],
       });
     }

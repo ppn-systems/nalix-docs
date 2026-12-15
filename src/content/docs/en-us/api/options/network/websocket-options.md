@@ -34,6 +34,9 @@ The options map to the `[NetworkWebSocket]` INI configuration section:
 | `KeepAliveIntervalSeconds` | `int` | `30` (s) | `[ValueRange(0, 3600)]` | WebSocket protocol-level keep-alive ping interval in seconds (`0` disables). |
 | `AllowedOrigins` | `string` | `""` (check disabled) | — | Comma-separated allowlist of browser origins (`scheme://host[:port]`) permitted to upgrade. Empty disables the check. |
 | `AllowMissingOrigin` | `bool` | `true` | — | When an allowlist is set, whether an upgrade with **no** `Origin` header (native/non-browser clients) is accepted. Ignored when `AllowedOrigins` is empty. |
+| `MaxPendingUpgrades` | `int` | `1024` | `[ValueRange(0, int.MaxValue)]` | Maximum number of concurrent pending HTTP upgrade handshakes (`0` = unlimited). |
+| `MaxPendingSends` | `int` | `1024` | `[ValueRange(0, int.MaxValue)]` | Maximum number of pending concurrent sends per WebSocket connection (`0` = unlimited). |
+| `SendTimeoutMs` | `int` | `30000` | `[ValueRange(0, 300_000)]` | Maximum time in milliseconds to wait for a WebSocket send to acquire the lock and complete (`0` = infinite). |
 
 ## Origin Enforcement (CSWSH protection)
 
@@ -88,6 +91,9 @@ MaxMessageSize = 1048576
 KeepAliveIntervalSeconds = 30
 AllowedOrigins =
 AllowMissingOrigin = true
+MaxPendingUpgrades = 1024
+MaxPendingSends = 1024
+SendTimeoutMs = 30000
 ```
 
 ## Forwarded Headers Configuration (`ForwardedHeadersOptions`)

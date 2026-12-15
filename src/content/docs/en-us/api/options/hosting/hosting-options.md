@@ -37,6 +37,8 @@ package: Nalix.Hosting
 | `MinCompletionPortThreads` | `int` | `0` | `[ValueRange(0, int.MaxValue)]` | Minimum `ThreadPool` I/O completion port (IOCP) threads (`0` keeps the OS/.NET default). |
 | `EnableGlobalExceptionHandling` | `bool` | `true` | None | Registers `UnhandledException` and `UnobservedTaskException` handlers during bootstrap. |
 | `EnableHighPrecisionTimer` | `bool` | `true` | None | Calls `timeBeginPeriod(1)` on Windows for 1ms timer resolution (automatically paired with `timeEndPeriod(1)` on process exit). |
+| `GracefulDrainTimeoutMs` | `int` | `2000` | `[ValueRange(0, 300_000)]` | Maximum time in milliseconds to drain in-flight packets on active connections during shutdown (`0` skips the drain). |
+| `ShutdownTimeoutMs` | `int` | `10000` | `[ValueRange(0, 300_000)]` | Maximum time in milliseconds to wait for background worker groups to stop during shutdown (`0` waits indefinitely). |
 
 `Validate()` executes `this.ValidateDataAnnotations()`.
 
@@ -60,6 +62,8 @@ MinWorkerThreads = 0
 MinCompletionPortThreads = 0
 EnableGlobalExceptionHandling = true
 EnableHighPrecisionTimer = true
+GracefulDrainTimeoutMs = 2000
+ShutdownTimeoutMs = 10000
 ```
 
 ## Related APIs

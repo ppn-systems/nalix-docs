@@ -1,4 +1,7 @@
 {
   "comment": "Accepted audit findings. Every entry needs a reason; remove it once the docs cover the item. Keys are '<code>|<page>|<detail>' as printed by scripts/docs-audit.mjs --json.",
-  "accepted": {}
+  "accepted": {
+    "A010||ClosedGenericRegistration": "Nested model type of SerializeFormatterGenerator, public only for Roslyn incremental-generator caching; not a user-facing API.",
+    "A010||RpcParameterKind": "Nested model enum of RpcClientGenerator, public only for Roslyn incremental-generator caching; not a user-facing API."
+  }
 }

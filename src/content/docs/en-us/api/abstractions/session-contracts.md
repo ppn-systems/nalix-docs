@@ -30,7 +30,7 @@ package: Nalix.Abstractions
 | `ISessionPersistencePolicy` | `interface` | `bool ShouldPersist(IConnection connection)` |
 | `SessionScope` | `readonly struct : IDisposable` | `SessionEntry? Value { get; }`, `bool IsValid { get; }`, `void Dispose()`, `implicit operator SessionEntry?(SessionScope)` |
 | `SessionEntry` | `class` | `SessionSnapshot Snapshot`, `ulong ConnectionId`, `void Return()` |
-| `SessionSnapshot` | `class` | `ulong SessionToken`, `long CreatedAtUnixMilliseconds`, `long ExpiresAtUnixMilliseconds`, `Bytes32 Secret`, `CipherSuiteType Algorithm`, `PermissionLevel Level`, `IObjectMap<AttributeKey, object>? Attributes`, `void ClearSecret()`, `void Return()` |
+| `SessionSnapshot` | `class` | `ulong SessionToken`, `long CreatedAtUnixMilliseconds`, `long ExpiresAtUnixMilliseconds`, `Bytes32 Secret`, `CipherSuiteType Algorithm`, `string? UserId`, `PermissionLevel Level`, `IObjectMap<AttributeKey, object>? Attributes`, `void ClearSecret()`, `void Return()` |
 
 ## `ISessionService` & `ISessionStore`
 

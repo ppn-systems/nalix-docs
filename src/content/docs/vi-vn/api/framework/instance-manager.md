@@ -58,7 +58,7 @@ flowchart TD
 | Phương thức | Chữ ký | Mô tả |
 | :--- | :--- | :--- |
 | `Register<T>` | `public void Register<T>(T instance) where T : class` | Đăng ký hoặc thay thế nguyên tử `instance` dưới `typeof(T)` và mọi interface được ánh xạ qua `[Injectable(typeof(IService))]`. Theo dõi các instance `IDisposable` và `IReportable` `CoreTelemetryTarget`. |
-| `RegisterForClassOnly<T>` | `public void RegisterForClassOnly<T>(T instance) where T : class` | Bí danh của `Register<T>(instance)`. |
+| `RegisterForClassOnly<T>` | `public void RegisterForClassOnly<T>(T instance) where T : class` | Giống `Register<T>`, nhưng chỉ đăng ký `instance` dưới `typeof(T)` và bỏ qua các ánh xạ interface `[Injectable]`. |
 | `RegisterActivator` | `public static void RegisterActivator(Type type, Func<object?[], object> factory)` | Đăng ký một delegate factory lúc biên dịch (được `InstanceGenerator` gọi tự động). |
 | `RegisterServiceMapping` | `public static void RegisterServiceMapping(Type concreteType, Type serviceType)` | Ánh xạ `concreteType` sang `serviceType` (được `InstanceGenerator` gọi tự động). |
 | `Lockdown` | `public void Lockdown()` | Đóng băng trạng thái manager. Sau đó, các lệnh gọi `Register<T>`, `RegisterForClassOnly<T>`, `RemoveInstance`, `Clear()`, `GetOrCreateInstance(Type, args)`, hoặc `GetOrCreateInstance<T>(args)` (khi `args.Length > 0`) sẽ ném `InvalidOperationException`. |

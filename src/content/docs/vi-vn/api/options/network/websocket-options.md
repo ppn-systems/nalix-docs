@@ -34,6 +34,9 @@ Các tùy chọn này ánh xạ tới mục `[NetworkWebSocket]` trong cấu hì
 | `KeepAliveIntervalSeconds` | `int` | `30` (s) | `[ValueRange(0, 3600)]` | Khoảng thời gian ping keep-alive ở mức giao thức WebSocket tính bằng giây (`0` tắt). |
 | `AllowedOrigins` | `string` | `""` (tắt kiểm tra) | — | Danh sách cho phép các origin trình duyệt (`scheme://host[:port]`), phân tách bằng dấu phẩy, được phép nâng cấp. Rỗng nghĩa là tắt kiểm tra. |
 | `AllowMissingOrigin` | `bool` | `true` | — | Khi có danh sách cho phép, có chấp nhận yêu cầu nâng cấp **không có** header `Origin` (client native/không phải trình duyệt) hay không. Bị bỏ qua khi `AllowedOrigins` rỗng. |
+| `MaxPendingUpgrades` | `int` | `1024` | `[ValueRange(0, int.MaxValue)]` | Số lượng bắt tay nâng cấp HTTP đang chờ đồng thời tối đa (`0` = không giới hạn). |
+| `MaxPendingSends` | `int` | `1024` | `[ValueRange(0, int.MaxValue)]` | Số lượng gửi đồng thời đang chờ tối đa trên mỗi kết nối WebSocket (`0` = không giới hạn). |
+| `SendTimeoutMs` | `int` | `30000` | `[ValueRange(0, 300_000)]` | Thời gian tối đa (mili giây) chờ một lần gửi WebSocket giành được khóa và hoàn tất (`0` = vô hạn). |
 
 ## Thực thi Origin (bảo vệ CSWSH)
 
@@ -88,6 +91,9 @@ MaxMessageSize = 1048576
 KeepAliveIntervalSeconds = 30
 AllowedOrigins =
 AllowMissingOrigin = true
+MaxPendingUpgrades = 1024
+MaxPendingSends = 1024
+SendTimeoutMs = 30000
 ```
 
 ## Cấu hình Forwarded Headers (`ForwardedHeadersOptions`)
