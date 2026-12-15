@@ -1,6 +1,6 @@
 ---
 title: Thời gian chờ kết nối rỗi
-description: Nalix cung cấp sẵn một cơ chế tự động phát hiện và ngắt các kết nối client không hoạt động trong một khoảng thời gian xác định. Điều này rất quan trọng để giải phóng tài nguyên và bảo vệ khỏi tình trạng cạn kiệt kết nối kéo dài (các kiểu tấn công kiểu Slowloris)...
+description: Nalix cung cấp sẵn một cơ chế tự động phát hiện và ngắt các kết nối client không hoạt động trong một khoảng thời gian xác định. Điều này rất quan trọng để giải phóng tài nguyên và bảo vệ khỏi tình trạng cạn kiệt kết nối kéo dài (các kiểu tấn công kiểu Slowloris).
 section: Guides
 ---
 

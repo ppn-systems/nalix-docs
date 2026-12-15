@@ -1,6 +1,6 @@
 ---
 title: Thuộc tính xác thực
-description: Nalix cung cấp các thuộc tính xác thực an toàn với AOT trong Nalix.Abstractions.Validation, thay thế System.ComponentModel.DataAnnotations. Các thuộc tính này được ConfigurationGenerator đọc...
+description: Nalix cung cấp các thuộc tính xác thực an toàn với AOT trong Nalix.Abstractions.Validation, thay thế cho System.ComponentModel.DataAnnotations. Các thuộc tính này được ConfigurationGenerator đọc lúc biên dịch, nên không cần reflection lúc chạy hay phụ thuộc vào DataAnnotations.
 section: API Reference
 package: Nalix.Abstractions
 ---

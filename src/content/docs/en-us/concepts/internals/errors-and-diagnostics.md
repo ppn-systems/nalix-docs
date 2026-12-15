@@ -1,6 +1,6 @@
 ---
 title: Errors & Diagnostics
-description: Nalix uses a structured signaling system to communicate runtime failures and protocol violations back to the client. Errors are reported using specialized signal packets (Direct...
+description: Nalix uses a structured signaling system to communicate runtime failures and protocol violations back to the client. Errors are reported using specialized signal packets (Directive, Handshake, or SessionResume) depending on where the failure occurs in the processing pipeline.
 section: Concepts
 ---
 

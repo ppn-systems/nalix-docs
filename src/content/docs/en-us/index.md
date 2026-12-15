@@ -1,6 +1,6 @@
 ---
 title: Nalix
-description: Nalix is a real-time TCP and UDP networking framework for .NET 10 and .NET 11. You define packet types once, share them between your server and client, and Nalix handles the transport, rout...
+description: Nalix is a real-time TCP and UDP networking framework for .NET 10 and .NET 11. You define packet types once, share them between your server and client, and Nalix handles the transport, routing, and security for you.
 section: Overview
 ---
 

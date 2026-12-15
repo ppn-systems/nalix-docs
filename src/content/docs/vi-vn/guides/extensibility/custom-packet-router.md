@@ -1,6 +1,6 @@
 ---
 title: Tùy chỉnh bộ định tuyến
-description: Hướng dẫn này cung cấp các chỉ dẫn có thể thực hiện để triển khai một bộ định tuyến gói tin tùy chỉnh, tận dụng hệ thống dispatch nhận biết shard của Nalix để duy trì xử lý tuần tự nghiêm ngặt cho các kết nối có liên quan về logic (ví dụ User, Room hoặc GameSession)...
+description: Hướng dẫn này cung cấp các chỉ dẫn có thể thực hiện để triển khai một bộ định tuyến gói tin tùy chỉnh, tận dụng hệ thống dispatch nhận biết shard của Nalix để duy trì xử lý tuần tự nghiêm ngặt cho các kết nối có liên quan về logic (ví dụ User, Room hoặc GameSession).
 section: Guides
 ---
 

@@ -1,6 +1,6 @@
 ---
 title: Tùy chỉnh Metadata Provider
-description: Nalix phân giải metadata của handler (opcode, timeout, permission, encryption, rate limit, concurrency limit, transport preference) tại thời điểm biên dịch bằng source generator PacketHandlerGenerator...
+description: Nalix phân giải metadata của handler (opcode, timeout, permission, encryption, rate limit, concurrency limit, transport preference) tại thời điểm biên dịch bằng source generator PacketHandlerGenerator.
 section: Guides
 ---
 

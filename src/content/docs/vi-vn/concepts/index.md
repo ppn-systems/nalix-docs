@@ -1,6 +1,6 @@
 ---
 title: Tổng quan khái niệm
-description: Các trang này giải thích những ý tưởng đằng sau Nalix bằng ngôn ngữ đơn giản — gói tin là gì, một yêu cầu đến được mã của bạn như thế nào, và những gì được mã hóa mặc định. Bạn không cần đọc hết trước khi bắt đầu...
+description: Các trang này giải thích những ý tưởng đằng sau Nalix bằng ngôn ngữ đơn giản — gói tin là gì, một yêu cầu đến được mã của bạn như thế nào, và những gì được mã hóa mặc định. Bạn không cần đọc hết trước khi bắt đầu; Bắt đầu nhanh sẽ giúp bạn chạy được trước.
 section: Concepts
 ---
 

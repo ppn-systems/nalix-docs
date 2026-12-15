@@ -1,6 +1,6 @@
 ---
 title: Hot Path không cấp phát bộ nhớ
-description: Để hỗ trợ hàng nghìn kết nối đồng thời với độ trễ dưới mili giây, Nalix triển khai một "Zero-Allocation Hot Path". Trong lúc lưu lượng cao điểm, vòng lặp mạng cốt lõi thực thi...
+description: Để hỗ trợ hàng nghìn kết nối đồng thời với độ trễ dưới mili giây, Nalix triển khai một "Zero-Allocation Hot Path". Trong lúc lưu lượng cao điểm, vòng lặp mạng cốt lõi thực thi mà không kích hoạt bất kỳ cấp phát nào trên managed heap.
 section: Concepts
 ---
 

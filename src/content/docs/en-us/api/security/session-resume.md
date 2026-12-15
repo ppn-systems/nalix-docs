@@ -1,6 +1,6 @@
 ---
 title: Session Resumption Protocol
-description: Session resumption enables low-latency reconnection by bypassing the full X25519 handshake. It allows clients to re-establish a secure session using previously negotiated symmet...
+description: Session resumption enables low-latency reconnection by bypassing the full X25519 handshake. It allows clients to re-establish a secure session using previously negotiated symmetric secrets and a valid session token.
 section: API Reference
 package: Nalix.Codec / Nalix.Network
 ---

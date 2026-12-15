@@ -1,6 +1,6 @@
 ---
 title: Mô hình mã hóa
-description: Nalix ưu tiên bảo mật bằng cách bắt buộc sử dụng các thuật toán mật mã hiện đại, theo tiêu chuẩn công nghiệp cho mọi truyền tải dữ liệu. Framework xử lý sẵn độ phức tạp của AEAD (Authenticated Encryption with Associated Data), quản lý nonce và đồng bộ trạng thái cipher...
+description: Nalix ưu tiên bảo mật bằng cách bắt buộc sử dụng các thuật toán mật mã hiện đại, theo tiêu chuẩn công nghiệp cho mọi truyền tải dữ liệu. Framework xử lý sẵn độ phức tạp của AEAD (Authenticated Encryption with Associated Data), quản lý nonce và đồng bộ trạng thái cipher ngay từ đầu.
 section: Concepts
 ---
 

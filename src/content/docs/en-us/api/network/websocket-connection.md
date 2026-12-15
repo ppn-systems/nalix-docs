@@ -1,6 +1,6 @@
 ---
 title: WebSocket Connection
-description: The WebSocketConnection class represents an active, full-duplex WebSocket connection between the server and a client. It wraps the standard System.Net.WebSockets.WebSocket type...
+description: The WebSocketConnection class represents an active, full-duplex WebSocket connection between the server and a client. It wraps the standard System.Net.WebSockets.WebSocket type and implements IConnection to unify it with the Nalix transport abstractions.
 section: API Reference
 package: Nalix.Network
 ---

@@ -14,6 +14,7 @@ import Header from '../components/Header.astro';
 import Sidebar from '../components/Sidebar.astro';
 import TableOfContents, { type MarkdownHeading } from '../components/TableOfContents.astro';
 import HomeLanding from '../components/HomeLanding.astro';
+import { markdownPath } from '../utils/llms';
 
 interface Props {
   title: string;
@@ -180,6 +181,7 @@ const jsonLdSchema = isLanding
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
 
     <link rel="canonical" href={canonicalUrl} />
+    <link rel="alternate" type="text/markdown" href={new URL(markdownPath(slug, locale), siteOrigin).toString()} />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml" />
     <link rel="icon" href="/favicon.ico" sizes="any" />

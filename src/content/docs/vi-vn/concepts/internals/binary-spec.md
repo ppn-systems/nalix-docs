@@ -1,6 +1,6 @@
 ---
 title: Đặc tả tuần tự hóa nhị phân của Nalix
-description: Tài liệu này định nghĩa định dạng wire được framework Nalix dùng để tuần tự hóa gói tin. Nó dành cho các nhà phát triển triển khai SDK Nalix bằng ngôn ngữ khác C# (ví dụ Rust, Go, TypeScript)...
+description: Tài liệu này định nghĩa định dạng wire được framework Nalix dùng để tuần tự hóa gói tin. Nó dành cho các nhà phát triển triển khai SDK Nalix bằng ngôn ngữ khác C# (ví dụ Rust, Go, TypeScript).
 section: Concepts
 ---
 

@@ -1,6 +1,6 @@
 ---
 title: Packet Lifecycle
-description: This page traces the complete journey of a network request from raw socket bytes to handler invocation and reply. Understanding this path is essential for effective debugging, m...
+description: This page traces the complete journey of a network request from raw socket bytes to handler invocation and reply. Understanding this path is essential for effective debugging, middleware placement, and performance optimization.
 section: Concepts
 ---
 

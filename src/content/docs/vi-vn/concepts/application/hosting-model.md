@@ -1,6 +1,6 @@
 ---
 title: Mô hình hosting
-description: Mô hình Hosting của Nalix là một lớp trừu tượng cấp cao, được thiết kế để quen thuộc với lập trình viên .NET. Nó cung cấp quy trình builder/build/run xoay quanh đăng ký gói tin, cấu hình dispatch c...
+description: Mô hình Hosting của Nalix là một lớp trừu tượng cấp cao, được thiết kế để quen thuộc với lập trình viên .NET. Nó cung cấp quy trình builder/build/run xoay quanh việc đăng ký gói tin, cấu hình dispatch và gắn listener.
 section: Concepts
 ---
 

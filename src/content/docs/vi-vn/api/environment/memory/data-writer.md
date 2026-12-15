@@ -1,6 +1,6 @@
 ---
 title: DataWriter
-description: Nalix.Environment.Memory.DataWriter là một bộ đệm ghi có thể thay đổi, mở rộng được và hiệu năng cao, được triển khai dưới dạng ref struct. Nó được thiết kế riêng để xử lý tuần tự hóa thông lượng cao...
+description: Nalix.Environment.Memory.DataWriter là một bộ đệm ghi có thể thay đổi, mở rộng được và hiệu năng cao, được triển khai dưới dạng ref struct. Nó được thiết kế riêng để xử lý tuần tự hóa thông lượng cao với chi phí tối thiểu.
 section: API Reference
 package: Nalix.Environment
 ---

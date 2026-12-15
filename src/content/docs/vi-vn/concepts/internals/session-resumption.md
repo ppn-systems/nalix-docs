@@ -1,6 +1,6 @@
 ---
 title: Session Resumption
-description: Session Resumption là một giao thức hiệu năng cao trong Nalix, cho phép client kết nối lại và khôi phục trạng thái trước đó mà không cần thực hiện lại X25519 Handshake đầy đủ. Đây là...
+description: Session Resumption là một giao thức hiệu năng cao trong Nalix, cho phép client kết nối lại và khôi phục trạng thái trước đó mà không cần thực hiện lại X25519 Handshake đầy đủ. Điều này rất quan trọng với ứng dụng di động, nơi việc chuyển mạng (ví dụ từ Wi-Fi sang 5G) hoặc mất kết nối ngắn là chuyện thường gặp.
 section: Concepts
 ---
 

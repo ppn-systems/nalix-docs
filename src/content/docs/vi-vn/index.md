@@ -1,6 +1,6 @@
 ---
 title: Nalix
-description: Nalix là framework mạng TCP và UDP thời gian thực cho .NET 10 và .NET 11. Bạn định nghĩa kiểu gói tin một lần, chia sẻ chúng giữa máy chủ và client, còn Nalix lo phần transport, định tuyến và bảo mật cho bạn....
+description: Nalix là framework mạng TCP và UDP thời gian thực cho .NET 10 và .NET 11. Bạn định nghĩa kiểu gói tin một lần, chia sẻ chúng giữa máy chủ và client, còn Nalix lo phần transport, định tuyến và bảo mật cho bạn.
 section: Overview
 ---
 

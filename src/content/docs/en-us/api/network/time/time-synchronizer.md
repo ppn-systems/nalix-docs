@@ -1,6 +1,6 @@
 ---
 title: Time Synchronizer
-description: TimeSynchronizer is a high-precision, low-latency service that emits periodic "ticks" to synchronize state across the server. It is typically used for 60Hz heartbeat logic, phys...
+description: TimeSynchronizer is a high-precision, low-latency service that emits periodic "ticks" to synchronize state across the server. It is typically used for 60Hz heartbeat logic, physics-step synchronization, or periodic traffic flushing.
 section: API Reference
 package: Nalix.Network
 ---

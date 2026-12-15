@@ -1,6 +1,6 @@
 ---
 title: Đảm bảo & xử lý lỗi
-description: Khi xây dựng các hệ thống mạng có đồng thời cao, bạn cần biết chính xác nền tảng đảm bảo điều gì, điều gì xảy ra khi có sự cố và điều gì thuộc về logic ứng dụng của bạn...
+description: Khi xây dựng các hệ thống mạng có đồng thời cao, bạn cần biết chính xác nền tảng đảm bảo điều gì, điều gì xảy ra khi có sự cố và điều gì thuộc về logic ứng dụng của bạn.
 section: Concepts
 ---
 

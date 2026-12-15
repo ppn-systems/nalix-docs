@@ -1,6 +1,6 @@
 ---
 title: Handler và Middleware
-description: Handler là phương thức chạy logic ứng dụng của bạn cho một loại gói tin. Middleware chạy trước handler, nhờ vậy bạn có thể áp dụng cùng một chính sách (quyền, giới hạn tốc độ, ghi log...
+description: Handler là phương thức chạy logic ứng dụng của bạn cho một loại gói tin. Middleware chạy trước handler, nhờ vậy bạn có thể áp dụng cùng một chính sách (quyền, giới hạn tốc độ, ghi log) trên nhiều handler mà không phải lặp lại.
 section: Concepts
 ---
 

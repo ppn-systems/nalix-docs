@@ -26,6 +26,16 @@
   Content-Type: application/manifest+json; charset=utf-8
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
+/*.md
+  Content-Type: text/markdown; charset=utf-8
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/llms.txt
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/llms-full.txt
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
 /search-index.json
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 

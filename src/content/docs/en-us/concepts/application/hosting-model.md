@@ -1,6 +1,6 @@
 ---
 title: Hosting Model
-description: The Nalix Hosting Model is a high-level abstraction designed to feel familiar to .NET developers. It provides a builder/build/run workflow around packet registration, dispatch c...
+description: The Nalix Hosting Model is a high-level abstraction designed to feel familiar to .NET developers. It provides a builder/build/run workflow around packet registration, dispatch configuration, and listener binding.
 section: Concepts
 ---
 

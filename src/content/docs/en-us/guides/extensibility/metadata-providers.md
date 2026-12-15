@@ -1,6 +1,6 @@
 ---
 title: Custom Metadata Providers
-description: Nalix resolves handler metadata (opcode, timeout, permission, encryption, rate limit, concurrency limit, transport preference) at compile time using the PacketHandlerGenerator s...
+description: Nalix resolves handler metadata (opcode, timeout, permission, encryption, rate limit, concurrency limit, transport preference) at compile time using the PacketHandlerGenerator source generator.
 section: Guides
 ---
 

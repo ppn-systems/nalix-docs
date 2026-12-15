@@ -1,6 +1,6 @@
 ---
 title: Configuration System
-description: This page explains how configuration becomes a running Nalix server. It covers the startup wiring sequence, option validation, service registration, and the relationship between...
+description: This page explains how configuration becomes a running Nalix server. It covers the startup wiring sequence, option validation, service registration, and the relationship between configuration, dispatch, and transport.
 section: Concepts
 ---
 
