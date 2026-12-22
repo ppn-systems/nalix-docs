@@ -1,6 +1,8 @@
 import { visit } from 'unist-util-visit';
-import { DEFAULT_LOCALE, resolveLocaleCode, type LocaleCode } from '../i18n';
+import { DEFAULT_LOCALE, resolveLocaleCode, useTranslations, type LocaleCode } from '../i18n';
 import { resolveMarkdownHref } from '../utils/docs';
+import { splitCodeForWrapping } from '../utils/code-wrap';
+import { parseLayers, parseLinearFlow, prepareDiagram, type FlowStep, type Layer } from './diagrams';
 
 const CALLOUT_DEFAULT_TITLES: Record<string, Record<LocaleCode, string>> = {
   note: { 'en-us': 'Note', 'vi-vn': 'Ghi chú' },
@@ -51,6 +53,90 @@ function extractFileInfo(filePath: string | undefined): { locale: LocaleCode; re
   };
 }
 
+function plainText(node: any): string {
+  return typeof node.value === 'string' ? node.value : (node.children ?? []).map(plainText).join('');
+}
+
+const wrappable = (text: string) => splitCodeForWrapping(text).map(escapeHtml).join('<wbr>');
+
+/** An unbranched chain of steps: numbered cards that wrap with the page width, under the title of their group. */
+function renderFlow(steps: FlowStep[]): string {
+  const sections: { title?: string; steps: FlowStep[] }[] = [];
+  for (const step of steps) {
+    if (sections.length === 0 || sections.at(-1)!.title !== step.group) sections.push({ title: step.group, steps: [] });
+    sections.at(-1)!.steps.push(step);
+  }
+  let start = 1;
+  const html = sections.map((section) => {
+    const items = section.steps
+      .map(({ text, via }) => {
+        const label = via ? `<span class="nlx-flow__via">${escapeHtml(via)}</span>` : '';
+        return `<li>${label}<span class="nlx-flow__text">${wrappable(text)}</span></li>`;
+      })
+      .join('');
+    const title = section.title ? `<p class="nlx-flow__title">${escapeHtml(section.title)}</p>` : '';
+    const list = `${title}<ol class="nlx-flow__steps" start="${start}" style="counter-set:flow ${start - 1}">${items}</ol>`;
+    start += section.steps.length;
+    return title ? `<div class="nlx-flow__group">${list}</div>` : list;
+  });
+  return `<div class="nlx-flow">${html.join('')}</div>`;
+}
+
+/** Layers of an architecture: one row per layer, each box naming the boxes it points to. */
+function renderLayers(layers: Layer[]): string {
+  const rows = layers
+    .map(({ title, nodes, leadsDown }) => {
+      const boxes = nodes
+        .map(({ text, uses }) => {
+          const targets = uses.length ? `<span class="nlx-layers__uses">→ ${uses.map(wrappable).join(', ')}</span>` : '';
+          return `<li><span class="nlx-layers__name">${wrappable(text)}</span>${targets}</li>`;
+        })
+        .join('');
+      return `<div class="nlx-layers__row"><p class="nlx-layers__title">${escapeHtml(title)}</p><ul>${boxes}</ul></div>${leadsDown ? '<div class="nlx-layers__down" aria-hidden="true">↓</div>' : ''}`;
+    })
+    .join('');
+  return `<div class="nlx-layers">${rows}</div>`;
+}
+
+function renderDiagram(source: string, locale: LocaleCode): string {
+  const steps = parseLinearFlow(source);
+  if (steps) return renderFlow(steps);
+  const layers = parseLayers(source);
+  if (layers) return renderLayers(layers);
+  const t = useTranslations(locale);
+  return `<div class="nlx-mermaid-card"><button type="button" class="nlx-diagram-zoom" aria-label="${t('diagram.enlarge')}" title="${t('diagram.enlarge')}" data-close="${t('diagram.close')}" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button><pre class="nlx-diagram">${escapeHtml(prepareDiagram(source))}</pre></div>`;
+}
+
+/**
+ * `::bar-chart{column="3" better="lower" highlight="nalix"}` draws one column (counted from 1) of the table
+ * that follows it, best value first. The table stays the only place where the numbers are written.
+ */
+function renderBarChart(attributes: Record<string, string>, table: any, locale: LocaleCode): string {
+  const column = Number(attributes.column) - 1;
+  const lower = attributes.better === 'lower';
+  const [header, ...body] = table.children;
+  const rows = body
+    .map((row: any) => {
+      const text = plainText(row.children[column]).replace(/\s*\(.*\)$/, '').trim();
+      return { label: plainText(row.children[0]).trim(), text, value: Number(text.replace(/,/g, '')) };
+    })
+    .sort((a: any, b: any) => (lower ? a.value - b.value : b.value - a.value));
+  const bad = rows.find((row: any) => !Number.isFinite(row.value));
+  if (bad) throw new Error(`bar-chart: "${bad.text}" (${bad.label}) is not a number`);
+
+  const max = Math.max(...rows.map((row: any) => row.value));
+  const title = `${plainText(header.children[column]).trim()}, ${useTranslations(locale)(lower ? 'chart.lowerIsBetter' : 'chart.higherIsBetter')}`;
+  const bars = rows
+    .map((row: any) => {
+      const own = attributes.highlight && row.label.startsWith(attributes.highlight);
+      const width = ((row.value / max) * 100).toFixed(1);
+      return `<div class="nlx-bars__row${own ? ' is-highlight' : ''}"><span class="nlx-bars__label">${escapeHtml(row.label)}</span><span class="nlx-bars__track"><span class="nlx-bars__bar" style="width:${width}%"></span></span><span class="nlx-bars__value">${escapeHtml(row.text)}</span></div>`;
+    })
+    .join('');
+  // The table right below holds the same numbers for assistive technology.
+  return `<figure class="nlx-bars" aria-hidden="true"><figcaption>${escapeHtml(title)}</figcaption>${bars}</figure>`;
+}
+
 export function remarkNalixDocs() {
   return (tree: any, file: any) => {
     const { locale, relFile } = extractFileInfo(file?.path || file?.history?.[0]);
@@ -74,17 +160,37 @@ export function remarkNalixDocs() {
         return;
       }
 
-      // 3. Transform ```mermaid fenced blocks into client-rendered Mermaid containers
+      // 3. Transform ```mermaid fenced blocks into step cards, layers or a client-rendered diagram
       if (node.type === 'code' && node.lang === 'mermaid' && parent && typeof index === 'number') {
-        const rawChart = escapeHtml(node.value || '');
-        parent.children[index] = {
-          type: 'html',
-          value: `<div class="nlx-mermaid-card"><div class="nlx-mermaid-toolbar"><span class="nlx-mermaid-badge">Architecture Diagram</span></div><pre class="mermaid">${rawChart}</pre></div>`,
-        };
+        parent.children[index] = { type: 'html', value: renderDiagram(node.value || '', locale) };
         return;
       }
 
-      // 4. Transform :::note[Title] ... ::: container directives into admonition callouts
+      // 4. Break points for long code in table cells
+      if (node.type === 'tableCell') {
+        visit(node, 'inlineCode', (code: any) => {
+          const chunks = splitCodeForWrapping(code.value);
+          if (chunks.length < 2) return;
+          code.data = {
+            ...code.data,
+            hChildren: chunks.flatMap((value, i) => [
+              ...(i ? [{ type: 'element', tagName: 'wbr', properties: {}, children: [] }] : []),
+              { type: 'text', value },
+            ]),
+          };
+        });
+        return;
+      }
+
+      // 5. Draw ::bar-chart{...} from the table that follows it
+      if (node.type === 'leafDirective' && node.name === 'bar-chart' && parent && typeof index === 'number') {
+        const table = parent.children[index + 1];
+        if (table?.type !== 'table') throw new Error(`bar-chart in ${relFile} must be directly above a table`);
+        parent.children[index] = { type: 'html', value: renderBarChart(node.attributes ?? {}, table, locale) };
+        return;
+      }
+
+      // 6. Transform :::note[Title] ... ::: container directives into admonition callouts
       if (node.type === 'containerDirective') {
         const rawKind = (node.name || 'note').toLowerCase();
         const kind = CALLOUT_DEFAULT_TITLES[rawKind] ? rawKind : 'note';

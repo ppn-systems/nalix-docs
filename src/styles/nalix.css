@@ -141,6 +141,8 @@
   --border-input: #2e323d;
   --border-hover: #4b5263;
 
+  --scroll-shadow: rgba(0, 0, 0, 0.35);
+
   --text-primary: #f4f4f6;
   --text-body: #d4d6dd;
   --text-secondary: #9499a6;
@@ -179,7 +181,7 @@ html[data-theme="light"] {
   --bg-default: #fcfcfc;
   --bg-paper: #ffffff;
   --bg-elevated: #f9f9f9;
-  --bg-input: #f0f0f0;
+  --bg-input: #ffffff;
   --bg-hover: rgba(0, 0, 0, 0.045);
   --bg-selected: #e8e8e8;
   --bg-code: #f5f6f8;
@@ -189,6 +191,8 @@ html[data-theme="light"] {
   --border-divider: #e4e4e7;
   --border-input: #cccccc;
   --border-hover: #8d8d8d;
+
+  --scroll-shadow: rgba(0, 0, 0, 0.14);
 
   --text-primary: #202020;
   --text-body: #2c2c2e;
@@ -904,6 +908,10 @@ html[data-intro] .nlx-brand > span {
   box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.35);
 }
 
+html[data-theme="light"] .nlx-home-hero-card {
+  box-shadow: 0 8px 24px -12px rgba(20, 40, 80, 0.16);
+}
+
 .nlx-hero-bg {
   z-index: 0;
   border-radius: inherit;
@@ -1139,9 +1147,16 @@ html[data-intro] .nlx-brand > span {
 .nlx-workspace {
   width: 100%;
   display: grid;
-  grid-template-columns: var(--sidebar-width) minmax(0, 1fr) var(--toc-width);
+  /* the free space of a wide screen goes to both sides of the article and its contents list */
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr) minmax(0, 932px) var(--toc-width) minmax(0, 1fr);
   align-items: start;
   min-height: calc((100vh - var(--header-height)) / var(--dz, 1));
+}
+
+@media (min-width: 1201px) {
+  .nlx-main {
+    grid-column: 3;
+  }
 }
 
 /* Left Sidebar (sidebar.tsx & sidebar-filter.tsx) */
@@ -1635,6 +1650,65 @@ details[open] > .nlx-nav-summary .nlx-nav-chevron {
   border-bottom: none;
 }
 
+/* Short names stay whole; long ones break at the <wbr> points set by the Markdown plugin. */
+.nlx-prose td > code {
+  overflow-wrap: break-word;
+}
+
+/* Bar chart drawn from the table below it */
+.nlx-bars {
+  --bar-other: #6b7280;
+  margin: 1.2rem 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border-divider);
+  border-radius: 6px;
+  font-size: 0.8rem;
+}
+
+html[data-theme="light"] .nlx-bars {
+  --bar-other: #8b919c;
+}
+
+.nlx-bars figcaption {
+  margin-bottom: 10px;
+  color: var(--text-secondary);
+}
+
+.nlx-bars__row {
+  display: grid;
+  grid-template-columns: 11.5em minmax(0, 1fr) 4.5em;
+  align-items: center;
+  gap: 10px;
+  line-height: 1.9;
+  color: var(--text-body);
+}
+
+.nlx-bars__label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+.nlx-bars__bar {
+  display: block;
+  height: 12px;
+  border-radius: 0 4px 4px 0;
+  background-color: var(--bar-other);
+}
+
+.nlx-bars__value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.nlx-bars__row.is-highlight {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.nlx-bars__row.is-highlight .nlx-bars__bar {
+  background-color: var(--primary-main);
+}
+
 /* Admonition Callout Alerts */
 .nlx-callout {
   margin: 1.15rem 0;
@@ -1697,34 +1771,278 @@ details[open] > .nlx-nav-summary .nlx-nav-chevron {
   color: var(--alert-danger-icon);
 }
 
-/* Mermaid Diagrams */
+/* Mermaid diagrams (colors are applied in src/scripts/diagrams.ts) */
+:root {
+  --diagram-node: #1b1f27;
+  --diagram-node-border: #3a4150;
+  --diagram-group: rgba(255, 255, 255, 0.04);
+  --diagram-decision: #15263c;
+  --diagram-decision-border: #2f6db3;
+  --diagram-note: #2a2415;
+  --diagram-note-border: #6b5a25;
+  --diagram-line: #7b8496;
+}
+
+html[data-theme="light"] {
+  --diagram-node: #ffffff;
+  --diagram-node-border: #c3c9d4;
+  --diagram-group: #f5f7fa;
+  --diagram-decision: #eaf3fd;
+  --diagram-decision-border: #7fb2e5;
+  --diagram-note: #fdf8e4;
+  --diagram-note-border: #e3cf86;
+  --diagram-line: #7a8394;
+}
+
 .nlx-mermaid-card {
+  position: relative;
   margin: 1.25rem 0;
-  border-radius: 6px;
+  border-radius: 8px;
   border: 1px solid var(--border-divider);
   background-color: var(--bg-paper);
+}
+
+.nlx-mermaid-card pre.nlx-diagram {
+  margin: 0;
+  padding: 24px 16px;
+  display: flex;
+  justify-content: safe center;
+  background: transparent !important;
+  overflow-x: auto;
+}
+
+/* the source text stays hidden until it is drawn */
+.nlx-mermaid-card pre.nlx-diagram:not([data-rendered]) {
+  min-height: 160px;
+  max-height: 160px;
   overflow: hidden;
+  color: transparent;
 }
 
-.nlx-mermaid-toolbar {
-  padding: 6px 12px;
-  background-color: var(--bg-code-header);
-  border-bottom: 1px solid var(--border-divider);
-}
-
-.nlx-mermaid-badge {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
+/* a diagram that cannot be drawn shows its source */
+.nlx-mermaid-card pre.nlx-diagram[data-rendered="failed"] {
+  justify-content: flex-start;
   color: var(--text-secondary);
 }
 
-.nlx-mermaid-card pre.mermaid {
-  margin: 0;
-  padding: 20px 16px;
-  display: flex;
+.nlx-mermaid-card svg {
+  flex-shrink: 1;
+}
+
+.nlx-diagram-zoom,
+.nlx-diagram-close {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  background: transparent !important;
-  overflow-x: auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  border: 1px solid var(--border-divider);
+  background-color: var(--bg-elevated);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.nlx-diagram-zoom {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+}
+
+.nlx-diagram-zoom[hidden] {
+  display: none;
+}
+
+.nlx-diagram-zoom:hover,
+.nlx-diagram-close:hover {
+  color: var(--text-primary);
+  border-color: var(--border-hover);
+}
+
+.nlx-diagram-dialog {
+  width: fit-content;
+  max-width: 96vw;
+  max-height: 94vh;
+  padding: 0;
+  border: 1px solid var(--border-divider);
+  border-radius: 10px;
+  background-color: var(--bg-paper);
+  color: var(--text-primary);
+}
+
+.nlx-diagram-dialog::backdrop {
+  background-color: rgba(0, 0, 0, 0.6);
+}
+
+.nlx-diagram-dialog__body {
+  max-width: 96vw;
+  max-height: 94vh;
+  padding: 48px 24px 24px;
+  overflow: auto;
+}
+
+.nlx-diagram-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  font-size: 1.1rem;
+}
+
+/* A chain of steps, drawn from an unbranched flowchart */
+.nlx-flow {
+  display: grid;
+  gap: 14px;
+  margin: 1.25rem 0;
+  counter-reset: flow;
+}
+
+.nlx-flow__group {
+  padding: 12px 14px 14px;
+  border: 1px solid var(--border-divider);
+  border-radius: 10px;
+  background-color: var(--diagram-group);
+}
+
+.nlx-prose .nlx-flow__title,
+.nlx-prose .nlx-layers__title {
+  margin: 0 0 10px;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.nlx-prose .nlx-flow__steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 14px 30px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden; /* cuts the arrow after the last card of a row */
+  list-style: none;
+}
+
+.nlx-prose .nlx-flow__steps > li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 62px;
+  margin: 0;
+  padding: 10px 12px 10px 42px;
+  border: 1px solid var(--diagram-node-border);
+  border-radius: 8px;
+  background-color: var(--diagram-node);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  line-height: 1.4;
+  counter-increment: flow;
+}
+
+.nlx-prose .nlx-flow__steps > li::before {
+  content: counter(flow);
+  position: absolute;
+  top: 50%;
+  left: 11px;
+  width: 21px;
+  height: 21px;
+  margin-top: -10.5px;
+  border-radius: 50%;
+  background-color: var(--primary-selected-bg);
+  color: var(--primary-lighter);
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 21px;
+  text-align: center;
+}
+
+.nlx-prose .nlx-flow__steps > li:not(:last-child)::after {
+  content: "→";
+  position: absolute;
+  top: 50%;
+  right: -25px;
+  width: 20px;
+  color: var(--diagram-line);
+  font-size: 1rem;
+  line-height: 1;
+  text-align: center;
+  transform: translateY(-50%);
+}
+
+.nlx-flow__via {
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+}
+
+.nlx-flow__text {
+  overflow-wrap: anywhere;
+}
+
+/* Layers of an architecture, drawn from a flowchart whose nodes are all in subgraphs */
+.nlx-layers {
+  display: grid;
+  gap: 8px;
+  margin: 1.25rem 0;
+}
+
+.nlx-layers__row {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-divider);
+  border-radius: 10px;
+  background-color: var(--diagram-group);
+}
+
+.nlx-prose .nlx-layers__title {
+  margin: 0;
+}
+
+.nlx-prose .nlx-layers ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nlx-prose .nlx-layers li {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--diagram-decision-border);
+  border-radius: 8px;
+  background-color: var(--diagram-decision);
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+.nlx-layers__down {
+  color: var(--diagram-line);
+  line-height: 1;
+  text-align: center;
+}
+
+.nlx-layers__name {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.nlx-layers__uses {
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+}
+
+@media (max-width: 640px) {
+  .nlx-layers__row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
 }
 
 /* Right Table of Contents */
@@ -2026,6 +2344,7 @@ details[open] > .nlx-nav-summary .nlx-nav-chevron {
   }
   .nlx-mobile-toc {
     display: block;
+    margin-top: 12px;
   }
 }
 
@@ -2062,10 +2381,10 @@ details[open] > .nlx-nav-summary .nlx-nav-chevron {
     width: min(290px, 85vw);
     transform: translateX(-100%);
     transition: transform 0.2s ease;
-    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
   }
   body.is-sidebar-open .nlx-sidebar {
     transform: translateX(0);
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
   }
   .nlx-main {
     padding: 24px 20px 56px;
@@ -2315,7 +2634,7 @@ body {
   outline-offset: 2px;
 }
 
-.nlx-prose :not(pre) > code {
+.nlx-prose :not(pre, td) > code {
   overflow-wrap: anywhere;
 }
 
@@ -2333,8 +2652,8 @@ body {
   background:
     linear-gradient(to right, var(--bg-default) 30%, transparent) left center / 24px 100% no-repeat local,
     linear-gradient(to left, var(--bg-default) 30%, transparent) right center / 24px 100% no-repeat local,
-    radial-gradient(farthest-side at 0 50%, rgba(0, 0, 0, 0.35), transparent) left center / 10px 100% no-repeat scroll,
-    radial-gradient(farthest-side at 100% 50%, rgba(0, 0, 0, 0.35), transparent) right center / 10px 100% no-repeat scroll;
+    radial-gradient(farthest-side at 0 50%, var(--scroll-shadow), transparent) left center / 10px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, var(--scroll-shadow), transparent) right center / 10px 100% no-repeat scroll;
 }
 
 .nlx-table-filter {
@@ -2369,6 +2688,10 @@ body {
     left: 0;
     background-color: var(--bg-paper);
     z-index: 1;
+  }
+  /* wide tables scroll sideways instead of squeezing every column */
+  .nlx-prose table:has(th:nth-child(4)) {
+    min-width: 720px;
   }
 }
 

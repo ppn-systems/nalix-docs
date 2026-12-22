@@ -83,6 +83,8 @@ benchmarks/run-comparison.sh        # Linux/macOS
 
 ### Độ trễ — payload 32 B, 1 client, request/response tuần tự
 
+::bar-chart{column="3" better="lower" highlight="nalix"}
+
 | Thư viện | mean (µs) | p50 (µs) | p90 (µs) | p99 (µs) | p99.9 (µs) | độ trải giữa các lần chạy (p50) | cấp phát máy chủ/op (B) |
 |:--|--:|--:|--:|--:|--:|--:|--:|
 | raw-tcp | 43.8 | 28.5 | 89.3 | 118.4 | 245.1 | ±30.6% | 144 |
@@ -116,6 +118,8 @@ benchmarks/run-comparison.sh        # Linux/macOS
 | magiconion-hub | 106.2 | 97.7 | 150.4 | 246.0 | 845.2 | ±7.6% | 1192 |
 
 ### Thông lượng — payload 32 B, N client vòng lặp đóng (ops/s, median của các lần chạy)
+
+::bar-chart{column="4" better="higher" highlight="nalix"}
 
 | Thư viện | 1 client | 16 client | 64 client |
 |:--|--:|--:|--:|

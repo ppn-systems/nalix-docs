@@ -1,6 +1,6 @@
 // Auto-generated and synchronized with Nalix documentation structure (Rule R8)
 import type { LocaleCode } from '../i18n/config';
-import { localizePath, useTranslations } from '../i18n';
+import { DEFAULT_LOCALE, localizePath, useTranslations } from '../i18n';
 
 export interface NavItem {
   title: string;
@@ -1542,19 +1542,22 @@ export function getNavTitle(item: NavItem, locale: LocaleCode): string {
 /**
  * Flattens all leaf links in the navigation tree in reading order (deduplicating repeated links).
  */
-export function getFlatNavigation(tree: NavItem[] = NAVIGATION_TREE): FlatNavLink[] {
+export function getFlatNavigation(
+  tree: NavItem[] = NAVIGATION_TREE,
+  locale: LocaleCode = DEFAULT_LOCALE
+): FlatNavLink[] {
   const result: FlatNavLink[] = [];
   const seenSlugs = new Set<string>();
 
   function walk(items: NavItem[], topSection: string, trail: string[]) {
     for (const item of items) {
       const currentTop = topSection || item.title;
-      const nextTrail = [...trail, item.title];
+      const nextTrail = [...trail, getNavTitle(item, locale)];
       if (typeof item.slug === 'string' && item.file) {
         if (!seenSlugs.has(item.slug)) {
           seenSlugs.add(item.slug);
           result.push({
-            title: item.title,
+            title: getNavTitle(item, locale),
             slug: item.slug,
             file: item.file,
             section: currentTop,
@@ -1590,8 +1593,8 @@ export function getAllNavFiles(tree: NavItem[] = NAVIGATION_TREE): Set<string> {
 /**
  * Finds Previous and Next links for a given canonical slug.
  */
-export function getPrevNextLinks(slug: string): { prev: FlatNavLink | null; next: FlatNavLink | null } {
-  const flat = getFlatNavigation();
+export function getPrevNextLinks(slug: string, locale: LocaleCode = DEFAULT_LOCALE): { prev: FlatNavLink | null; next: FlatNavLink | null } {
+  const flat = getFlatNavigation(NAVIGATION_TREE, locale);
   const idx = flat.findIndex((item) => item.slug === slug);
   if (idx === -1) return { prev: null, next: null };
   return {
@@ -1603,16 +1606,20 @@ export function getPrevNextLinks(slug: string): { prev: FlatNavLink | null; next
 /**
  * Finds the top-level navigation section and breadcrumb trail for a given slug.
  */
-export function getNavContextForSlug(slug: string): {
+export function getNavContextForSlug(slug: string, locale: LocaleCode = DEFAULT_LOCALE): {
   topSection: NavItem | null;
   breadcrumbs: string[];
 } {
+  // The header tabs name these sections ("API Reference", not "API").
+  const tabs = getTopLevelTabs(locale);
+  const topLabel = (top: NavItem) =>
+    tabs.find((tab) => tab.sectionTitle === top.title)?.title ?? getNavTitle(top, locale);
   for (const top of NAVIGATION_TREE) {
     if (top.slug === slug) {
-      return { topSection: top, breadcrumbs: [top.title] };
+      return { topSection: top, breadcrumbs: [topLabel(top)] };
     }
     if (top.items) {
-      const found = findInSubtree(top.items, slug, [top.title]);
+      const found = findInSubtree(top.items, slug, [topLabel(top)], locale);
       if (found) {
         return { topSection: top, breadcrumbs: found };
       }
@@ -1621,14 +1628,19 @@ export function getNavContextForSlug(slug: string): {
   return { topSection: NAVIGATION_TREE[0] ?? null, breadcrumbs: [] };
 }
 
-function findInSubtree(items: NavItem[], targetSlug: string, trail: string[]): string[] | null {
+function findInSubtree(
+  items: NavItem[],
+  targetSlug: string,
+  trail: string[],
+  locale: LocaleCode
+): string[] | null {
   for (const item of items) {
-    const nextTrail = [...trail, item.title];
+    const nextTrail = [...trail, getNavTitle(item, locale)];
     if (item.slug === targetSlug) {
       return nextTrail;
     }
     if (item.items) {
-      const res = findInSubtree(item.items, targetSlug, nextTrail);
+      const res = findInSubtree(item.items, targetSlug, nextTrail, locale);
       if (res) return res;
     }
   }

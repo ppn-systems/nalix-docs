@@ -21,9 +21,7 @@ package: Nalix.Network
 ```mermaid
 flowchart TD
     subgraph Wheel["TimingWheelBucket[] (BucketCount = 512)"]
-        B0["Bucket 0 (Doubly-Linked List + Lock)"]
-        B1["Bucket 1 (Doubly-Linked List + Lock)"]
-        BN["Bucket N - 1"]
+        Buckets["Buckets 0 … N - 1 (Doubly-Linked List + Lock each)"]
     end
 
     subgraph Worker["Background PeriodicTimer Loop (TickDuration = 1000ms)"]

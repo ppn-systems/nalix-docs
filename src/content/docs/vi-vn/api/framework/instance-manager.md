@@ -20,7 +20,10 @@ flowchart TD
     L1Valid -->|Miss / Invalidated| Dict{"In _instanceCache?"}
     Dict -->|Yes| Pub["Publish to L1 Slot 0"] --> Ret1
     Dict -->|No| RetNull(["Return null"])
+```
 
+```mermaid
+flowchart TD
     GetOrCreate(["GetOrCreateInstance<T>(args)"]) --> HasArgs{"args.Length == 0?"}
     HasArgs -->|Yes| CheckType{"In _instanceCache?"}
     CheckType -->|Yes| RetCached(["Return Cached Instance"])

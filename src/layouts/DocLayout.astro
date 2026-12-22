@@ -44,13 +44,9 @@ const {
 
 const localeDef = getLocaleDefinition(locale);
 const t = useTranslations(locale);
-const { topSection, breadcrumbs } = getNavContextForSlug(slug);
-const parentBreadcrumbs = (breadcrumbs.length > 1 ? breadcrumbs.slice(0, -1) : []).map((crumb) => {
-  if (crumb === 'API') return 'API Reference';
-  if (crumb === 'Start Here') return 'Get Started';
-  return crumb;
-});
-const { prev, next } = getPrevNextLinks(slug);
+const { topSection, breadcrumbs } = getNavContextForSlug(slug, locale);
+const parentBreadcrumbs = breadcrumbs.slice(0, -1);
+const { prev, next } = getPrevNextLinks(slug, locale);
 const isLanding = slug === '';
 
 // Estimate reading time
@@ -439,6 +435,8 @@ const jsonLdSchema = isLanding
     </script>
 
     <script>
+      import { renderDiagrams } from '../scripts/diagrams';
+
       function initThemeAndHeader() {
         const themeBtn = document.getElementById('nlx-theme-toggle');
         themeBtn?.addEventListener('click', () => {
@@ -448,7 +446,6 @@ const jsonLdSchema = isLanding
           try {
             localStorage.setItem('nlx-theme', next);
           } catch {}
-          renderMermaidDiagrams();
         });
 
         const densitySwitcher = document.getElementById('nlx-density-switcher');
@@ -668,40 +665,10 @@ const jsonLdSchema = isLanding
         headingEls.forEach((h) => observer.observe(h));
       }
 
-      async function renderMermaidDiagrams() {
-        const nodes = document.querySelectorAll<HTMLElement>('pre.mermaid');
-        if (nodes.length === 0) return;
-
-        const { default: mermaid } = await import('mermaid');
-
-        nodes.forEach((node) => {
-          if (!node.getAttribute('data-mermaid-src')) {
-            node.setAttribute('data-mermaid-src', node.textContent || '');
-          } else {
-            node.innerHTML = node.getAttribute('data-mermaid-src') || '';
-            node.removeAttribute('data-processed');
-          }
-        });
-
-        const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-        mermaid.initialize({
-          startOnLoad: false,
-          theme: isLight ? 'neutral' : 'dark',
-          fontFamily: '"IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif',
-          securityLevel: 'strict',
-        });
-
-        try {
-          await mermaid.run({ nodes });
-        } catch (err) {
-          console.warn('Mermaid render warning:', err);
-        }
-      }
-
       initThemeAndHeader();
       enhanceCodeBlocksAndTables();
       initScrollSpy();
-      renderMermaidDiagrams();
+      renderDiagrams();
     </script>
   </body>
 </html>

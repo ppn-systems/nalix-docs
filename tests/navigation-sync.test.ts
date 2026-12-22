@@ -69,4 +69,11 @@ describe('Navigation Tree & Content Synchronization (Rule R8)', () => {
       else expect(next).not.toBeNull();
     }
   });
+
+  it('names breadcrumbs and prev/next links in the language of the page', () => {
+    const slug = 'guides/deployment/n12d-dashboard';
+    expect(getNavContextForSlug(slug, 'vi-vn').breadcrumbs.slice(0, 2)).toEqual(['Hướng dẫn', 'Triển khai & Vận hành']);
+    expect(getNavContextForSlug('api/network').breadcrumbs[0]).toBe('API Reference');
+    expect(getPrevNextLinks(slug, 'vi-vn').next?.title).toBe('Xử lý sự cố');
+  });
 });
