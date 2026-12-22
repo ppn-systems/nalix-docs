@@ -20,7 +20,7 @@ export const viVn: TranslationDictionary = {
   'nav.filterSidebar': 'Lọc theo tiêu đề',
   'nav.github': 'GitHub',
   'nav.nuget': 'Các gói NuGet',
-  'nav.n12d': 'n12d (dashboard giám sát)',
+  'nav.n12d': 'n12d (dashboard)',
   'nav.carbon': 'Carbon (game mẫu)',
   'nav.language': 'Chọn ngôn ngữ',
   'nav.comingSoon': 'Sắp có',
