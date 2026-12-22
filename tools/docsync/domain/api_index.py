@@ -12,7 +12,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
-from .declarations import scan_declarations
+from .declarations import TypeDeclaration, scan_declarations
 from .diagnostics import parse_diagnostics
 from .enum_values import enum_values
 from .normalize import layout_csharp
@@ -66,6 +66,15 @@ def option_properties(body: str) -> list[dict[str, Any]]:
         if not _STATIC.search(m.group(1)) and m.group(2) not in props:
             props[m.group(2)] = {"name": m.group(2)}
     return list(props.values())
+
+
+def _own_body(decl: TypeDeclaration, declarations: Iterable[TypeDeclaration]) -> str:
+    """The body of a type without the bodies of the types nested in it."""
+    body = decl.body
+    for other in declarations:
+        if other is not decl and other.body.strip():
+            body = body.replace(other.body, "")
+    return body
 
 
 @dataclass(frozen=True)
@@ -128,7 +137,7 @@ def build_api_index(files: Iterable[SourceFile], all_paths: Iterable[str] = ()) 
             elif decl.kind == "class" and decl.name.endswith("Options"):
                 entry = acc.options.setdefault(decl.name, {"namespace": decl.namespace, "properties": []})
                 known = {p["name"] for p in entry["properties"]}
-                entry["properties"].extend(p for p in option_properties(decl.body) if p["name"] not in known)
+                entry["properties"].extend(p for p in option_properties(_own_body(decl, scan.declarations)) if p["name"] not in known)
 
     by_name = lambda t: (t["name"], t["file"])  # noqa: E731
     return {
