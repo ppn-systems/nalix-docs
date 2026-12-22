@@ -34,7 +34,7 @@ package: Nalix.Abstractions
 Đánh dấu một trường hoặc thuộc tính để `PacketHandlerGenerator` tự động inject dependency lúc biên dịch:
 
 - **Phạm vi áp dụng:** `AttributeTargets.Field | AttributeTargets.Property` (`AllowMultiple = false`, `Inherited = false`)
-- **Hành vi:** Trên một lớp controller `partial` có `[PacketHandler]`, `PacketHandlerGenerator` sinh `<Controller>_Inject.g.cs` với `internal static void __InitializeDependencies()`, resolve từng thành viên `[Inject]` từ `InstanceManager.Instance.GetExistingInstance<T>()!`.
+- **Hành vi:** Trên một lớp controller `partial` có `[PacketHandler]`, `PacketHandlerGenerator` sinh `<Controller>_Inject.g.cs` với `internal static void __InitializeDependencies()`, resolve từng thành viên `[Inject]` từ `InstanceManager.Instance.GetExistingInstance<T>()`. Thành viên có giá trị khởi tạo giữ nguyên giá trị đó khi không có instance nào thuộc kiểu của nó được đăng ký; các thành viên khác được gán `null`.
 - **Ràng buộc:** Trường `[Inject]` không được là `readonly` (được `NALIX104` kiểm tra), và thuộc tính phải có setter có thể truy cập.
 
 ### 3. `[FromScope]` (`FromScopeAttribute`) & `IPacketScope`

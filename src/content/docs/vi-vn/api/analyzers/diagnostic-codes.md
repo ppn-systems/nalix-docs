@@ -1,11 +1,11 @@
 ---
 title: Mã chẩn đoán
-description: Tài liệu tham chiếu đầy đủ của tất cả 86 mô tả chẩn đoán lúc biên dịch (NALIX001–NALIX121) do Nalix.Analyzers và Nalix.Analyzers.Generators phát ra.
+description: Tài liệu tham chiếu đầy đủ của tất cả 87 mô tả chẩn đoán lúc biên dịch (NALIX001–NALIX121) do Nalix.Analyzers và Nalix.Analyzers.Generators phát ra.
 section: API Reference
 package: Nalix.Analyzers
 ---
 
-Trang này liệt kê tất cả **86 mô tả chẩn đoán đang hoạt động** do `Nalix.Analyzers` (78 quy tắc trong `analyzers/Nalix.Analyzers/Diagnostics/DiagnosticDescriptors.cs`) và `Nalix.Analyzers.Generators` (8 quy tắc trong `analyzers/Nalix.Analyzers.Generators/Internal/GeneratorDiagnosticDescriptors.cs`) phát ra.
+Trang này liệt kê tất cả **87 mô tả chẩn đoán đang hoạt động** do `Nalix.Analyzers` (78 quy tắc trong `analyzers/Nalix.Analyzers/Diagnostics/DiagnosticDescriptors.cs`) và `Nalix.Analyzers.Generators` (9 quy tắc trong `analyzers/Nalix.Analyzers.Generators/Internal/GeneratorDiagnosticDescriptors.cs`) phát ra.
 
 :::note[Các mã chẩn đoán đã bị loại bỏ]
 `NALIX007`, `NALIX019`, `NALIX029`, `NALIX031`, `NALIX049` và `NALIX053` đã bị loại bỏ khi các đường dẫn `INetworkBufferMiddleware` và dispatch bằng reflection kiểu cũ được gỡ bỏ.
@@ -20,7 +20,7 @@ Trang này liệt kê tất cả **86 mô tả chẩn đoán đang hoạt độn
 | `NALIX003` | Handler của controller gói tin có chữ ký không được hỗ trợ | Cảnh báo | Usage | Không | Tham số `0` phải là `IPacketContext<TPacket>`. Mọi tham số bổ sung (`1..N`) phải là kiểu tham chiếu được đánh dấu `[FromScope]` (xem `NALIX067`). |
 | `NALIX004` | `PacketContext<T>` không khớp kiểu gói tin của dispatch | Cảnh báo | Usage | Không | `PacketContext<T>` nên dùng kiểu gói tin có thể gán cho `TPacket` của dispatcher. |
 | `NALIX005` | Kiểu gói tin của handler controller đã đăng ký không khớp kiểu của dispatcher | Cảnh báo | Usage | Không | Các controller đăng ký trên `PacketDispatchOptions<TPacket>` phải xử lý kiểu gói tin tương thích. |
-| `NALIX008` | Controller handler đã đăng ký thiếu PacketHandler | Cảnh báo | Usage | Có | Các kiểu đăng ký qua `WithHandler` hoặc `MapHandlers` phải khai báo `[PacketHandler]`. |
+| `NALIX008` | Controller handler đã đăng ký thiếu PacketHandler | Cảnh báo | Usage | Có | Các kiểu đăng ký qua `WithHandler` phải khai báo `[PacketHandler]`. |
 | `NALIX009` | Kiểu gói tin đã đăng ký thiếu Deserialize tĩnh | Cảnh báo | Usage | Có | Việc gắn kết với packet registry cần hỗ trợ `IPacketDeserializer<T>` / `Deserialize(ReadOnlySpan<byte>)` tĩnh. |
 | `NALIX010` | `PacketBase<TSelf>` nên dùng lớp gói tin chứa nó | Cảnh báo | Usage | Có | `PacketBase<TSelf>` phải truyền lớp gói tin chứa làm `TSelf` (CRTP). |
 | `NALIX011` | `IPacketDeserializer<T>` nên dùng lớp gói tin chứa nó | Cảnh báo | Usage | Có | Hợp đồng deserializer của gói tin phải nhắm tới lớp gói tin chứa nó. |
@@ -28,7 +28,7 @@ Trang này liệt kê tất cả **86 mô tả chẩn đoán đang hoạt độn
 | `NALIX017` | Chữ ký Deserialize của gói tin không hợp lệ | Cảnh báo | Usage | Không | `Deserialize` phải là `public static new {Packet} Deserialize(ReadOnlySpan<byte>)`. |
 | `NALIX018` | Kiểu gói tin đã đăng ký phải là cụ thể | Cảnh báo | Usage | Không | Các mục packet registry phải là kiểu gói tin cụ thể, không abstract, không generic. |
 | `NALIX047` | Số vòng lặp dispatch nằm ngoài khoảng hỗ trợ | Cảnh báo | Usage | Có | `WithDispatchLoopCount` yêu cầu giá trị trong khoảng `1..64` (hoặc `null` để tự động co giãn). |
-| `NALIX048` | Kiểu trả về của handler controller gói tin không được hỗ trợ | Cảnh báo | Usage | Không | Các kiểu trả về được hỗ trợ là `void`, `Task`, `ValueTask`, `TResult`, `Task<TResult>`, `ValueTask<TResult>` và `IAsyncEnumerable<TElement>`. |
+| `NALIX048` | Kiểu trả về của handler controller gói tin không được hỗ trợ | Cảnh báo | Usage | Không | Các kiểu trả về được hỗ trợ là `void`, `Task`, `ValueTask`, `TResult`, `Task<TResult>`, `ValueTask<TResult>` và `IAsyncEnumerable<TElement>`, trong đó `TResult` là `IPacket`, `byte[]`, `Memory<byte>` hoặc `ReadOnlyMemory<byte>` còn `TElement` là `IPacket`. |
 | `NALIX050` | PacketOpcode được khai báo trên kiểu không phải controller | Thông tin | Usage | Không | Các handler `[PacketOpcode]` phải được khai báo bên trong lớp controller `[PacketHandler]`. |
 | `NALIX052` | Overload Deserialize của gói tin nên có `ReadOnlySpan<byte>` | Cảnh báo | Usage | Có | Việc phát hiện gói tin yêu cầu một overload `Deserialize(ReadOnlySpan<byte>)`. |
 | `NALIX054` | Tên PacketHandler bị trùng | Thông tin | Usage | Không | Tên `[PacketHandler("...")]` trùng nhau làm giảm độ rõ ràng của định tuyến và chẩn đoán. |
@@ -60,15 +60,15 @@ Trang này liệt kê tất cả **86 mô tả chẩn đoán đang hoạt độn
 | `NALIX022` | `SerializeHeader(0)` là dành riêng trên kiểu PacketBase | Cảnh báo | Serialization | Không | Với các lớp con `PacketBase<TSelf>`, thứ tự `0` (`PacketHeaderOffset.Header`) đã bị `PacketBase.Header` chiếm. Bắt đầu các field của người dùng từ thứ tự `0` qua `[SerializeOrder(0)]` hoặc dùng offset header khác 0. |
 | `NALIX034` | SerializeHeader xung đột với SerializeOrder | Cảnh báo | Serialization | Không | Không kết hợp `[SerializeHeader]` và `[SerializeOrder]` trên cùng một thành viên. |
 | `NALIX046` | Khoảng cách SerializeOrder quá lớn | Thông tin | Serialization | Không | `[SerializeOrder]` là metadata thứ tự field tuần tự, không phải offset byte thô. Khoảng cách `> 16` sẽ kích hoạt gợi ý này. |
-| `NALIX051` | Kiểu `IFixedSizeSerializable` chứa thành viên tuần tự hóa động | Cảnh báo | Serialization | Không | Các kiểu implement `IFixedSizeSerializable` không được chứa chuỗi, mảng hoặc tập hợp có độ dài thay đổi. |
+| `NALIX051` | Kiểu `IFixedSizeSerializable` chứa thành viên tuần tự hóa động | Cảnh báo | Serialization | Không | Các kiểu implement `IFixedSizeSerializable` không được chứa chuỗi, mảng, tập hợp có độ dài thay đổi hoặc giá trị nullable. |
 
 ## 4. Vòng đời, cấu hình, SDK và hosting (`NALIX020`, `NALIX023`–`NALIX028`, `NALIX037`, `NALIX039`–`NALIX045`, `NALIX057`)
 
 | ID | Tiêu đề | Mức độ | Danh mục | Code Fix | Mô tả |
 | --- | --- | :---: | --- | :---: | --- |
 | `NALIX020` | `ResetForPool` của gói tin nên gọi `base.ResetForPool` | Cảnh báo | Lifecycle | Có | Các override `ResetForPool()` tùy chỉnh trên `PacketBase<TSelf>` phải gọi `base.ResetForPool()` để header và priority cơ sở được đặt lại. |
-| `NALIX023` | Kiểu property cấu hình không được hỗ trợ | Cảnh báo | Configuration | Có | `ConfigurationLoader` hỗ trợ các property kiểu nguyên thủy, `decimal`, `string`, `Guid`, `TimeSpan`, `DateTime` và `enum`. |
-| `NALIX024` | Property cấu hình không bind được | Thông tin | Configuration | Có | Các property `ConfigurationLoader` public không có setter public không thể bind từ file `.ini` và nên khai báo `[ConfiguredIgnore]`. |
+| `NALIX023` | Kiểu property cấu hình không được hỗ trợ | Cảnh báo | Configuration | Có | `ConfigurationLoader` hỗ trợ các property kiểu nguyên thủy, `decimal`, `string`, `Guid`, `TimeSpan`, `DateTime` và `enum`, kể cả enum nullable. |
+| `NALIX024` | Property cấu hình không bind được | Thông tin | Configuration | Có | Các property `ConfigurationLoader` public không có setter public, hoặc chỉ có setter `init`, không thể bind từ file `.ini`. Hãy đổi setter thành public hoặc khai báo `[ConfiguredIgnore]`. |
 | `NALIX027` | `RequestOptions.RetryCount` không nên là số âm | Cảnh báo | SDK | Không | `RequestOptions.RetryCount` phải `>= 0`. |
 | `NALIX028` | `RequestOptions.TimeoutMs` không nên là số âm | Cảnh báo | SDK | Không | `RequestOptions.TimeoutMs` phải `>= 0` (`0` tắt timeout cho mỗi lần thử). |
 | `NALIX037` | Có thể cấp phát bộ nhớ trong hot path | Thông tin | Performance | Không | Cảnh báo khi có `new byte[...]`, `.ToArray()` hoặc cấp phát do LINQ bên trong handler gói tin, middleware và method serializer. |
@@ -76,11 +76,11 @@ Trang này liệt kê tất cả **86 mô tả chẩn đoán đang hoạt độn
 | `NALIX040` | `NetworkApplicationBuilder` nên cấu hình `BufferPoolManager` | Thông tin | Performance | Không | Gợi ý gọi `.UseBufferPoolManager(...)` khi xây dựng pipeline host tùy chỉnh. |
 | `NALIX041` | `NetworkApplicationBuilder` nên cấu hình `ConnectionHub` | Thông tin | Usage | Không | Gợi ý gọi `.UseConnectionHub(...)` khi xây dựng pipeline host tùy chỉnh. |
 | `NALIX042` | Kiểu handler của `NetworkApplicationBuilder` không thể khởi tạo | Cảnh báo | Usage | Không | Các kiểu controller truyền vào `MapHandlers` phải là lớp cụ thể, có thể khởi tạo. |
-| `NALIX044` | `NetworkApplicationBuilder` nên cấu hình một binding TCP | Thông tin | Usage | Không | Cảnh báo khi `.Build()` được gọi mà không có binding listener transport nào. |
-| `NALIX045` | `NetworkApplicationBuilder` nên cấu hình TCP cùng với binding datagram | Thông tin | Usage | Không | Phiên datagram (NDP) được khởi tạo qua phiên TCP hoặc WebSocket, nên binding `MapDatagram` cần một binding luồng (`ListenTcp`) trong cùng chuỗi builder. |
+| `NALIX044` | `NetworkApplicationBuilder` nên cấu hình một binding TCP | Thông tin | Usage | Không | Được báo khi `.Build()` được gọi mà không có binding `MapTcp` trong cùng chuỗi builder, bất kể có binding nào khác. |
+| `NALIX045` | `NetworkApplicationBuilder` nên cấu hình TCP cùng với binding datagram | Thông tin | Usage | Không | Phiên datagram (NDP) được khởi tạo qua phiên TCP hoặc WebSocket, nên binding `MapDatagram` cần một binding luồng (`MapTcp`) trong cùng chuỗi builder. |
 | `NALIX057` | `RequestOptions` dùng timeout vô hạn với retry | Thông tin | SDK | Có | Đặt `TimeoutMs = 0` với `RetryCount > 0` làm cho các lần retry không bao giờ xảy ra vì lần thử đầu tiên chờ vô hạn. |
 
-## 5. Chẩn đoán của Source Generator (`NALIX059`–`NALIX068`)
+## 5. Chẩn đoán của Source Generator (`NALIX059`–`NALIX069`)
 
 Được phát ra bởi `Nalix.Analyzers.Generators` (`analyzers/Nalix.Analyzers.Generators/Internal/GeneratorDiagnosticDescriptors.cs`):
 
@@ -91,9 +91,10 @@ Trang này liệt kê tất cả **86 mô tả chẩn đoán đang hoạt độn
 | `NALIX063` | Không tìm thấy constructor có thể truy cập | Lỗi | `Nalix.Framework.Injection` | `InstanceGenerator` | Lớp `[Injectable]` không có constructor `public` hoặc `internal` nào mà source generator có thể gọi. |
 | `NALIX064` | Constructor không rõ ràng trong lớp injectable | Lỗi | `Nalix.Framework.Injection` | `InstanceGenerator` | Lớp `[Injectable]` có nhiều constructor `public`/`internal` với cùng số tham số không phải cấu hình (`args.Length`) và các kiểu tham số không rời nhau. |
 | `NALIX065` | Lớp con `SingletonBase` thiếu constructor không tham số có thể truy cập | Cảnh báo | `Nalix.Framework.Injection` | `InstanceGenerator` | Lớp con `SingletonBase<T>` không có constructor không tham số `public` hoặc `internal` (chỉ `protected` thì bộ khởi tạo được sinh ra không truy cập được). |
-| `NALIX066` | Kiểu trả về không được hỗ trợ của method `[RpcService]` | Lỗi | `Nalix.SDK.Transport` | `RpcClientGenerator` | Method của interface `[RpcService]` phải trả về `ValueTask`, `ValueTask<T>`, `RpcCall<T>` hoặc `RpcStream<T>`. |
+| `NALIX066` | Kiểu trả về không được hỗ trợ của method `[RpcService]` | Lỗi | `Nalix.SDK.Transport` | `RpcClientGenerator` | Method của interface `[RpcService]` phải trả về `ValueTask`, `ValueTask<T>`, `Task`, `Task<T>`, `RpcCall<T>` hoặc `RpcStream<T>`. |
 | `NALIX067` | Method handler bị loại khỏi bảng điều phối | Lỗi | `Nalix.Runtime.Dispatching` | `PacketHandlerGenerator` | Tham số `0` của handler `[PacketOpcode]` là `IPacketContext<TPacket>`; mọi tham số bổ sung (`1..N`) phải là kiểu tham chiếu được đánh dấu `[FromScope]`. |
 | `NALIX068` | `StaticOpCode` của gói tin bị trùng | Lỗi | `Nalix.Codec.DataFrames` | `PacketRegistryGenerator` | Hai hoặc nhiều lớp gói tin trong compilation cùng khai báo một `StaticOpCode`. |
+| `NALIX069` | Interface `[RpcService]` generic không được hỗ trợ | Lỗi | `Nalix.SDK.Transport` | `RpcClientGenerator` | Interface `[RpcService]` là generic, hoặc nằm trong một kiểu generic, nên không có client nào được sinh cho nó. Hãy khai báo `[RpcService]` trên interface không generic; interface này có thể kế thừa một interface generic đã đóng như `IService<MyPacket>`. |
 
 ## 6. Chẩn đoán bảo mật, pooling, RPC, injection và vòng đời (`NALIX071`–`NALIX121`)
 
@@ -106,15 +107,15 @@ Trang này liệt kê tất cả **86 mô tả chẩn đoán đang hoạt độn
 | `NALIX075` | `PacketScope<T>` phải được dispose | Lỗi | Pooling | Mọi assembly | `PacketScope<T>` bao bọc một gói tin đã pool và phải được khai báo bằng `using` (`using PacketScope<T> scope = ...`) hoặc được dispose tường minh. |
 | `NALIX076` | Packet context thoát khỏi phạm vi handler | Lỗi | Correctness | Mọi assembly | `IPacketContext<T>` và `context.Packet` được pool và trả về ngay khi handler kết thúc. Lưu chúng vào field, property, mảng/tập hợp, event, hoặc delegate của `Task.Run` / `ThreadPool` sẽ gây hỏng dữ liệu do dùng sau khi đã trả về. |
 | `NALIX078` | Tránh reflection không giới hạn trong mã Nalix Core nhạy cảm với AOT | Cảnh báo | AOT | Chỉ Core | Đánh dấu `Assembly.GetTypes()`, `Expression.Compile()`, `MakeGenericType()`, `MethodInfo.Invoke()` và `Type.GetType(string)` trong các assembly Core. |
-| `NALIX100` | Method `RpcService` có kiểu trả về không hợp lệ | Lỗi | Usage | Mọi assembly | Method trong interface `[RpcService]` phải trả về `ValueTask`, `ValueTask<T>`, `RpcCall<T>` hoặc `RpcStream<T>` (`Task` và `Task<T>` không được hỗ trợ). |
+| `NALIX100` | Method `RpcService` có kiểu trả về không hợp lệ | Lỗi | Usage | Mọi assembly | Method trong interface `[RpcService]` phải trả về `ValueTask`, `ValueTask<T>`, `Task`, `Task<T>`, `RpcCall<T>` hoặc `RpcStream<T>`. |
 | `NALIX101` | Method `RpcService` có tham số không hợp lệ | Lỗi | Usage | Mọi assembly | Tham số `0` của method `[RpcService]` phải implement `IPacket`; các tham số sau đó chỉ có thể là `RequestOptions`, `Func<TResponse, bool>?`, `bool?` hoặc `CancellationToken`. |
 | `NALIX102` | Interface `RpcService` chứa thành viên không phải method | Lỗi | Usage | Mọi assembly | Interface `[RpcService]` chỉ được khai báo method (không được có property, event hay indexer). |
 | `NALIX103` | Interface `RpcService` thiếu attribute | Thông tin | Usage | Mọi assembly | Interface chứa method `[PacketOpcode]` phải được đánh dấu `[RpcService]` để `RpcClientGenerator` phát hiện được. |
-| `NALIX104` | Field `[Inject]` không được là `readonly` | Lỗi | Usage | Mọi assembly | Field có chú thích `[Inject]` được điền giá trị bên trong method `InitializeDependencies()` được sinh ra và không thể là `readonly`. |
+| `NALIX104` | Field `[Inject]` không được là `readonly` | Lỗi | Usage | Mọi assembly | Field có chú thích `[Inject]` được điền giá trị bên trong method `__InitializeDependencies()` được sinh ra và không thể là `readonly`. |
 | `NALIX105` | Đã tắt analyzer Nalix: không resolve được symbol cần thiết | Cảnh báo | Usage | Mọi assembly | Được phát ra khi bắt đầu compilation nếu không resolve được một symbol Nalix Core bắt buộc từ các assembly được tham chiếu. |
 | `NALIX106` | `StaticOpCode` của gói tin đã được gói tin khác dùng | Lỗi | Usage | Mọi assembly | Hai kiểu gói tin trong compilation khai báo cùng một giá trị `StaticOpCode`. |
 | `NALIX107` | `ResetForPool` của gói tin không đặt lại thành viên có thể thay đổi | Cảnh báo | Lifecycle | Mọi assembly | Override `ResetForPool()` thủ công trên lớp gói tin bỏ sót việc đặt lại một field hoặc property có thể thay đổi mà không được đánh dấu `[SkipClean]`. |
-| `NALIX108` | `IBufferLease` bị giải phóng nhiều hơn một lần | Cảnh báo | Lifecycle | Mọi assembly | Một lease bị giải phóng hai lần trong cùng một method: `Dispose()` hoặc chuyển cho tham số nhận quyền sở hữu (không có `[Borrowed]`) rồi giải phóng lần nữa, hoặc giải phóng tường minh một lease đã khai báo bằng `using`. Chỉ báo khi lần giải phóng đầu chạy vô điều kiện và lần thứ hai nằm ở câu lệnh phía sau trong cùng một block. Gọi `Retain()` trên lease sẽ bỏ qua phân tích. |
+| `NALIX108` | `IBufferLease` bị giải phóng nhiều hơn một lần | Cảnh báo | Lifecycle | Mọi assembly | Một lease bị giải phóng hai lần trong cùng một method: `Dispose()` hoặc chuyển cho tham số nhận quyền sở hữu (không có `[Borrowed]`) rồi giải phóng lần nữa, hoặc giải phóng tường minh một lease đã khai báo bằng `using`. Phân tích đi theo các nhánh, vòng lặp, `try`/`catch`/`finally` và alias, và báo một lần giải phóng có thể xảy ra sau một lần giải phóng trước đó trên ít nhất một đường thực thi. Gọi `Retain()` để thêm một owner giải phóng riêng. |
 | `NALIX109` | `IBufferLease` được dùng sau khi đã giải phóng | Cảnh báo | Lifecycle | Mọi assembly | Một lease được dùng sau `Dispose()` hoặc sau khi được chuyển cho tham số nhận quyền sở hữu (không có `[Borrowed]`); các instance lease đã pool sẽ được tái sử dụng, nên lease có thể đã thuộc về owner khác. |
 | `NALIX110` | `IBufferLease` được mượn bị giải phóng hoặc lưu trữ | Cảnh báo | Lifecycle | Mọi assembly | Tham số lease có `[Borrowed]` thuộc sở hữu của bên gọi: method không được dispose nó, chuyển nó cho tham số nhận quyền sở hữu, hoặc lưu nó vào field hay property không tự đánh dấu `[Borrowed]`. Hãy đánh dấu đích là `[Borrowed]`, gọi `Retain()` cho owner mới, hoặc bỏ `[Borrowed]`. |
 | `NALIX111` | Packet handler thiếu `[PacketPermission]` | Cảnh báo | Security | Mọi assembly | `PacketHandler<T>.CanExecute` hoạt động theo nguyên tắc fail-closed: handler không có `[PacketPermission]` bị từ chối với `UNAUTHORIZED`. Khai báo mức yêu cầu, ví dụ `[PacketPermission(PermissionLevel.USER)]`, hoặc `PermissionLevel.NONE` cho handler công khai. |

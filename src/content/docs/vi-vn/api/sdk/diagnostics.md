@@ -80,7 +80,7 @@ session.OnReauthenticateAsync = async ct =>
 
 ## 3. Chẩn đoán yêu cầu có cấu trúc (`TryRequestAsync`)
 
-Dùng `TryRequestAsync<TResponse>` để kiểm tra `RequestOutcome<TResponse>` (`Kind`: `Ok`, `NotConnected`, `TimedOut`, `Failed`) mà không cần bắt exception trên hot path:
+Dùng `TryRequestAsync<TResponse>` để kiểm tra `RequestOutcome<TResponse>` (`Kind`: `Ok`, `NotConnected`, `TimedOut`, `Failed`, `Rejected`) mà không cần bắt exception trên hot path:
 
 ```csharp
 using Nalix.SDK.Options;
@@ -100,6 +100,9 @@ switch (outcome.Kind)
         break;
     case RequestOutcomeKind.TimedOut:
         Console.WriteLine("Server did not respond within timeout budget.");
+        break;
+    case RequestOutcomeKind.Rejected: // Requires FailOnDirective or RetryOnRejection
+        Console.WriteLine($"Server rejected the request: {outcome.Error?.Message}");
         break;
     case RequestOutcomeKind.Failed:
         Console.WriteLine($"Protocol or serialization failure: {outcome.Error?.Message}");
@@ -174,8 +177,8 @@ public sealed class SdkObserver : IObserver<DiagnosticListener>, IObserver<KeyVa
 | Tín hiệu | Loại | Chi tiết |
 | :--- | :--- | :--- |
 | `nalix.request` | Activity (loại client) | Một activity cho mỗi lần gọi `RequestAsync` / `TryRequestAsync`; có các tag `nalix.opcode`, `nalix.response.type`, `nalix.request.attempts`, `nalix.request.outcome` và, khi thất bại, `error.type`. |
-| `nalix.client.request.duration` | Histogram (`s`) | Thời lượng yêu cầu gồm cả mọi lần thử lại; có các tag `nalix.response.type`, `nalix.request.outcome` (`ok`, `timeout`, `not_connected`, `network_error`, `canceled`, `error`). |
-| `nalix.client.request.retries` | Counter | Số lần thử lại được bắt đầu sau khi một lần thử hết thời gian chờ; tag `nalix.response.type`. |
+| `nalix.client.request.duration` | Histogram (`s`) | Thời lượng yêu cầu gồm cả mọi lần thử lại; có các tag `nalix.response.type`, `nalix.request.outcome` (`ok`, `timeout`, `rejected`, `not_connected`, `network_error`, `canceled`, `error`). |
+| `nalix.client.request.retries` | Counter | Số lần thử lại được bắt đầu sau khi một lần thử hết thời gian chờ hoặc bị từ chối; tag `nalix.response.type`. |
 | `nalix.client.reconnect.attempts` | Counter | Số lần thử kết nối lại tự động; tag `nalix.reconnect.outcome` (`resumed`, `handshake`, `failed`). |
 
 ```csharp

@@ -15,6 +15,7 @@ package: Nalix.Abstractions
 - `src/Nalix.Abstractions/Networking/IConnection.cs`
 - `src/Nalix.Abstractions/Networking/IConnection.ErrorTracked.cs`
 - `src/Nalix.Abstractions/Networking/IConnection.Hub.cs`
+- `src/Nalix.Abstractions/Networking/IConnection.PendingPackets.cs`
 - `src/Nalix.Abstractions/Networking/IConnection.Transmission.cs`
 - `src/Nalix.Abstractions/Networking/IConnection.TrafficMetrics.cs`
 - `src/Nalix.Abstractions/Networking/IConnectionEventArgs.cs`
@@ -55,6 +56,7 @@ package: Nalix.Abstractions
 | `OnPostProcessEvent` | `event EventHandler<IConnectionEventArgs>` | Fired after `IProtocol.PostProcessMessage` completes. |
 | `Disconnect(string? reason = null)` | `void` | Immediately closes and unregisters the connection. |
 | `UpdateIdleTimeout(int newTimeoutMs)` | `void` | Dynamically updates the idle timeout budget for this connection in `TimingWheel`. |
+| `ResetIdleTimeout()` | `void` | Restores the configured idle timeout after `UpdateIdleTimeout(int)` changed it for one stage of the protocol, for example when a handshake with a proof-of-work challenge is established. The default interface implementation does nothing. |
 
 ### Nested Transport Contracts (`IConnection.ITransport` & `IConnection.ISocketTransport`)
 
@@ -85,6 +87,16 @@ Implemented by `Connection`, `WebSocketConnection`, and `DatagramConnection` to 
 | `IncrementBytesSent(int bytes)` | `void` | Atomically adds `bytes` to `BytesSent`. |
 | `IncrementBytesReceived(int bytes)` | `void` | Atomically adds `bytes` to `BytesReceived`. |
 | `IncrementPacketsDropped()` | `void` | Atomically increments `PacketsDropped`. |
+
+## `IConnectionPendingPackets`
+
+`public interface IConnectionPendingPackets` is implemented by `Connection`, `WebSocketConnection`, and `DatagramConnection`:
+
+| Member | Type | Description |
+| --- | --- | --- |
+| `PendingPackets` | `int` | Number of received packets whose processing callback has not completed yet, waiting or running. Implementations must allow reads from any thread, also after the connection was disposed. |
+
+A graceful shutdown waits for these packets before it closes the connection. A connection type that does not implement the interface is treated as having nothing pending.
 
 ## `ConnectionSequenceState`
 

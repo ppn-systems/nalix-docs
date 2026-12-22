@@ -60,7 +60,7 @@ stateDiagram-v2
 
 - `Create<TConcrete, TBase>(PacketContext<TBase> baseContext, TConcrete concretePacket)` thuê một `PacketContext<TConcrete>` từ `ObjectPoolManager.Shared` và khởi tạo với kết nối, attribute, `EncryptedOnWire`, `CancellationToken` và `Scope` của context cơ sở. Nó dùng `ownsPacket: false`, nên context cơ sở vẫn giữ quyền sở hữu gói tin.
 - `Return<TConcrete>(PacketContext<TConcrete> bridgeContext)` dispose context cầu nối và trả về pool mà không dispose gói tin được mượn.
-- `WrapStream<TConcrete, TChunk>(IAsyncEnumerable<TChunk> source, PacketContext<TConcrete> bridgeContext)` giữ context cầu nối cho đến khi stream được tiêu thụ hết hoặc enumerator bị dispose, để handler streaming không đọc một context đã được trả về pool.
+- `WrapStream<TConcrete, TChunk>(IAsyncEnumerable<TChunk> source, PacketContext<TConcrete> bridgeContext)` giữ context cầu nối cho đến khi stream được tiêu thụ hết hoặc enumerator bị dispose, để handler streaming không đọc một context đã được trả về pool. Tín hiệu hủy của bộ điều phối (hết thời gian chờ của handler, tắt máy chủ) được chuyển tới `source`.
 
 ## API liên quan
 

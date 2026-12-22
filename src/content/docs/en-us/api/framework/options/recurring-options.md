@@ -14,7 +14,7 @@ package: Nalix.Framework
 
 - `src/Nalix.Abstractions/Concurrency/IRecurringOptions.cs`
 - `src/Nalix.Framework/Options/RecurringOptions.cs`
-- `src/Nalix.Framework/Tasks/TaskManager.PrivateMethods.cs`
+- `src/Nalix.Framework/Tasks/RecurringJobScheduler.cs`
 
 ## Properties
 

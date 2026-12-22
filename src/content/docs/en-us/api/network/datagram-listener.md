@@ -53,7 +53,7 @@ sequenceDiagram
 
 ## Datagram Routing (`DatagramListener.Receive.cs`)
 
-The diagram shows how each datagram moves through the receive loop and where it can be dropped (`DatagramListener.Receive.cs:100-127`, `137-189`).
+The diagram shows how each datagram moves through the receive loop and where it can be dropped (`DatagramListener.Receive.cs:125-152`, `162-216`).
 
 ```mermaid
 flowchart TD
@@ -81,11 +81,11 @@ Socket errors `ConnectionReset` and `MessageSize` count as malformed drops; othe
 
 ## Tickets
 
-- `IssueTicket` throws `InvalidOperationException` when the listener is not active, when the caller is itself a `DatagramConnection`, when the stream connection has no secret, or when `SessionCount + PendingTicketCount` has reached `DatagramOptions.MaxSessions`.
+- `IssueTicket` throws `InvalidOperationException` when the listener is not active, when the caller is itself a `DatagramConnection`, when the stream connection has no secret or is already closed, or when `SessionCount + PendingTicketCount` has reached `DatagramOptions.MaxSessions`.
 - The connection identifier comes from the CSPRNG (not a Snowflake) so it cannot be predicted.
 - At most one ticket is outstanding per stream connection: a new request replaces the previous one.
 - A ticket not authenticated within `DatagramOptions.TicketLifetimeSeconds` is discarded by a one-second sweep and counted in `TicketsExpired`.
-- The stream connection's user, permission level, cipher suite and secret are copied into the session when the ticket is issued. Disconnecting the stream connection does **not** close the datagram session; disconnect the `DatagramConnection` whose `StreamConnectionId` matches.
+- The stream connection's user, permission level, cipher suite and secret are copied into the session when the ticket is issued. Closing the stream connection discards its outstanding ticket, but does **not** close a datagram session that is already open; disconnect the `DatagramConnection` whose `StreamConnectionId` matches.
 
 ## Public API
 
@@ -133,7 +133,7 @@ public sealed partial class DatagramListener : IListener, IDatagramTicketIssuer
 | `DroppedUnauthenticated` | Known session, but not authenticated (or a replay). |
 | `TotalDropped` | Sum of the three drop counters. |
 | `TicketsIssued`, `TicketsExpired` | Tickets issued, and expired before their first authenticated datagram. |
-| `TotalAccepted` | Sessions accepted. |
+| `TotalAccepted` | Sessions accepted. A session that `Protocol.OnAccept` or the `onAccepted` callback closed is not counted. |
 | `TotalGuardRejections` | Authenticated sessions refused by `IConnectionGuard`. |
 | `TotalErrors` | Receive, processing and accept errors. |
 
@@ -146,7 +146,7 @@ public sealed partial class DatagramListener : IListener, IDatagramTicketIssuer
 
 ## `DatagramConnection`
 
-`public sealed partial class DatagramConnection : IConnection, IConnectionErrorTracked, IConnectionTrafficMetrics, IPooledConnectContextPool, IDatagramTransport` is created by the listener (its constructor is internal).
+`public sealed partial class DatagramConnection : IConnection, IConnectionErrorTracked, IConnectionTrafficMetrics, IConnectionPendingPackets, IPooledConnectContextPool, IPooledEventArgsOwner, ICloseSignaledConnection, IDatagramTransport` is created by the listener (its constructor is internal).
 
 - `ConnectionId` is a new Snowflake (`SnowflakeType.Session`); `DatagramConnectionId` is the wire identifier from the ticket; `StreamConnectionId` is the `ConnectionId` of the stream connection that requested the ticket.
 - `Transport` returns the connection itself. Plain `Send` / `SendAsync` use `DeliveryMethod.ReliableOrdered` on channel 0.

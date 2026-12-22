@@ -11,6 +11,7 @@ Rekey phiên cho phép xoay vòng khóa đối xứng giữa phiên để ngăn 
 
 - `src/Nalix.SDK/Transport/Extensions/RekeyExtensions.cs` — Extension của SDK phía client
 - `src/Nalix.Runtime/Handlers/SystemControlHandlers.cs` — Handler control phía máy chủ
+- `src/Nalix.Runtime/Internal/Sessions/SecureSession.cs` — Thay đổi khóa và bộ đếm phía máy chủ
 
 ## Cách hoạt động
 
@@ -31,7 +32,7 @@ sequenceDiagram
 
 ### Khi nào nên rekey
 
-- **Tràn bộ đếm sequence**: Bộ đếm sequence 16-bit sẽ quay vòng sau 65,535 khung. Rekey sẽ đặt lại chúng.
+- **Tràn bộ đếm sequence**: Mỗi chiều dùng một bộ đếm khung 32-bit làm một phần của nonce, và việc gửi có mã hóa bị từ chối khi bộ đếm còn cách giá trị tối đa 1,000,000. Rekey đặt lại cả hai bộ đếm.
 - **Giảm khoảng thời gian bị lộ**: Xoay vòng khóa giới hạn lượng dữ liệu được mã hóa dưới một khóa duy nhất.
 - **Phiên tồn tại lâu dài**: Máy chủ game, kết nối IoT và bảng điều khiển liên tục nên rekey định kỳ.
 
@@ -62,7 +63,8 @@ Handler `SystemControlHandlers.HandleSessionRekey` thực hiện:
 1. Xác nhận handshake đã được thiết lập (`connection.GetRuntimeState().HandshakeEstablished`) và gói control đến ở dạng đã mã hóa (`context.EncryptedOnWire`).
 2. Tính thế hệ khóa tiếp theo: `connection.Secret = HandshakeX25519.DeriveRekeySecret(connection.Secret)`.
 3. Đặt lại bộ đếm sequence gửi và nhận của transport kết nối (`connection.Transport.SendSequence.Reset()` / `ReceiveSequence.Reset()`).
-4. Phản hồi bằng `Control(SESSION_REKEY_ACK)` với cùng `SequenceId` để đối chiếu.
+4. Phản hồi bằng `Control(SESSION_REKEY_ACK)` với cùng `SequenceId` để đối chiếu. Việc đổi khóa, đặt lại bộ đếm và phản hồi này chạy dưới send lock của transport, nên không có khung nào khác được gửi xen giữa.
+5. Lưu lại phiên khi có đăng ký `ISessionService`, để lần resume sau được kiểm tra với khóa mới.
 
 ### Gói giao thức
 
@@ -75,7 +77,7 @@ Handler `SystemControlHandlers.HandleSessionRekey` thực hiện:
 
 - Gói control được truyền dưới dạng mã hóa (`[PacketEncryption(true)]` trên kết nối) — nó đi qua cipher phiên hiện tại.
 - Cả hai bên đều dẫn xuất khóa mới bằng HKDF-Expand với nhãn tĩnh `nalix-session/rekey`. Không có khóa nào được gửi trực tiếp trên đường truyền, nhờ đó rekey phiên có tính bảo mật thuận tiến (perfect forward secrecy).
-- Rekey là tính năng của kết nối dạng luồng: `HandleSessionRekey` trả về mà không làm gì khi `context.Connection.Transport` là `IDatagramTransport`. `DatagramSession` tự dẫn xuất khóa từ bí mật của luồng lúc kết nối và tự chạy việc cập nhật khóa riêng.
+- Rekey là tính năng của kết nối dạng luồng: `HandleSessionRekey` trả về mà không làm gì đối với phiên datagram, và `RekeyAsync` phía client ném `NotSupportedException` trên `DatagramSession`. `DatagramSession` tự dẫn xuất khóa từ bí mật của luồng lúc kết nối và tự chạy việc cập nhật khóa riêng.
 - Nếu handshake chưa được thiết lập, kết nối sẽ bị ngắt ngay lập tức.
 - Việc đặt lại bộ đếm sequence ngăn các khung cũ hoặc bị phát lại từ chu kỳ khóa trước được chấp nhận.
 

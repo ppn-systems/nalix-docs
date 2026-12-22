@@ -25,7 +25,9 @@ Nalix implements a high-security, zero-trust handshake protocol based on **X2551
 - [x] **Adaptive Proof-of-Work**: When enabled, the server may require clients to solve a PoW puzzle before the handshake proceeds, throttling automated connection floods. See [Proof-of-Work](../../api/security/proof-of-work.md).
 
 :::danger[Mandatory Identity]
-Every Nalix server must possess a `certificate.private` file. By default, the host loads it from `Directories.ConfigurationDirectory`. You can override this path using `builder.UseSecureConnections("path/to/certificate.private")` during host construction.
+Every Nalix server must possess a `certificate.private` file. By default, the host loads it from `Directories.ConfigurationDirectory`. You can override this path using `builder.UseSecureConnections("path/to/certificate.private")` during host construction. If the file does not exist, the server generates a new identity there and writes a warning event with the public-key fingerprint; keep the file, because clients that pinned the old key reject a new one.
+
+The default directory is shared by every Nalix application of the same machine (Windows) or user (Linux, macOS), so those applications would share one identity. Set `NALIX_APP_NAME` to a single directory name to give an application its own directory (`Nalix/<name>`), or set `NALIX_CONFIG_PATH` or an explicit certificate path. `NALIX_APP_NAME` has no effect in containers or when `NALIX_BASE_PATH` is set.
 
 Clients should load the hex public key from `certificate.public` into `TransportOptions.ServerPublicKey` to enable public-key pinning.
 :::
@@ -76,7 +78,7 @@ The SDK validates the server's proof. If valid, it computes its own `ClientProof
 
 ### 4. SessionEstablished
 
-Final confirmation. The server sends a `SessionEstablished` frame containing the `SessionToken`. The SDK uses that token for UDP datagram authentication, and the connection is now fully encrypted using the derived session key.
+Final confirmation. The server sends a `SessionEstablished` frame containing the `SessionToken`. The SDK presents that token when it resumes the session, and the connection is now fully encrypted using the derived session key.
 
 ## Implementation Details
 

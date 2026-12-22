@@ -25,7 +25,8 @@ When `SendAsync` or `ReplyAsync` is called:
    - When `connection.Transport` is an `IDatagramTransport` (a datagram session), the handler's optional `[PacketDelivery(DeliveryMethod, channel)]` attribute is applied through `datagram.WithDelivery(method, channel)`. Without it, datagram sends use `DeliveryMethod.ReliableOrdered` on channel `0`. Stream connections (TCP, WebSocket) ignore `[PacketDelivery]`.
 2. **Encryption Decision**:
    - `SendAsync(packet, ct)` uses `[PacketEncryption]` (`context.Attributes.Encryption?.IsEncrypted ?? false`), but never encrypts on an `IDatagramTransport` because datagram sessions are already sealed (`PacketSender.NeedsEncryption`).
-   - `SendAsync(packet, forceEncrypt, ct)` overrides the attribute policy with `forceEncrypt`.
+   - `SendAsync(packet, forceEncrypt, ct)` overrides the attribute policy with `forceEncrypt`, but like the other send paths never encrypts on an `IDatagramTransport`.
+   - An encrypted send on a connection without a session key throws `CipherException`.
 3. **Serialization & Frame Transformation**:
    - Serializes `packet` into a pooled `BufferLease` via `PacketPipeline.Serialize(packet, zeroOnDispose: needEncrypt)`.
    - Calls `PacketPipeline.ProcessAndSendAsync` with `CompressionOptions.Enabled` and `CompressionOptions.MinSizeToCompress`, applying LZ4 compression (if beneficial) and AEAD/symmetric encryption before sending on the selected transport.

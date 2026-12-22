@@ -17,9 +17,10 @@ package: Nalix.Analyzers
 1. **Discovers `[Injectable]` Services and `SingletonBase<T>` Subclasses**:
    - Scans every concrete class annotated with `[Injectable]` or `[Injectable(typeof(TService))]`.
    - Scans every concrete class inheriting from `SingletonBase<T>`.
+   - Skips types that generated code cannot name, such as a `private` nested class.
 2. **Validates & Compiles Accessible Constructors**:
    - For `[Injectable]` classes:
-     - Collects all `public` and `internal` instance constructors. If none exist, reports error **`NALIX063`**.
+     - Collects all `public` and `internal` instance constructors. When the class has `required` members, only constructors marked `[SetsRequiredMembers]` count. If none exist, reports error **`NALIX063`**.
      - Partitioning constructor parameters into `ConfigurationLoader` parameters (resolved automatically from `ConfigurationManager.Instance.Get<TConfig>()`) and caller-supplied runtime `object?[] args`, checks whether two constructors have the same non-config parameter count (`args.Length`) and overlapping parameter types. If so, reports error **`NALIX064`**.
      - Emits a `static args => switch (args.Length)` factory delegate supporting all accessible constructors.
    - For `SingletonBase<T>` classes:

@@ -51,6 +51,8 @@ When an IP exceeds `ConnectionQuotaOptions.MaxConnectionsPerWindow` within `Conn
    - **5th violation**: `6` hours
    - **6th+ violation**: `24` hours
 2. If `EnableProgressiveBanning` is `false`, `BanDuration` (`5` minutes by default) is used for every violation.
+3. The new ban never shortens the one in force: a longer manual (`BanEndpoint`) or persisted ban is kept.
+4. A banned IP that keeps exceeding the window limit is escalated to the next tier, at most once per `ConnectionRateWindow`.
 
 ## Related APIs
 

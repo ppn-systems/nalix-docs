@@ -1,11 +1,11 @@
 ---
 title: Diagnostic Codes
-description: Complete reference of all 86 compile-time diagnostic descriptors (NALIX001–NALIX121) emitted by Nalix.Analyzers and Nalix.Analyzers.Generators.
+description: Complete reference of all 87 compile-time diagnostic descriptors (NALIX001–NALIX121) emitted by Nalix.Analyzers and Nalix.Analyzers.Generators.
 section: API Reference
 package: Nalix.Analyzers
 ---
 
-This page lists all **86 active diagnostic descriptors** emitted by `Nalix.Analyzers` (78 rules in `analyzers/Nalix.Analyzers/Diagnostics/DiagnosticDescriptors.cs`) and `Nalix.Analyzers.Generators` (8 rules in `analyzers/Nalix.Analyzers.Generators/Internal/GeneratorDiagnosticDescriptors.cs`).
+This page lists all **87 active diagnostic descriptors** emitted by `Nalix.Analyzers` (78 rules in `analyzers/Nalix.Analyzers/Diagnostics/DiagnosticDescriptors.cs`) and `Nalix.Analyzers.Generators` (9 rules in `analyzers/Nalix.Analyzers.Generators/Internal/GeneratorDiagnosticDescriptors.cs`).
 
 :::note[Retired Diagnostic IDs]
 `NALIX007`, `NALIX019`, `NALIX029`, `NALIX031`, `NALIX049`, and `NALIX053` were retired when `INetworkBufferMiddleware` and legacy reflection dispatch paths were removed.
@@ -20,7 +20,7 @@ This page lists all **86 active diagnostic descriptors** emitted by `Nalix.Analy
 | `NALIX003` | Packet controller handler has unsupported signature | Warning | Usage | No | Parameter `0` must be `IPacketContext<TPacket>`. Any additional parameters (`1..N`) must be reference types annotated with `[FromScope]` (see `NALIX067`). |
 | `NALIX004` | `PacketContext<T>` does not match dispatch packet type | Warning | Usage | No | `PacketContext<T>` should use a packet type assignable to the dispatcher's `TPacket`. |
 | `NALIX005` | Registered controller handler packet type does not match dispatcher type | Warning | Usage | No | Controllers registered on `PacketDispatchOptions<TPacket>` must handle compatible packet types. |
-| `NALIX008` | Registered handler controller is missing PacketHandler | Warning | Usage | Yes | Types registered through `WithHandler` or `MapHandlers` must declare `[PacketHandler]`. |
+| `NALIX008` | Registered handler controller is missing PacketHandler | Warning | Usage | Yes | Types registered through `WithHandler` must declare `[PacketHandler]`. |
 | `NALIX009` | Registered packet type is missing static Deserialize | Warning | Usage | Yes | Packet registry binding expects `IPacketDeserializer<T>` / static `Deserialize(ReadOnlySpan<byte>)` support. |
 | `NALIX010` | `PacketBase<TSelf>` should use the containing packet type | Warning | Usage | Yes | `PacketBase<TSelf>` must pass the containing packet class as `TSelf` (CRTP). |
 | `NALIX011` | `IPacketDeserializer<T>` should use the containing packet type | Warning | Usage | Yes | Packet deserializer contracts must target the containing packet type. |
@@ -28,7 +28,7 @@ This page lists all **86 active diagnostic descriptors** emitted by `Nalix.Analy
 | `NALIX017` | Packet Deserialize signature is invalid | Warning | Usage | No | `Deserialize` must be `public static new {Packet} Deserialize(ReadOnlySpan<byte>)`. |
 | `NALIX018` | Registered packet type must be concrete | Warning | Usage | No | Packet registry entries must be concrete, non-abstract, non-generic packet types. |
 | `NALIX047` | Dispatch loop count is out of supported range | Warning | Usage | Yes | `WithDispatchLoopCount` expects a value in `1..64` (or `null` for automatic scaling). |
-| `NALIX048` | Packet controller handler return type is unsupported | Warning | Usage | No | Supported return types are `void`, `Task`, `ValueTask`, `TResult`, `Task<TResult>`, `ValueTask<TResult>`, and `IAsyncEnumerable<TElement>`. |
+| `NALIX048` | Packet controller handler return type is unsupported | Warning | Usage | No | Supported return types are `void`, `Task`, `ValueTask`, `TResult`, `Task<TResult>`, `ValueTask<TResult>`, and `IAsyncEnumerable<TElement>`, where `TResult` is an `IPacket`, `byte[]`, `Memory<byte>`, or `ReadOnlyMemory<byte>` and `TElement` is an `IPacket`. |
 | `NALIX050` | PacketOpcode is declared on a non-controller type | Info | Usage | No | `[PacketOpcode]` handlers must be declared inside `[PacketHandler]` controller classes. |
 | `NALIX052` | Packet Deserialize overload should include `ReadOnlySpan<byte>` | Warning | Usage | Yes | Packet discovery requires a `Deserialize(ReadOnlySpan<byte>)` overload. |
 | `NALIX054` | PacketHandler name is duplicated | Info | Usage | No | Duplicate `[PacketHandler("...")]` names reduce routing and diagnostic clarity. |
@@ -60,15 +60,15 @@ This page lists all **86 active diagnostic descriptors** emitted by `Nalix.Analy
 | `NALIX022` | `SerializeHeader(0)` is reserved on PacketBase types | Warning | Serialization | No | On `PacketBase<TSelf>` subclasses, order `0` (`PacketHeaderOffset.Header`) is occupied by `PacketBase.Header`. Start user fields at order `0` via `[SerializeOrder(0)]` or non-zero header offsets. |
 | `NALIX034` | SerializeHeader conflicts with SerializeOrder | Warning | Serialization | No | Do not combine `[SerializeHeader]` and `[SerializeOrder]` on the same member. |
 | `NALIX046` | SerializeOrder gap is unusually large | Info | Serialization | No | `[SerializeOrder]` is sequential field ordering metadata, not a raw byte offset. Gaps `> 16` trigger this hint. |
-| `NALIX051` | `IFixedSizeSerializable` type contains dynamic serialization member | Warning | Serialization | No | Types implementing `IFixedSizeSerializable` cannot contain variable-length strings, arrays, or collections. |
+| `NALIX051` | `IFixedSizeSerializable` type contains dynamic serialization member | Warning | Serialization | No | Types implementing `IFixedSizeSerializable` cannot contain variable-length strings, arrays, collections, or nullable values. |
 
 ## 4. Lifecycle, Configuration, SDK, and Hosting (`NALIX020`, `NALIX023`–`NALIX028`, `NALIX037`, `NALIX039`–`NALIX045`, `NALIX057`)
 
 | ID | Title | Severity | Category | Code Fix | Description |
 | --- | --- | :---: | --- | :---: | --- |
 | `NALIX020` | Packet `ResetForPool` should call `base.ResetForPool` | Warning | Lifecycle | Yes | Custom `ResetForPool()` overrides on `PacketBase<TSelf>` must call `base.ResetForPool()` so the base header and priority are reset. |
-| `NALIX023` | Configuration property type is not supported | Warning | Configuration | Yes | `ConfigurationLoader` supports primitives, `decimal`, `string`, `Guid`, `TimeSpan`, `DateTime`, and `enum` properties. |
-| `NALIX024` | Configuration property is not bindable | Info | Configuration | Yes | Public `ConfigurationLoader` properties without a public setter cannot be bound from `.ini` files and should declare `[ConfiguredIgnore]`. |
+| `NALIX023` | Configuration property type is not supported | Warning | Configuration | Yes | `ConfigurationLoader` supports primitives, `decimal`, `string`, `Guid`, `TimeSpan`, `DateTime`, and `enum` properties, including nullable enums. |
+| `NALIX024` | Configuration property is not bindable | Info | Configuration | Yes | Public `ConfigurationLoader` properties without a public setter, or with an `init`-only one, cannot be bound from `.ini` files. Make the setter public or declare `[ConfiguredIgnore]`. |
 | `NALIX027` | `RequestOptions.RetryCount` should not be negative | Warning | SDK | No | `RequestOptions.RetryCount` must be `>= 0`. |
 | `NALIX028` | `RequestOptions.TimeoutMs` should not be negative | Warning | SDK | No | `RequestOptions.TimeoutMs` must be `>= 0` (`0` disables the per-attempt timeout). |
 | `NALIX037` | Potential allocation in hot path | Info | Performance | No | Warns on `new byte[...]`, `.ToArray()`, or LINQ allocations inside packet handlers, middleware, and serializer methods. |
@@ -76,11 +76,11 @@ This page lists all **86 active diagnostic descriptors** emitted by `Nalix.Analy
 | `NALIX040` | `NetworkApplicationBuilder` should configure `BufferPoolManager` | Info | Performance | No | Suggests calling `.UseBufferPoolManager(...)` when building a custom host pipeline. |
 | `NALIX041` | `NetworkApplicationBuilder` should configure `ConnectionHub` | Info | Usage | No | Suggests calling `.UseConnectionHub(...)` when building a custom host pipeline. |
 | `NALIX042` | `NetworkApplicationBuilder` handler type is not constructible | Warning | Usage | No | Controller types passed to `MapHandlers` must be concrete, constructible classes. |
-| `NALIX044` | `NetworkApplicationBuilder` should configure a TCP binding | Info | Usage | No | Warns when `.Build()` is called without any transport listener binding. |
-| `NALIX045` | `NetworkApplicationBuilder` should configure TCP with datagram bindings | Info | Usage | No | Datagram (NDP) sessions are bootstrapped over a TCP or WebSocket session, so a `MapDatagram` binding needs a stream binding (`ListenTcp`) in the same builder chain. |
+| `NALIX044` | `NetworkApplicationBuilder` should configure a TCP binding | Info | Usage | No | Reported when `.Build()` is called without a `MapTcp` binding in the same builder chain, whatever other bindings it has. |
+| `NALIX045` | `NetworkApplicationBuilder` should configure TCP with datagram bindings | Info | Usage | No | Datagram (NDP) sessions are bootstrapped over a TCP or WebSocket session, so a `MapDatagram` binding needs a stream binding (`MapTcp`) in the same builder chain. |
 | `NALIX057` | `RequestOptions` uses infinite timeout with retries | Info | SDK | Yes | Setting `TimeoutMs = 0` with `RetryCount > 0` makes retries unreachable because the first attempt waits indefinitely. |
 
-## 5. Source Generator Diagnostics (`NALIX059`–`NALIX068`)
+## 5. Source Generator Diagnostics (`NALIX059`–`NALIX069`)
 
 Emitted by `Nalix.Analyzers.Generators` (`analyzers/Nalix.Analyzers.Generators/Internal/GeneratorDiagnosticDescriptors.cs`):
 
@@ -91,9 +91,10 @@ Emitted by `Nalix.Analyzers.Generators` (`analyzers/Nalix.Analyzers.Generators/I
 | `NALIX063` | No accessible constructor found | Error | `Nalix.Framework.Injection` | `InstanceGenerator` | `[Injectable]` class has no `public` or `internal` constructor that the source generator can invoke. |
 | `NALIX064` | Ambiguous constructors in injectable class | Error | `Nalix.Framework.Injection` | `InstanceGenerator` | `[Injectable]` class has multiple `public`/`internal` constructors with the same non-config parameter count (`args.Length`) and non-disjoint parameter types. |
 | `NALIX065` | `SingletonBase` subclass missing accessible parameterless constructor | Warning | `Nalix.Framework.Injection` | `InstanceGenerator` | `SingletonBase<T>` subclass has no `public` or `internal` parameterless constructor (`protected` alone is not accessible to the generated initializer). |
-| `NALIX066` | Unsupported `[RpcService]` method return type | Error | `Nalix.SDK.Transport` | `RpcClientGenerator` | `[RpcService]` interface methods must return `ValueTask`, `ValueTask<T>`, `RpcCall<T>`, or `RpcStream<T>`. |
+| `NALIX066` | Unsupported `[RpcService]` method return type | Error | `Nalix.SDK.Transport` | `RpcClientGenerator` | `[RpcService]` interface methods must return `ValueTask`, `ValueTask<T>`, `Task`, `Task<T>`, `RpcCall<T>`, or `RpcStream<T>`. |
 | `NALIX067` | Handler method dropped from dispatch table | Error | `Nalix.Runtime.Dispatching` | `PacketHandlerGenerator` | Parameter `0` of a `[PacketOpcode]` handler is `IPacketContext<TPacket>`; any additional parameter (`1..N`) must be a reference type annotated with `[FromScope]`. |
 | `NALIX068` | Duplicate packet `StaticOpCode` | Error | `Nalix.Codec.DataFrames` | `PacketRegistryGenerator` | Two or more packet classes in the compilation define the same `StaticOpCode`. |
+| `NALIX069` | Generic `[RpcService]` interface is not supported | Error | `Nalix.SDK.Transport` | `RpcClientGenerator` | The `[RpcService]` interface is generic, or nested in a generic type, so no client is generated for it. Declare `[RpcService]` on a non-generic interface, which may inherit a constructed generic interface such as `IService<MyPacket>`. |
 
 ## 6. Security, Pooling, RPC, Injection, and Lifecycle Diagnostics (`NALIX071`–`NALIX121`)
 
@@ -106,15 +107,15 @@ Emitted by `Nalix.Analyzers.Generators` (`analyzers/Nalix.Analyzers.Generators/I
 | `NALIX075` | `PacketScope<T>` must be disposed | Error | Pooling | All assemblies | `PacketScope<T>` wraps a pooled packet and must be declared with `using` (`using PacketScope<T> scope = ...`) or explicitly disposed. |
 | `NALIX076` | Packet context escapes handler scope | Error | Correctness | All assemblies | `IPacketContext<T>` and `context.Packet` are pooled and returned immediately when the handler finishes. Capturing them in fields, properties, arrays/collections, events, or `Task.Run` / `ThreadPool` delegates causes use-after-return corruption. |
 | `NALIX078` | Avoid unbounded reflection in AOT-sensitive Nalix Core code | Warning | AOT | Core-only | Flags `Assembly.GetTypes()`, `Expression.Compile()`, `MakeGenericType()`, `MethodInfo.Invoke()`, and `Type.GetType(string)` in Core assemblies. |
-| `NALIX100` | `RpcService` method has invalid return type | Error | Usage | All assemblies | Methods in `[RpcService]` interfaces must return `ValueTask`, `ValueTask<T>`, `RpcCall<T>`, or `RpcStream<T>` (`Task` and `Task<T>` are not supported). |
+| `NALIX100` | `RpcService` method has invalid return type | Error | Usage | All assemblies | Methods in `[RpcService]` interfaces must return `ValueTask`, `ValueTask<T>`, `Task`, `Task<T>`, `RpcCall<T>`, or `RpcStream<T>`. |
 | `NALIX101` | `RpcService` method has invalid parameters | Error | Usage | All assemblies | Parameter `0` of an `[RpcService]` method must implement `IPacket`; subsequent parameters may only be `RequestOptions`, `Func<TResponse, bool>?`, `bool?`, or `CancellationToken`. |
 | `NALIX102` | `RpcService` interface contains non-method members | Error | Usage | All assemblies | `[RpcService]` interfaces can only declare methods (properties, events, and indexers are forbidden). |
 | `NALIX103` | `RpcService` interface is missing attribute | Info | Usage | All assemblies | Interfaces containing `[PacketOpcode]` methods must be decorated with `[RpcService]` so `RpcClientGenerator` discovers them. |
-| `NALIX104` | `[Inject]` field cannot be `readonly` | Error | Usage | All assemblies | Fields annotated with `[Inject]` are populated inside the generated `InitializeDependencies()` method and cannot be `readonly`. |
+| `NALIX104` | `[Inject]` field cannot be `readonly` | Error | Usage | All assemblies | Fields annotated with `[Inject]` are populated inside the generated `__InitializeDependencies()` method and cannot be `readonly`. |
 | `NALIX105` | Nalix analyzer disabled: required symbol could not be resolved | Warning | Usage | All assemblies | Emitted at compilation start if a required core Nalix symbol cannot be resolved from referenced assemblies. |
 | `NALIX106` | Packet `StaticOpCode` is already used by another packet | Error | Usage | All assemblies | Two packet types in the compilation declare the same `StaticOpCode` value. |
 | `NALIX107` | Packet `ResetForPool` does not reset mutable member | Warning | Lifecycle | All assemblies | A manual `ResetForPool()` override on a packet class omits resetting a mutable field or property that is not marked `[SkipClean]`. |
-| `NALIX108` | `IBufferLease` released more than once | Warning | Lifecycle | All assemblies | A lease is released twice in one method: `Dispose()` or a pass to a parameter that takes ownership (not `[Borrowed]`) followed by another release, or an explicit release of a lease declared with `using`. Reported only when the first release is unconditional and the second sits in a later statement of the same block. Calling `Retain()` on the lease skips the analysis. |
+| `NALIX108` | `IBufferLease` released more than once | Warning | Lifecycle | All assemblies | A lease is released twice in one method: `Dispose()` or a pass to a parameter that takes ownership (not `[Borrowed]`) followed by another release, or an explicit release of a lease declared with `using`. The analysis follows branches, loops, `try`/`catch`/`finally`, and aliases, and reports a release that can follow an earlier one on at least one path. Call `Retain()` to add an owner that releases separately. |
 | `NALIX109` | `IBufferLease` used after release | Warning | Lifecycle | All assemblies | A lease is used after `Dispose()` or after being passed to a parameter that takes ownership (not `[Borrowed]`); pooled lease instances are reused, so the lease may already belong to another owner. |
 | `NALIX110` | Borrowed `IBufferLease` is released or stored | Warning | Lifecycle | All assemblies | A `[Borrowed]` lease parameter is caller-owned: the method must not dispose it, pass it to a parameter that takes ownership, or store it in a field or property that is not itself `[Borrowed]`. Mark the target `[Borrowed]`, call `Retain()` for a new owner, or remove `[Borrowed]`. |
 | `NALIX111` | Packet handler is missing `[PacketPermission]` | Warning | Security | All assemblies | `PacketHandler<T>.CanExecute` is fail-closed: a handler with no `[PacketPermission]` is rejected with `UNAUTHORIZED`. Declare the required level, e.g. `[PacketPermission(PermissionLevel.USER)]`, or `PermissionLevel.NONE` for public handlers. |

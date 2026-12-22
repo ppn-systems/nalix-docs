@@ -40,7 +40,7 @@ Mã nguồn đầy đủ: `samples/ChatRoom/ChatRoom.Contracts/ChatMessagePacket
 
 ```csharp
 // samples/ChatRoom/ChatRoom.Server/ChatHandlers.cs
-[PacketController("ChatRoom.Chat")]
+[PacketHandler("ChatRoom.Chat")]
 public static class ChatHandlers
 {
     [PacketOpcode(0x7101)]

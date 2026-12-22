@@ -16,6 +16,7 @@ Use it when you have already decided UDP is the right transport, but want the sa
 - `src/Nalix.Network/Options/DatagramOptions.cs`
 - `src/Nalix.Environment/Options/DatagramEngineOptions.cs`
 - `src/Nalix.Hosting/NetworkApplicationBuilder.cs`
+- `src/Nalix.Hosting/Internal/DatagramProtocolBinding.cs`
 - `src/Nalix.Runtime/Handlers/DatagramTicketHandlers.cs`
 
 ## When UDP makes sense
@@ -78,7 +79,7 @@ Per-IP admission is handled by the `ConnectionGuard` the host passes to the list
 
 ## Recommended startup order
 
-The diagram shows how `MapDatagram` plus the options, hub and guard produce one `DatagramListener` (`NetworkApplicationBuilder.cs:268-290`, `426-433`).
+The diagram shows how `MapDatagram` plus the options, hub and guard produce one `DatagramListener` (`NetworkApplicationBuilder.cs:276-299`, `DatagramProtocolBinding.cs:29-38`).
 
 ```mermaid
 flowchart TD

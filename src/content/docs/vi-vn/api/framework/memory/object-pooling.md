@@ -81,13 +81,13 @@ public interface IPoolRentable
 | `TotalGetOperations` / `TotalReturnOperations` | `long` | Bộ đếm trọn đời của các thao tác `Get<T>()` và `Return<T>(obj)`. |
 | `TotalCacheHits` / `TotalCacheMisses` | `long` | Tổng số lần trúng pool so với cấp phát mới (`new T()`). |
 | `CacheHitRate` | `double` | Tỷ lệ trúng cache tổng thể theo phần trăm (`0.0..100.0`). |
-| `Uptime` | `TimeSpan` | Thời gian đã trôi qua kể từ khi manager được tạo hoặc `ResetStatistics()` được gọi. |
+| `Uptime` | `TimeSpan` | Thời gian đã trôi qua kể từ khi manager được tạo hoặc `ResetStatistics()` / `ResetMetrics()` được gọi. |
 | `UnhealthyPoolCount` | `int` | Số pool bị đánh dấu không lành mạnh trong lần `PerformHealthCheck()` gần nhất. |
 | `Get<T>()` | `public T Get<T>() where T : IPoolable, new()` | Thuê hoặc tạo instance `T` qua tra cứu mảng phẳng `PoolType<T>.Id` (cấp phát trước `DefaultPreallocate` mục khi truy cập lần đầu một kiểu mới). |
 | `Return<T>(T)` | `public void Return<T>(T obj) where T : IPoolable` | Đặt lại `obj` (`ResetForPool()`) và trả nó về pool (ném `ArgumentNullException` nếu `obj` là `null`). |
 | `GetTypedPool<T>()` | `public TypedObjectPool<T> GetTypedPool<T>() where T : IPoolable, new()` | Trả về adapter `TypedObjectPool<T>` gắn với manager này. |
 | `Prealloc<T>(int)` | `public int Prealloc<T>(int count) where T : IPoolable, new()` | Cấp phát trước `count` instance vào pool của `T` (`count > 0`) và trả về số instance đã thêm. |
-| `SetMaxCapacity<T>(int)` | `public bool SetMaxCapacity<T>(int maxCapacity) where T : IPoolable` | Đặt dung lượng giữ lại tối đa cho pool của `T` (`maxCapacity >= 0`). |
+| `SetMaxCapacity<T>(int)` | `public bool SetMaxCapacity<T>(int maxCapacity) where T : IPoolable` | Đặt dung lượng giữ lại tối đa cho pool của `T` (`maxCapacity >= 0`; `0` tắt pooling cho `T`). |
 | `GetTypeInfo<T>()` | `public Dictionary<string, object> GetTypeInfo<T>() where T : IPoolable` | Trả về từ điển chỉ số (`AvailableCount`, `MaxCapacity`, `TotalGets`, `TotalReturns`, `CacheHitRate`, `Outstanding`, `PeakOutstanding`, `Status`, và các percentile vòng đời khi `EnableDiagnostics = true`). |
 | `ClearPool<T>()` / `ClearAllPools()` | `public int ClearPool<T>()` / `public int ClearAllPools()` | Xóa các instance trong pool và trả về số đối tượng đã loại bỏ. |
 | `PerformHealthCheck()` | `public int PerformHealthCheck()` | Đánh giá tỷ lệ miss theo cửa sổ trên các pool đang hoạt động và trả về số pool không lành mạnh. |

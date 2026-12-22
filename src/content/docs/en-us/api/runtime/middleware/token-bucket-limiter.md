@@ -23,7 +23,7 @@ package: Nalix.Runtime
 1. **Fixed-Point Micro-Token Arithmetic (`TokenScale`)**: Balances are tracked in integer micro-tokens (`1` whole token = `TokenScale` micro-tokens, default `100`) using `Stopwatch.GetTimestamp()` ticks, avoiding floating-point drift at high packet rates.
 2. **Power-of-Two Sharding (`ShardCount = 256`)**: Endpoints are partitioned across `ShardCount` independent shards using an `XxHash32` / Murmur-style bitmask (`hash & (ShardCount - 1)`), eliminating global lock contention.
 3. **CPU-Adaptive Refill Scaling (`AdaptiveThrottlingEnabled`)**: When `AdaptiveThrottlingEnabled` is `true` (default) and `ITaskManager` is registered, token refill rates automatically scale by `ITaskManager.ConcurrencyLimitRatio` (`0.0..1.0`) under high server CPU load.
-4. **Soft Throttle $\rightarrow$ Hard Lockout Escalation**: When an endpoint exhausts its tokens, each denied request within `SoftViolationWindowSeconds` (`8s`) increments `SoftViolations`. Reaching `MaxSoftViolations` (`5`) locks out the endpoint for `HardLockoutSeconds` (`30s`).
+4. **Soft Throttle $\rightarrow$ Hard Lockout Escalation**: When an endpoint exhausts its tokens, each denied request within `SoftViolationWindowSeconds` (`8s`) increments `SoftViolations`. Reaching `MaxSoftViolations` (`5`) locks out the endpoint for `HardLockoutSeconds` (`30s`); with `HardLockoutSeconds = 0` requests stay soft-throttled.
 5. **Pooled `EndpointState` & Bounded Cardinality**: `EndpointState` instances are pooled via `ObjectPoolManager.Shared`, capped at `MaxTrackedEndpoints` (`100_000`), and swept periodically by the recurring `"token.bucket"` cleanup job.
 
 ## Public API Reference

@@ -30,15 +30,15 @@ package: Nalix.Codec
 | Thành viên | Chữ ký | Mô tả |
 | --- | --- | --- |
 | `IsBuilt` | `public static bool IsBuilt { get; }` | Trả về `true` sau khi `Build()` đã được gọi. |
-| `DeserializerCount` | `public static int DeserializerCount { get; }` | Số lượng deserializer gói tin đã đăng ký và được đóng băng trong `Build()`. |
+| `DeserializerCount` | `public static int DeserializerCount { get; }` | Số opcode có deserializer đã đăng ký, kể cả các opcode đăng ký sau `Build()`. |
 | `Configure` | `public static void Configure(IObjectPoolManager? manager)` | Đặt `IObjectPoolManager` dùng chung cho pooling `PacketBase<TSelf>` và cấu hình sức chứa pool cho các frame giao thức tích hợp. |
 | `Build` | `public static void Build()` | Xây dựng và đóng băng bảng tra cứu opcode 65,536 phần tử một cách idempotent. |
 | `RegisterGenerated` | `public static void RegisterGenerated(PacketDispatch dispatcher)` | Đăng ký một delegate `PacketDispatch` theo đường nhanh (`bool PacketDispatch(ushort opcode, ReadOnlySpan<byte> raw, out IPacket? packet)`). |
 | `RegisterGenerated<TPacket>` | `public static void RegisterGenerated<TPacket>(string name, PacketDeserializer deserializer) where TPacket : IPacket, IPacketStaticOpcode` | Đăng ký deserializer gói tin cho `TPacket.StaticOpCode`. Ném `InternalErrorException` nếu opcode đã được gán cho một tên gói tin khác. |
 | `IsKnownOpCode` | `public static bool IsKnownOpCode(ushort opcode)` | Trả về `true` nếu đã đăng ký deserializer cho `opcode` (yêu cầu đã gọi `Build()`). |
 | `IsRegistered<TPacket>` | `public static bool IsRegistered<TPacket>() where TPacket : IPacket, IPacketStaticOpcode` | Trả về `true` nếu `TPacket.StaticOpCode` đã được đăng ký (yêu cầu đã gọi `Build()`). |
-| `Deserialize` | `public static IPacket Deserialize(ReadOnlySpan<byte> raw)` | Giải tuần tự hóa `raw` hoặc ném `ArgumentException` (nếu `< 6` byte) / `InvalidOperationException` (nếu chưa build hoặc opcode chưa đăng ký). |
-| `TryDeserialize` | `public static bool TryDeserialize(ReadOnlySpan<byte> raw, [NotNullWhen(true)] out IPacket? packet)` | Giải tuần tự hóa không ném ngoại lệ. Trả về `false` nếu `raw.Length < 6` (`PacketConstants.HeaderSize`) hoặc opcode không xác định. |
+| `Deserialize` | `public static IPacket Deserialize(ReadOnlySpan<byte> raw)` | Giải tuần tự hóa `raw` hoặc ném `ArgumentException` (nếu `< 6` byte) / `InvalidOperationException` (nếu chưa build hoặc opcode chưa đăng ký) / `SerializationFailureException` (nếu payload sai định dạng hoặc sai độ dài). |
+| `TryDeserialize` | `public static bool TryDeserialize(ReadOnlySpan<byte> raw, [NotNullWhen(true)] out IPacket? packet)` | Giải tuần tự hóa không ném ngoại lệ. Trả về `false` nếu `raw.Length < 6` (`PacketConstants.HeaderSize`) opcode không xác định, hoặc payload sai định dạng. |
 
 ## Cách dùng
 

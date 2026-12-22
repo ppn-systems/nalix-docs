@@ -30,6 +30,7 @@ Mọi tiện ích yêu cầu, truyền luồng, phản ứng, RPC và bảo mậ
 - `src/Nalix.SDK/Options/TransportOptions.cs`
 - `src/Nalix.SDK/Options/RequestOptions.cs`
 - `src/Nalix.SDK/Options/RequestOutcome.cs`
+- `src/Nalix.SDK/Options/RequestRejectedException.cs`
 
 ## Tổng quan các nhóm tiện ích
 
@@ -75,11 +76,12 @@ public static class RequestExtensions
 ```
 
 - **Tương quan theo Sequence**: Nếu `request.SequenceId == 0`, `RequestAsync` gán số sequence không bằng 0 tiếp theo từ phiên (`client.NextSequenceId()`) và chờ `TResponse` có `SequenceId` khớp qua `PacketAwaiter.AwaitAsync`.
-- **Tự động thử lại khi hết thời gian chờ**: Khi `options.RetryCount > 0`, `RequestAsync` thử lại ngay khi gặp `TimeoutException`, tối đa `options.RetryCount` lần bổ sung (mỗi lần chờ tối đa `options.TimeoutMs`). `options.RetryDelayMs` thêm độ trễ tăng theo cấp số nhân, có jitter, trước mỗi lần thử lại, và `options.DeadlineMs` giới hạn toàn bộ lời gọi (chờ kết nối lại, mọi lần thử và mọi độ trễ); khi hết ngân sách, lời gọi ném `TimeoutException`.
+- **Tự động thử lại khi hết thời gian chờ**: Khi `options.RetryCount > 0`, `RequestAsync` thử lại khi gặp `TimeoutException`, tối đa `options.RetryCount` lần bổ sung (mỗi lần chờ tối đa `options.TimeoutMs`). `options.RetryDelayMs` thêm độ trễ tăng theo cấp số nhân, có jitter, trước mỗi lần thử lại, và `options.DeadlineMs` giới hạn toàn bộ lời gọi (chờ kết nối lại, mọi lần thử và mọi độ trễ); khi hết ngân sách, lời gọi ném `TimeoutException`.
+- **Máy chủ từ chối**: Mặc định, chỉ thị `FAIL` từ máy chủ bị bỏ qua và lần thử sẽ hết thời gian chờ. Với `options.FailOnDirective`, lời gọi ném [RequestRejectedException](../options/sdk/request-options.md) ngay lập tức; với `options.RetryOnRejection`, một lần từ chối khuyên `RETRY` sẽ dùng một lần thử lại sau khoảng retry-after của máy chủ.
 - **Chờ kết nối lại**: Khi `!client.IsConnected` nhưng `AutoReconnectEnabled` được bật (hoặc đang kết nối lại), yêu cầu chờ `ReconnectSupervisor` sẵn sàng; nếu không, nó ném `NetworkException`.
 - **Mã hóa**: `options.Encrypt` (`bool?`) được xác định cho từng yêu cầu; `null` thì theo `TransportOptions.EncryptRequestsByDefault`.
 - **Telemetry**: Mỗi lời gọi tạo một activity `nalix.request`, các metric thời lượng/thử lại ([SdkTelemetry](./diagnostics.md)) và các sự kiện `DiagnosticsEvents.Requests.*`.
-- **`TryRequestAsync` không ném ngoại lệ**: Bắt `NetworkException` (trả về `RequestOutcomeKind.NotConnected` khi `!client.IsConnected`, hoặc `RequestOutcomeKind.Failed` trong trường hợp khác) và `TimeoutException` (trả về `RequestOutcomeKind.TimedOut`), đồng thời ném lại `OperationCanceledException` khi `ct` bị hủy.
+- **`TryRequestAsync` không ném ngoại lệ**: Trả về `RequestOutcomeKind.NotConnected` khi phiên chưa kết nối trước lúc gửi và không có lần kết nối lại nào hoàn tất kịp thời, `RequestOutcomeKind.TimedOut` khi gặp `TimeoutException`, `RequestOutcomeKind.Rejected` khi gặp `RequestRejectedException`, và `RequestOutcomeKind.Failed` cho mọi lỗi không nghiêm trọng khác, đồng thời ném lại `OperationCanceledException` khi `ct` bị hủy.
 
 ```csharp
 using Nalix.SDK.Options;
@@ -155,7 +157,7 @@ public static class StreamExtensions
 
 ### Ghép kênh tiêu đề và nhiều luồng (`HeaderStreamExtensions`)
 
-`RequestWithStreamAsync` có 3 overload, trả về `Task<(THeader Header, List<T1> Items1)>`, `Task<(THeader Header, List<T1> Items1, List<T2> Items2)>` và `Task<(THeader Header, List<T1> Items1, List<T2> Items2, List<T3> Items3)>`. Mỗi overload chờ một gói tiêu đề `THeader` ban đầu và thu thập `1`, `2` hoặc `3` danh sách mục `IPacketStreamable` chạy đồng thời (được lọc bởi `isItem1Valid`, `isItem2Valid`, `isItem3Valid`) cho đến khi mỗi luồng đạt `IsEndOfStream == true`.
+`RequestWithStreamAsync` có 3 overload, trả về `Task<(THeader Header, List<T1> Items1)>`, `Task<(THeader Header, List<T1> Items1, List<T2> Items2)>` và `Task<(THeader Header, List<T1> Items1, List<T2> Items2, List<T3> Items3)>`. Mỗi overload chờ một gói tiêu đề `THeader` ban đầu và thu thập `1`, `2` hoặc `3` danh sách mục `IPacketStreamable` chạy đồng thời (được lọc bởi `isItem1Valid`, `isItem2Valid`, `isItem3Valid`) cho đến khi mỗi luồng đạt `IsEndOfStream == true`. Thời gian chờ áp dụng riêng cho việc gửi, cho gói tiêu đề và cho từng luồng; việc mất kết nối làm lời gọi thất bại với `NetworkException`.
 
 :::caution[Các hàm thu thập tin tưởng máy chủ để kết thúc luồng]
 `CollectStreamAsync` và `RequestWithStreamAsync` giữ mọi mục trong bộ nhớ cho đến khi máy chủ gửi `IsEndOfStream`; không có giới hạn số lượng mục. Chỉ thời gian chờ của mỗi lần thử mới giới hạn chúng, vì vậy một máy chủ liên tục truyền dữ liệu có thể làm bộ nhớ của client tăng trong suốt thời gian chờ (ở mỗi lần thử), và với `timeoutMs = 0` thì không có giới hạn nào. Các mục được thu thập bởi một lần thử bị hết thời gian chờ sẽ không được dispose, nên các gói lấy từ pool của lần thử đó không được trả về pool.
@@ -227,7 +229,7 @@ public static class RekeyExtensions
 }
 ```
 
-`RekeyAsync` yêu cầu `session.State.Secret` đang hoạt động. Nó dẫn xuất khóa 32 byte mới qua `HandshakeX25519.DeriveRekeySecret(session.State.Secret.AsSpan())`, gửi khung `Control(ControlType.SESSION_REKEY, seqId, PacketFlags.SYSTEM, ProtocolReason.NONE)`, cập nhật `session.State.Secret = newKey` và gọi `session.ResetSequenceCounters()` (trên TCP và WebSocket, dưới khóa gửi, ngay sau khi yêu cầu được ghi), rồi chờ `Control(ControlType.SESSION_REKEY_ACK, SequenceId == seqId)` trong `Options.ConnectTimeoutMillis` (`5000` ms khi là `0`). Nếu yêu cầu chưa rời đi, không có gì thay đổi; nếu nó đã được ghi trên transport có thứ tự (TCP, WebSocket) và chỉ phần xác nhận thất bại, khóa mới được giữ lại; trên transport không có thứ tự, khóa được khôi phục về `previousKey`. `DiagnosticsEvents.Rekey.Started` / `Completed` / `Failed` được phát ra trong quá trình này.
+`RekeyAsync` yêu cầu `session.State.Secret` đang hoạt động và ném `NotSupportedException` trên `DatagramSession` (hãy rekey phiên stream của nó). Nó dẫn xuất khóa 32 byte mới qua `HandshakeX25519.DeriveRekeySecret(session.State.Secret.AsSpan())`, gửi khung `Control(ControlType.SESSION_REKEY, seqId, PacketFlags.SYSTEM, ProtocolReason.NONE)`, cập nhật `session.State.Secret = newKey` và gọi `session.ResetSequenceCounters()` (trên TCP và WebSocket, dưới khóa gửi, ngay sau khi yêu cầu được ghi), rồi chờ `Control(ControlType.SESSION_REKEY_ACK, SequenceId == seqId)` trong `Options.ConnectTimeoutMillis` (`5000` ms khi là `0`). Nếu yêu cầu chưa rời đi, không có gì thay đổi; nếu nó đã được ghi trên transport có thứ tự (TCP, WebSocket) và chỉ phần xác nhận thất bại, khóa mới được giữ lại; trên transport không có thứ tự, khóa được khôi phục về `previousKey`. `DiagnosticsEvents.Rekey.Started` / `Completed` / `Failed` được phát ra trong quá trình này.
 
 ## Các kiểu phiên và kiểu hỗ trợ
 
@@ -241,6 +243,7 @@ Các tiện ích ở trên hoạt động trên mọi `ITransportSession`; các 
 | `DatagramSession` | `public sealed class : TransportSession` | [Datagram Session](./datagram-session.md) |
 | `TransportOptions` | `public sealed partial class : ConfigurationLoader` | [Transport Options](../options/sdk/transport-options.md) |
 | `RequestOptions` | `public sealed record` | [Request Options & RequestOutcome&lt;T&gt;](../options/sdk/request-options.md) |
+| `RequestRejectedException` | `public sealed class : Exception` | [Request Options & RequestOutcome&lt;T&gt;](../options/sdk/request-options.md) |
 | `TimeSyncExtensions` / `TimeSyncBuilder` | `public static class` / nested `readonly ref struct` | [Control Utilities](./control-utilities.md) |
 | `DiagnosticsEvents` (`Session`, `Handshake`, `Resumption`, `Reconnect`, `KeepAlive`, `Rekey`, `Requests`, `Frames`, `Subscriptions`) và `SdkTelemetry` | `public static class` | [Session Diagnostics](./diagnostics.md) |
 

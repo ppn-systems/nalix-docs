@@ -78,7 +78,7 @@ using NetworkApplication app = NetworkApplication.CreateBuilder()
 The middleware will now automatically enforce permissions based on the attributes applied to your handler methods.
 
 ```csharp
-[PacketController("SecureHandlers")]
+[PacketHandler("SecureHandlers")]
 public sealed class SecureHandlers
 {
     [PacketOpcode(0x1201)]
@@ -96,7 +96,7 @@ public sealed class SecureHandlers
 1. Inbound frame is decrypted/decompressed and deserialized into an `IPacketContext<IPacket>`.
 2. `SessionAuthorizationMiddleware` runs at `[MiddlewareOrder(-60)]` on `MiddlewareStage.Inbound`.
 3. If the connection's `Level` is below `[PacketPermission]` or `GetRuntimeState().HandshakeEstablished` is `false`, the connection is disconnected before reaching the controller.
-4. Otherwise, `await next(context.CancellationToken)` invokes the remaining pipeline and the `[PacketController]` handler.
+4. Otherwise, `await next(context.CancellationToken)` invokes the remaining pipeline and the `[PacketHandler]` handler.
 
 ## Related pages
 

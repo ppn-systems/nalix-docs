@@ -66,7 +66,7 @@ using Nalix.Abstractions.Networking.Packets;
 using Nalix.Runtime.Middleware.Standard;
 
 // 1. Register TimeoutMiddleware in PacketDispatchOptions
-builder.ConfigureDispatch(options =>
+builder.ConfigureDispatchOptions(options =>
 {
     options.WithMiddleware(new TimeoutMiddleware());
 });

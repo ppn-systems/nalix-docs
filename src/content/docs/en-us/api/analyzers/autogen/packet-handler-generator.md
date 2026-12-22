@@ -10,17 +10,19 @@ package: Nalix.Analyzers
 ## Source Mapping
 
 - `analyzers/Nalix.Analyzers.Generators/PacketHandlerGenerator.cs`
+- `analyzers/Nalix.Analyzers.Generators/PacketHandlerGenerator.Emission.cs`
+- `analyzers/Nalix.Analyzers.Generators/PacketHandlerGenerator.Types.cs`
 - `analyzers/Nalix.Analyzers.Generators/Internal/GeneratorDiagnosticDescriptors.cs`
 
 ## What It Does at Compile Time
 
 1. **Controller Discovery**: Finds all concrete classes decorated with `[PacketHandler]` and inspects their `[PacketOpcode]` methods.
 2. **Constructor & `[Inject]` Wiring**:
-   - Selects the accessible (`public` or `internal`) constructor with the most parameters to instantiate the controller, resolving `ConfigurationLoader` parameters via `ConfigurationManager.Instance.Get<TParam>()` and service parameters via `InstanceManager.Instance.GetExistingInstance<TParam>()` (falling back to the parameter's default value or throwing `InvalidOperationException` if required).
-   - If the controller declares fields or properties marked with `[Inject]` (which requires the controller class to be declared `partial`), emits `<Controller>_Inject.g.cs` containing `private void InitializeDependencies()` and invokes it inside the generated factory.
-3. **Metadata Compilation**: Reads `[PacketOpcode]`, `[PacketTimeout]`, `[PacketPermission]`, `[PacketEncryption]`, `[PacketRateLimit]`, and `[PacketConcurrencyLimit]` on each handler method (with controller-level fallback) and constructs a `PacketMetadata` descriptor via `PacketMetadataBuilder`.
-4. **Delegate Compilation**: Emits a strongly-typed invoker lambda that casts `IPacketContext<TPacket>` to `IPacketContext<TConcretePacket>`, resolves any `[FromScope]` parameters via `ctx.Scope.GetRequiredService<TParam>()` (or `ctx.Scope.GetService<TParam>()` when the parameter type is nullable `TParam?`), and invokes the handler without reflection or boxing.
-5. **Module Initializer Registration**: Emits `PacketHandlersGenerated.Initialize()` (`[ModuleInitializer]`) calling `PacketHandlerRegistry.Register(typeof(TController), new TController_PacketHandlerCompiler())`.
+   - Uses the controller factory passed at registration (`WithHandler` / `MapHandlers`) to create one controller object shared by all its instance handlers.
+   - If the controller declares fields or properties marked with `[Inject]` (which requires the controller class to be declared `partial`), emits `<Controller>_Inject.g.cs` containing `internal static void __InitializeDependencies()` and a static `Instance` created with the parameterless constructor, which replaces the factory. A member with an initializer keeps that value when no instance of its type is registered.
+3. **Metadata Compilation**: Reads `[PacketOpcode]`, `[PacketTimeout]`, `[PacketPermission]`, `[PacketEncryption]`, `[PacketRateLimit]`, and custom attributes on each handler method and emits a `new PacketMetadata(...)` expression.
+4. **Delegate Compilation**: Emits a strongly-typed invoker lambda that casts `IPacketContext<TPacket>` to `IPacketContext<TConcretePacket>`, resolves any `[FromScope]` parameters via `ctx.Scope.GetRequiredService<TParam>()` (or `ctx.Scope.GetService<TParam>()` when the parameter type is nullable `TParam?`), and invokes the handler without reflection. A missing required service fails the returned `ValueTask`.
+5. **Module Initializer Registration**: Emits `PacketHandlerGenerated.Initialize()` (`[ModuleInitializer]`) calling `PacketHandlerRegistry.Register(typeof(TController), new __Compiler_TController())`.
 
 ## Supported Handler Signatures
 
@@ -40,12 +42,12 @@ Handler methods must always take `IPacketContext<TPacket>` as their first parame
 - `void`
 - `Task`
 - `ValueTask`
-- `TResult` (for example, returning a response `IPacket`, `string`, or `byte[]`)
+- `TResult` (for example, returning a response `IPacket` or `byte[]`)
 - `Task<TResult>`
 - `ValueTask<TResult>`
 - `IAsyncEnumerable<TElement>` (server-to-client streaming responses)
 
-Internally the generator classifies each handler's return type into the public enum `Nalix.Analyzers.Generators.HandlerReturnKind` (`Void`, `NonGenericValueTask`, `GenericValueTask`, `NonGenericTask`, `GenericTask`, `AsyncEnumerable`, `SyncValue`), exposed as `HandlerMethodModel.ReturnKind`, and emits a different dispatch body for each kind. It is a generator implementation detail, not an API you call.
+Internally the generator classifies each handler's return type into the public enum `PacketHandlerGenerator.HandlerReturnKind` (`Void`, `NonGenericValueTask`, `GenericValueTask`, `NonGenericTask`, `GenericTask`, `AsyncEnumerable`, `SyncValue`), exposed as `HandlerMethodModel.ReturnKind`, and emits a different dispatch body for each kind. It is a generator implementation detail, not an API you call.
 
 ## Example
 

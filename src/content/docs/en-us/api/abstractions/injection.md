@@ -34,7 +34,7 @@ Marks a concrete class for compile-time activator generation by `InstanceGenerat
 Marks a field or property for automatic compile-time dependency injection by `PacketHandlerGenerator`:
 
 - **Targets:** `AttributeTargets.Field | AttributeTargets.Property` (`AllowMultiple = false`, `Inherited = false`)
-- **Behavior:** On a `partial` `[PacketHandler]` controller class, `PacketHandlerGenerator` emits `<Controller>_Inject.g.cs` with `internal static void __InitializeDependencies()`, resolving each `[Inject]` member from `InstanceManager.Instance.GetExistingInstance<T>()!`.
+- **Behavior:** On a `partial` `[PacketHandler]` controller class, `PacketHandlerGenerator` emits `<Controller>_Inject.g.cs` with `internal static void __InitializeDependencies()`, resolving each `[Inject]` member from `InstanceManager.Instance.GetExistingInstance<T>()`. A member with an initializer keeps that value when no instance of its type is registered; any other member is set to `null`.
 - **Restrictions:** `[Inject]` fields cannot be `readonly` (enforced by `NALIX104`), and properties must have an accessible setter.
 
 ### 3. `[FromScope]` (`FromScopeAttribute`) & `IPacketScope`

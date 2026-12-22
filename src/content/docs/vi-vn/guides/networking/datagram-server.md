@@ -16,6 +16,7 @@ Hãy dùng nó khi bạn đã quyết định UDP là transport phù hợp, như
 - `src/Nalix.Network/Options/DatagramOptions.cs`
 - `src/Nalix.Environment/Options/DatagramEngineOptions.cs`
 - `src/Nalix.Hosting/NetworkApplicationBuilder.cs`
+- `src/Nalix.Hosting/Internal/DatagramProtocolBinding.cs`
 - `src/Nalix.Runtime/Handlers/DatagramTicketHandlers.cs`
 
 ## Khi nào UDP phù hợp
@@ -78,7 +79,7 @@ Việc cho phép theo từng IP do `ConnectionGuard` mà host truyền cho liste
 
 ## Thứ tự khởi động khuyến nghị
 
-Sơ đồ cho thấy cách `MapDatagram` cùng các option, hub và guard tạo nên một `DatagramListener` (`NetworkApplicationBuilder.cs:268-290`, `426-433`).
+Sơ đồ cho thấy cách `MapDatagram` cùng các option, hub và guard tạo nên một `DatagramListener` (`NetworkApplicationBuilder.cs:276-299`, `DatagramProtocolBinding.cs:29-38`).
 
 ```mermaid
 flowchart TD

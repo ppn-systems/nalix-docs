@@ -13,6 +13,7 @@ package: Nalix.SDK
 ## Source Mapping
 
 - `src/Nalix.SDK/Transport/Extensions/HandshakeExtensions.cs`
+- `src/Nalix.SDK/Transport/Internal/ClientHandshake.cs`
 - `src/Nalix.SDK/Options/TransportOptions.cs`
 - `src/Nalix.Codec/ProtocolFrames/Session/SessionInit.cs`
 - `src/Nalix.Codec/ProtocolFrames/Session/SessionChallenge.cs`
@@ -42,29 +43,29 @@ sequenceDiagram
     participant C as Client (ITransportSession)
     participant S as Server (HandshakeHandlers)
 
-    opt 1. Trust-On-First-Use (ServerPublicKey empty && AllowTofu == true)
-        C->>S: Control(PUBLIC_KEY_REQUEST)
-        S-->>C: SessionTofu (32B Static X25519 ServerPublicKey)
-        Note over C: Store hex in Options.ServerPublicKey (and Flush if PersistTofuKey)
-    end
-
-    Note over C: Generate ephemeral X25519 key pair (privC, pubC)
-    C->>S: SessionInit (OpCode = 2, ClientPublicKey = pubC [32B])
+    Note over C: Generate ephemeral X25519 key pair (privC, pubC) and nonceC
+    C->>S: SessionInit (OpCode = 0, PublicKey = pubC [32B], Nonce = nonceC [32B])
 
     alt Server Under Attack (Proof-of-Work Required)
         S-->>C: Control(ERROR, Reason = POW_REQUIRED)
         C->>S: Control(POW_REQUEST)
         S-->>C: ProofOfWorkChallenge (Challenge, Difficulty)
-        Note over C: ProofOfWorkSolver.SolveChallenge (ThreadPool)
+        Note over C: ProofOfWorkSolver.SolveChallenge
         C->>S: ProofOfWorkProof (Solution)
-        C->>S: Retry SessionInit (pubC [32B])
+        C->>S: Retry SessionInit (pubC, nonceC)
     end
 
-    S-->>C: SessionChallenge (OpCode = 3, ServerPublicKey = pubS [32B], Proof = serverProof [32B])
-    Note over C: 1. sharedSecretEE = X25519.Agreement(privC, pubS)<br/>2. sharedSecretSE = X25519.Agreement(privC, pinnedServerStaticPub)<br/>3. masterSecret = HandshakeX25519.ComputeMasterSecret(EE, SE)<br/>4. Verify serverProof == ComputeServerProof(masterSecret, transcriptHash)<br/>5. Derive sessionKey = DeriveSessionKey(masterSecret, transcriptHash)
-    C->>S: SessionProof (OpCode = 6, Proof = ComputeClientProof(masterSecret, transcriptHash))
+    S-->>C: SessionChallenge (OpCode = 6, PublicKey = pubS [32B], Nonce = nonceS [32B], Proof = serverProof [32B])
+
+    opt Trust-On-First-Use (ServerPublicKey empty && AllowTofu == true)
+        C->>S: Control(PUBLIC_KEY_REQUEST)
+        S-->>C: SessionTofu (OpCode = 5, 32B Static X25519 ServerPublicKey)
+    end
+
+    Note over C: 1. sharedSecretEE = X25519.Agreement(privC, pubS)<br/>2. sharedSecretSE = X25519.Agreement(privC, pinnedServerStaticPub)<br/>3. masterSecret = HandshakeX25519.ComputeMasterSecret(EE, SE)<br/>4. Verify serverProof == ComputeServerProof(masterSecret, transcriptHash)<br/>5. Derive sessionKey = DeriveSessionKey(masterSecret, nonceC, nonceS, transcriptHash)
+    C->>S: SessionProof (OpCode = 3, Proof = ComputeClientProof(masterSecret, transcriptHash))
     S-->>C: SessionEstablished (OpCode = 7, Proof = serverFinishProof, SessionToken)
-    Note over C: Verify serverFinishProof -> State.Secret = sessionKey<br/>State.EncryptionEnabled = true, State.SessionToken = token<br/>Zeroize secrets + NotifyReady()
+    Note over C: Verify serverFinishProof -> State.Secret = sessionKey<br/>State.EncryptionEnabled = true, State.SessionToken = token<br/>Store the TOFU key in Options.ServerPublicKey (and persist it if PersistTofuKey)<br/>Zeroize secrets + NotifyReady()
 ```
 
 ## Security Modes & Protections
@@ -74,21 +75,22 @@ sequenceDiagram
 | Configuration | Behavior |
 | :--- | :--- |
 | **`Options.ServerPublicKey` (`string?` hex) provided** | Parses the 32-byte pinned static X25519 server public key (`Bytes32.Parse`) and performs dual-ECDH (`sharedSecretEE` + `sharedSecretSE`) without sending `PUBLIC_KEY_REQUEST`. |
-| **`ServerPublicKey` null/empty and `Options.AllowTofu == true` (default)** | Sends `Control(ControlType.PUBLIC_KEY_REQUEST)` first, awaits `SessionTofu` (`OpCode = 8`), stores the hex key in `Options.ServerPublicKey`, and persists via `ConfigurationManager.Instance.UpdateValue<TransportOptions>` + `Flush()` when `Options.PersistTofuKey == true`. |
+| **`ServerPublicKey` null/empty and `Options.AllowTofu == true` (default)** | After `SessionChallenge`, sends `Control(ControlType.PUBLIC_KEY_REQUEST)` and awaits `SessionTofu` (`OpCode = 5`). Once `SessionEstablished` is verified, it stores the hex key in `Options.ServerPublicKey` and, when `Options.PersistTofuKey == true`, persists it through `Options.TofuKeyPersister` if set, otherwise via `ConfigurationManager.Instance.UpdateValue<TransportOptions>` + `Flush()`. A handshake that fails pins nothing. |
 | **`ServerPublicKey` null/empty and `Options.AllowTofu == false`** | Throws `NetworkException` before transmitting any packets. |
 
 ### 2. Automatic Proof-of-Work Solving (`POW_REQUIRED`)
 
 When `ConnectionGuard` requires Proof-of-Work on the server, the server replies to `SessionInit` with `Control(ControlType.ERROR, ProtocolReason.POW_REQUIRED)`. `HandshakeAsync` handles this transparently:
 1. Sends `Control(ControlType.POW_REQUEST)` and awaits `ProofOfWorkChallenge`.
-2. Solves the Keccak-256 leading-zero-bit puzzle (`ProofOfWorkSolver.SolveChallenge(nonce, difficulty, timestampTicks, ct)`). The search is bounded by the same linked token as the handshake, so `Options.ConnectTimeoutMillis` also bounds the solve; a cancelled solve throws `OperationCanceledException`.
+2. Solves the Keccak-256 leading-zero-bit puzzle (`ProofOfWorkSolver.SolveChallenge(nonce, difficulty, timestampTicks, ct)`). The search is bounded by the same linked token as the handshake, so `Options.ConnectTimeoutMillis` also bounds the solve; a solve that runs out of time throws `TimeoutException`, and cancelling `ct` throws `OperationCanceledException`. The search runs on the thread that continues the handshake, not on a dedicated one.
 3. Sends `ProofOfWorkProof` and automatically re-sends `SessionInit`.
 
 ### 3. Ephemeral Key Zeroization & Rollback
 
-- `HandshakeAsync` enters negotiation on the `TransportSession` while running (pausing background keepalive pings) and zeroes the ephemeral X25519 private key and intermediate ECDH secrets (`CryptographicOperations.ZeroMemory`) in a `finally` block.
-- Each handshake step uses `session.Options.ConnectTimeoutMillis` (or `5000` ms when `ConnectTimeoutMillis <= 0`).
-- `HandshakeAsync` calls `session.ResetSequenceCounters()` before negotiating and reports progress through `DiagnosticsEvents.Handshake.*` (`Started`, `ProofOfWorkRequested`, `TofuTrusted`, `TofuPersisted`, `TofuNotPersisted`, `ProofInvalid`, `Completed`, `Failed`).
+- `HandshakeAsync` enters negotiation on the `TransportSession` while running (pausing background keepalive pings) and wipes the ephemeral X25519 private key, the intermediate ECDH secrets and its copy of the session key when it ends, whether it succeeded or failed.
+- Each handshake step uses `session.Options.ConnectTimeoutMillis` (`0` = no timeout) and throws `TimeoutException` when it runs out.
+- `HandshakeAsync` calls `session.ResetSequenceCounters()` together with installing the new key, after the server proof is verified. A handshake that fails before that point leaves the previous session state resumable; one that fails later clears `State.Secret`, turns encryption off and restores the previous `Options.Algorithm`.
+- `HandshakeAsync` reports progress through `DiagnosticsEvents.Handshake.*` (`Started`, `ProofOfWorkRequested`, `TofuTrusted`, `TofuPersisted`, `TofuNotPersisted`, `ProofInvalid`, `Completed`, `Failed`).
 
 ## Usage Example
 

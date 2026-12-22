@@ -80,7 +80,7 @@ session.OnReauthenticateAsync = async ct =>
 
 ## 3. Structured Request Diagnostics (`TryRequestAsync`)
 
-Use `TryRequestAsync<TResponse>` to inspect `RequestOutcome<TResponse>` (`Kind`: `Ok`, `NotConnected`, `TimedOut`, `Failed`) without catching exceptions on hot paths:
+Use `TryRequestAsync<TResponse>` to inspect `RequestOutcome<TResponse>` (`Kind`: `Ok`, `NotConnected`, `TimedOut`, `Failed`, `Rejected`) without catching exceptions on hot paths:
 
 ```csharp
 using Nalix.SDK.Options;
@@ -100,6 +100,9 @@ switch (outcome.Kind)
         break;
     case RequestOutcomeKind.TimedOut:
         Console.WriteLine("Server did not respond within timeout budget.");
+        break;
+    case RequestOutcomeKind.Rejected: // Requires FailOnDirective or RetryOnRejection
+        Console.WriteLine($"Server rejected the request: {outcome.Error?.Message}");
         break;
     case RequestOutcomeKind.Failed:
         Console.WriteLine($"Protocol or serialization failure: {outcome.Error?.Message}");
@@ -174,8 +177,8 @@ public sealed class SdkObserver : IObserver<DiagnosticListener>, IObserver<KeyVa
 | Signal | Kind | Details |
 | :--- | :--- | :--- |
 | `nalix.request` | Activity (client kind) | One per `RequestAsync` / `TryRequestAsync` call; tags `nalix.opcode`, `nalix.response.type`, `nalix.request.attempts`, `nalix.request.outcome` and, on failure, `error.type`. |
-| `nalix.client.request.duration` | Histogram (`s`) | Request duration including every retry; tags `nalix.response.type`, `nalix.request.outcome` (`ok`, `timeout`, `not_connected`, `network_error`, `canceled`, `error`). |
-| `nalix.client.request.retries` | Counter | Retries started after an attempt timed out; tag `nalix.response.type`. |
+| `nalix.client.request.duration` | Histogram (`s`) | Request duration including every retry; tags `nalix.response.type`, `nalix.request.outcome` (`ok`, `timeout`, `rejected`, `not_connected`, `network_error`, `canceled`, `error`). |
+| `nalix.client.request.retries` | Counter | Retries started after an attempt timed out or was rejected; tag `nalix.response.type`. |
 | `nalix.client.reconnect.attempts` | Counter | Automatic reconnect attempts; tag `nalix.reconnect.outcome` (`resumed`, `handshake`, `failed`). |
 
 ```csharp

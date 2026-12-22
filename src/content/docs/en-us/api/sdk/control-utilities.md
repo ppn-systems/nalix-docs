@@ -100,7 +100,8 @@ public static class TimeSyncCalculator
 - **Clock Offset Formula**:
   - `SyncTimeAsync` sends `TimeSync(ControlType.TIMESYNCREQUEST)` and awaits `TimeSync(ControlType.TIMESYNCRESPONSE)`.
   - Calls `TimeSyncCalculator.CalculateOffsetMs(pong.Timestamp, rttMs)` to compute the clamped clock offset.
-  - When `session.Options.TimeSyncEnabled` is `true`, updates `session.Options.TimeOffsetMs` using an Exponential Moving Average (`(TimeOffsetMs * 0.9) + (offset * 0.1)`) and returns `(RttMs, AdjustedMs: session.Options.TimeOffsetMs)`; when it is `false`, `AdjustedMs` is `0`. The request is sent with `WithEncrypt(false)`.
+  - When `session.Options.TimeSyncEnabled` is `true`, moves the SDK clock by one tenth of the measured offset (`offset * 0.1`), adds the same step to `session.Options.TimeOffsetMs`, and returns that step as `AdjustedMs`; when it is `false`, `AdjustedMs` is `0`. The request is sent with `WithEncrypt(false)`.
+  - `CalculateOffsetMs` throws `ArgumentException` for a timestamp outside its accepted range, an RTT that is negative or not finite, or a limit that is not positive. `SyncTimeAsync` reports a timestamp it rejects as `NetworkException`.
 
 ### 4. `ControlExtensions` (`NewControl`, `SendControlAsync`, `AwaitControlAsync`)
 

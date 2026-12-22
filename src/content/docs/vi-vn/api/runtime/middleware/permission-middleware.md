@@ -41,8 +41,8 @@ flowchart TD
     D --> E{"DirectiveGuard.TryAcquire(InboundDirectiveUnauthorizedLastSentAtMs)?"}
     E -->|"No (Suppressed)"| F["Return without sending duplicate Directive"]
     E -->|Yes| G["Rent Directive via PacketFactory<Directive>.Acquire()"]
-    G --> H["Initialize(FAIL, UNAUTHORIZED, NONE, seqId, NONE, 0, 0, arg2: OpCode)"]
-    H --> I["await context.Sender.SendAsync(directive)"]
+    G --> H["Initialize(FAIL, UNAUTHORIZED, NONE, seqId, NONE, arg0: OpCode, 0, 0)"]
+    H --> I["await context.Sender.SendAsync(directive, encrypt)"]
 ```
 
 ## Định dạng directive từ chối
@@ -56,8 +56,10 @@ Khi gói tin bị từ chối và `DirectiveGuard` cho phép gửi (dựa trên 
 | `Action` | `ProtocolAdvice.NONE` |
 | `SequenceId` | `context.Packet.Header.SequenceId` |
 | `Control` | `ControlFlags.NONE` |
-| `Arg0` / `Arg1` | `0` |
-| `Arg2` | `context.Packet.Header.OpCode` |
+| `Arg0` | `context.Packet.Header.OpCode` |
+| `Arg1` / `Arg2` | `0` |
+
+Directive được mã hóa khi handler yêu cầu mã hóa (`[PacketEncryption(true)]`) và kết nối đã có khóa phiên; trước khi bắt tay, nó được gửi ở dạng văn bản thuần để client vẫn nhận được phản hồi.
 
 ## Ví dụ sử dụng
 
@@ -67,7 +69,7 @@ using Nalix.Abstractions.Security;
 using Nalix.Runtime.Middleware.Standard;
 
 // 1. Đăng ký PermissionMiddleware trong PacketDispatchOptions
-builder.ConfigureDispatch(options =>
+builder.ConfigureDispatchOptions(options =>
 {
     options.WithMiddleware(new PermissionMiddleware());
 });

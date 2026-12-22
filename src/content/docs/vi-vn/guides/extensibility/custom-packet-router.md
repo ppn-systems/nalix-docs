@@ -153,7 +153,7 @@ Hành vi của hệ thống nhận biết shard chịu ảnh hưởng bởi `Dis
 
 | Tùy chọn | Khuyến nghị |
 | --- | --- |
-| `MaxPerConnectionQueue` | Giới hạn số gói tin có thể xếp hàng cho một shard (instance `UserShardProxy`) trước khi `DropPolicy` (`DropNewest`, `DropOldest`, `Coalesce` hoặc `Block`) được kích hoạt. Mặc định là `4096` (đặt `0` để không giới hạn, hoặc một ngưỡng chặt hơn như `256` khi chạy production). |
+| `MaxPerConnectionQueue` | Giới hạn số gói tin có thể xếp hàng cho một shard (instance `UserShardProxy`) trước khi `DropPolicy` (`DropNewest`, `DropOldest`, `Coalesce` hoặc `Block`) được kích hoạt. Mặc định là `1024` (đặt `0` để không giới hạn, hoặc một ngưỡng chặt hơn như `256` khi chạy production). |
 | `DropPolicy` | Chọn `DropOldest` cho các cập nhật trạng thái thời gian thực, hoặc `Block` (kèm `BlockTimeout`) khi backpressure nên làm chậm bên đọc. |
 
 ## Vì sao cách này hoạt động

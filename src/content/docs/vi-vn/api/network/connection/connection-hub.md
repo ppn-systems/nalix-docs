@@ -54,11 +54,11 @@ flowchart TD
 | `RegisterConnection` | `public void RegisterConnection(IConnection connection)` | Đăng ký `connection`, đặt `ConnectionAttributes.OwnerHub` và đăng ký vào `connection.ConnectionClosed`. Ném `ObjectDisposedException` nếu hub đã bị dispose hoặc `InternalErrorException` khi trùng `ConnectionId`. |
 | `UnregisterConnection` | `public void UnregisterConnection(IConnection connection)` | Xóa `connection` khỏi shard và chỉ mục endpoint, hủy đăng ký `ConnectionClosed` và phát `ConnectionUnregistered`. |
 | `GetConnection(ulong)` | `public IConnection? GetConnection(ulong id)` | Tra cứu shard theo `ConnectionId` 64-bit trong $O(1)$. |
-| `GetConnection(ReadOnlySpan<byte>)` | `public IConnection? GetConnection(ReadOnlySpan<byte> id)` | Đọc `ulong` little-endian 8 byte (`BinaryPrimitives.ReadUInt64LittleEndian(id)`) và tra cứu kết nối (dành cho bên gọi giữ 8 byte thô của một định danh). |
+| `GetConnection(ReadOnlySpan<byte>)` | `public IConnection? GetConnection(ReadOnlySpan<byte> id)` | Đọc `ulong` little-endian 8 byte (`BinaryPrimitives.ReadUInt64LittleEndian(id)`) và tra cứu kết nối (dành cho bên gọi giữ 8 byte thô của một định danh). Trả về `null` khi `id` không dài đúng 8 byte. |
 | `ListConnections()` | `public IReadOnlyCollection<IConnection> ListConnections()` | Trả về snapshot tại một thời điểm của tất cả kết nối đang hoạt động. |
 | `ListConnections(INetworkEndpoint)` | `public IReadOnlyCollection<IConnection> ListConnections(INetworkEndpoint networkEndpoint)` | Trả về các kết nối khớp với `networkEndpoint` qua chỉ mục IP phụ. |
 | `GenerateReport` / `WriteReportData` | `public string GenerateReport()` / `public void WriteReportData(Utf8JsonWriter writer)` | Xuất số lượng kết nối, số shard, B/s vào/ra, thống kê theo cipher và quyền, trạng thái hàng đợi `AsyncCallback` và thống kê `TimingWheel`. |
-| `Dispose` | `public void Dispose()` | Dừng tác vụ thông lượng và dispose song song mọi kết nối đã đăng ký (`ConnectionHubOptions.ParallelDisconnectDegree`). |
+| `Dispose` | `public void Dispose()` | Dừng tác vụ thông lượng, rồi hủy đăng ký và dispose song song mọi kết nối đã đăng ký (`ConnectionHubOptions.ParallelDisconnectDegree`), phát `ConnectionUnregistered` cho từng kết nối. |
 
 ## Broadcast và multicast theo nhóm (`IConnectionBroadcaster`)
 

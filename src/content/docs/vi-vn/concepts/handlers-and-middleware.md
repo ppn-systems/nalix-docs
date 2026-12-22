@@ -10,7 +10,7 @@ Handler là phương thức chạy logic ứng dụng của bạn cho một lo�
 
 ```csharp
 // samples/HelloWorld/HelloWorld.Server/HelloHandlers.cs
-[PacketController("HelloWorld.Greetings")]
+[PacketHandler("HelloWorld.Greetings")]
 public static class HelloHandlers
 {
     [PacketOpcode(0x7001)]
@@ -25,7 +25,7 @@ public static class HelloHandlers
 }
 ```
 
-`[PacketController("...")]` đánh dấu lớp (`[PacketHandler]` đã lỗi thời); `[PacketOpcode(0x7001)]` ánh xạ một phương thức tới một opcode. Đăng ký lớp một lần trên builder của máy chủ với `.MapHandlers(typeof(HelloHandlers))`.
+`[PacketHandler("...")]` đánh dấu lớp; `[PacketOpcode(0x7001)]` ánh xạ một phương thức tới một opcode. Đăng ký lớp một lần trên builder của máy chủ với `.MapHandlers(typeof(HelloHandlers))`.
 
 Mã nguồn đầy đủ: `samples/HelloWorld/HelloWorld.Server/HelloHandlers.cs`
 

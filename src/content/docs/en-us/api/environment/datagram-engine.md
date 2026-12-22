@@ -43,7 +43,7 @@ After every `Receive`, `TrySend`, `Close` and `OnTimer`, call `Poll` repeatedly 
 
 ### Send path
 
-How a message becomes a datagram. `TrySend` copies the message into a priority queue, splitting it into fragments when it exceeds `MaxUnfragmentedMessageSize` (`ReliableSender.cs` L80); `Poll` (`DatagramEngine.cs` L241) writes retransmissions first, then queued messages by priority, once the congestion window and pacer allow it, and seals the result with the protection. A pending ACK is added to a datagram that carries data, but an ACK written for a send that then had nothing to send is discarded unless it is already due (`MaxAckDelayMs` or the coalescing delay below), so a request/response exchange does not produce a datagram holding only an ACK; the next datagram, usually the reply, carries it. A PATH_RESPONSE is the exception: it is written at once, past the congestion window and pacer (RFC 9000 section 8.2.2), so a session stalled behind a NAT rebinding or handover can validate its new path. Queued messages are linked through `OutMessage.Previous`/`Next` (`OutMessageList`) rather than a `LinkedList`, and the chunks of a fragmented message share one pooled copy of the message, so queuing allocates nothing per message or chunk (`ReliableSender.cs`, `OutMessage.cs`). A pending ACK is added to a datagram that carries data, but an ACK written for a send that then had nothing to send is discarded unless it is already due (`MaxAckDelayMs` or the coalescing delay below), so a request/response exchange does not produce a datagram holding only an ACK; the next datagram, usually the reply, carries it. A PATH_RESPONSE is the exception: it is written at once, past the congestion window and pacer (RFC 9000 section 8.2.2), so a session stalled behind a NAT rebinding or handover can validate its new path. Queued messages are linked through `OutMessage.Previous`/`Next` (`OutMessageList`) rather than a `LinkedList`, and the chunks of a fragmented message share one pooled copy of the message, so queuing allocates nothing per message or chunk (`ReliableSender.cs`, `OutMessage.cs`).
+How a message becomes a datagram. `TrySend` copies the message into a priority queue, splitting it into fragments when it exceeds `MaxUnfragmentedMessageSize` (`ReliableSender.cs` L98); `Poll` (`DatagramEngine.cs` L249) writes retransmissions first, then queued messages by priority, once the congestion window and pacer allow it, and seals the result with the protection. A pending ACK is added to a datagram that carries data, but an ACK written for a send that then had nothing to send is discarded unless it is already due (`MaxAckDelayMs` or the coalescing delay below), so a request/response exchange does not produce a datagram holding only an ACK; the next datagram, usually the reply, carries it. A PATH_RESPONSE is the exception: it is written at once, past the congestion window and pacer (RFC 9000 section 8.2.2), so a session stalled behind a NAT rebinding or handover can validate its new path. Queued messages are linked through `OutMessage.Previous`/`Next` (`OutMessageList`) rather than a `LinkedList`, and the chunks of a fragmented message share one pooled copy of the message, so queuing allocates nothing per message or chunk (`ReliableSender.cs`, `OutMessage.cs`). A pending ACK is added to a datagram that carries data, but an ACK written for a send that then had nothing to send is discarded unless it is already due (`MaxAckDelayMs` or the coalescing delay below), so a request/response exchange does not produce a datagram holding only an ACK; the next datagram, usually the reply, carries it. A PATH_RESPONSE is the exception: it is written at once, past the congestion window and pacer (RFC 9000 section 8.2.2), so a session stalled behind a NAT rebinding or handover can validate its new path. Queued messages are linked through `OutMessage.Previous`/`Next` (`OutMessageList`) rather than a `LinkedList`, and the chunks of a fragmented message share one pooled copy of the message, so queuing allocates nothing per message or chunk (`ReliableSender.cs`, `OutMessage.cs`).
 
 ```mermaid
 flowchart LR
@@ -61,7 +61,7 @@ flowchart LR
 
 ### Receive path
 
-How a datagram becomes a message. `Receive` (`DatagramEngine.cs` L441) drops malformed, duplicate or unauthentic datagrams, then `ProcessFrames` routes each frame; messages go through `ReliableReceiver` by delivery method and reach the handler after the whole datagram is processed (`DispatchDeliveries`).
+How a datagram becomes a message. `Receive` (`DatagramEngine.cs` L451) drops malformed, duplicate or unauthentic datagrams, then `ProcessFrames` routes each frame; messages go through `ReliableReceiver` by delivery method and reach the handler after the whole datagram is processed (`DispatchDeliveries`).
 
 ```mermaid
 flowchart LR
@@ -97,7 +97,7 @@ flowchart TD
 
 ## `DatagramEngine`
 
-`public sealed partial class DatagramEngine : IDisposable` (`DatagramEngine.cs` L34).
+`public sealed partial class DatagramEngine : IReportable, IDisposable` (`DatagramEngine.cs` L35).
 
 ### Constructor
 
@@ -107,40 +107,40 @@ public DatagramEngine(
     ulong connectionId, bool isServer, IDatagramEngineHandler handler, long now);
 ```
 
-(`DatagramEngine.cs` L108.) `options`, `protection` and `handler` throw `ArgumentNullException` when `null`; the constructor then calls `options.Validate()` (see [Validate() rules](#validate-rules)). Channel count and idle timeout must match the peer's. `peerLimits` are the receive budgets the peer advertised in the ticket. The client opens the session with a PING; the server only answers authenticated datagrams (`DatagramEngine.cs` L134-L135).
+(`DatagramEngine.cs` L109.) `options`, `protection` and `handler` throw `ArgumentNullException` when `null`; the constructor then calls `options.Validate()` (see [Validate() rules](#validate-rules)). Channel count and idle timeout must match the peer's. `peerLimits` are the receive budgets the peer advertised in the ticket. The client opens the session with a PING; the server only answers authenticated datagrams (`DatagramEngine.cs` L135-L136).
 
 ### Constants
 
 | Member | Signature | Description |
 | :--- | :--- | :--- |
-| `MinimumDatagramSize` | `public const int MinimumDatagramSize` | Smallest valid datagram: 13-byte header, one frame byte, 16-byte tag (`DatagramEngine.cs` L37). |
-| `MaxDatagramSize` | `public const int MaxDatagramSize = 1472` | Largest datagram `Poll` produces, the largest MTU probe (`DatagramEngine.cs` L228). |
+| `MinimumDatagramSize` | `public const int MinimumDatagramSize` | Smallest valid datagram: 13-byte header, one frame byte, 16-byte tag (`DatagramEngine.cs` L38). |
+| `MaxDatagramSize` | `public const int MaxDatagramSize = 1472` | Largest datagram `Poll` produces, the largest MTU probe (`DatagramEngine.cs` L236). |
 | `MaxUnfragmentedMessageSize` | `public const int MaxUnfragmentedMessageSize` | Largest message sent in one MESSAGE frame: `DatagramEngineOptions.MinimumMtu` minus the datagram header (13), the tag bound (16) and the largest MESSAGE frame header (23), i.e. 1148 bytes (`DatagramEngine.Types.cs` L20-L21). |
 
 ### Lifecycle and routing
 
 | Member | Signature | Description |
 | :--- | :--- | :--- |
-| `State` | `public DatagramEngineState State { get; }` | Current lifecycle state (L139). |
-| `ConnectionId` | `public ulong ConnectionId { get; }` | The connection identifier given to the constructor (L142). |
-| `TryReadConnectionId` | `public static bool TryReadConnectionId(ReadOnlySpan<byte> datagram, out ulong connectionId)` | Reads the connection id from the cleartext header without authenticating, to route a datagram to its session. Returns `false` for datagrams shorter than `MinimumDatagramSize` or with an unknown version or reserved bits set (L151). |
-| `NowMicros` | `public static long NowMicros()` | Monotonic time in microseconds, for the `now` arguments (L166). |
+| `State` | `public DatagramEngineState State { get; }` | Current lifecycle state (L140). |
+| `ConnectionId` | `public ulong ConnectionId { get; }` | The connection identifier given to the constructor (L143). |
+| `TryReadConnectionId` | `public static bool TryReadConnectionId(ReadOnlySpan<byte> datagram, out ulong connectionId)` | Reads the connection id from the cleartext header without authenticating, to route a datagram to its session. Returns `false` for datagrams shorter than `MinimumDatagramSize` or with an unknown version or reserved bits set (L152). |
+| `NowMicros` | `public static long NowMicros()` | Monotonic time in microseconds, for the `now` arguments (L167). |
 | `Dispose` | `public void Dispose()` | Releases every buffer, fails pending ACK receipts and disposes the protection. Raises the close event with `NoError` if the session had not closed yet (`DatagramEngine.Cleanup.cs` L23). |
 
 ### Sending
 
 | Member | Signature | Description |
 | :--- | :--- | :--- |
-| `TrySend` | `public bool TrySend(ReadOnlySpan<byte> message, DeliveryMethod method, byte channel, byte priority, long now)` | Queues a message (copied). Messages larger than `MaxUnfragmentedMessageSize` are fragmented and need a reliable ordered or unordered method. Returns `false` when the session is closing, the message is too large for its method, or the channel's send queue is full. Higher `priority` is sent first; levels above 7 are treated as 7. Throws `ArgumentOutOfRangeException` for an invalid `method` or a `channel` at or above `ChannelCount` (L183, L740-L747). |
-| `TrySendWithReceipt` | `public Task<bool>? TrySendWithReceipt(ReadOnlySpan<byte> message, DeliveryMethod method, byte channel, byte priority, long now)` | Queues a reliable message and returns a task that completes with `true` when every fragment was acknowledged, or `false` when the session closed first or a newer `ReliableSequenced` message replaced it. Returns `null` when not queued. Throws `ArgumentException` when `method` is not reliable (L196). |
-| `RaiseReceiveLimits` | `public void RaiseReceiveLimits(DatagramPeerLimits limits)` | Raises this side's advertised receive budgets; a LIMITS frame tells the peer. Budgets never shrink: each value is the maximum of the current and the given one (L213). |
+| `TrySend` | `public bool TrySend(ReadOnlySpan<byte> message, DeliveryMethod method, byte channel, byte priority, long now)` | Queues a message (copied). Messages larger than `MaxUnfragmentedMessageSize` are fragmented and need a reliable ordered or unordered method. Returns `false` when the session is closing, the message is too large for its method, or the channel's send queue is full. Higher `priority` is sent first; levels above 7 are treated as 7. An ordered message still waits for the earlier ordered messages of its channel, whatever their priority. Throws `ArgumentOutOfRangeException` for an invalid `method` or a `channel` at or above `ChannelCount` (L187, L774-L782). |
+| `TrySendWithReceipt` | `public Task<bool>? TrySendWithReceipt(ReadOnlySpan<byte> message, DeliveryMethod method, byte channel, byte priority, long now)` | Queues a reliable message and returns a task that completes with `true` when every fragment was acknowledged, or `false` when the session closed first or a newer `ReliableSequenced` message replaced it. Returns `null` when not queued. Throws `ArgumentException` when `method` is not reliable (L200). |
+| `RaiseReceiveLimits` | `public void RaiseReceiveLimits(DatagramPeerLimits limits)` | Raises the receive budgets this side advertises and enforces; a LIMITS frame tells the peer. Budgets never shrink: each value is the maximum of the current and the given one (L217). |
 
 ### Polling, receiving and timers
 
 | Member | Signature | Description |
 | :--- | :--- | :--- |
-| `Poll` | `public int Poll(Span<byte> destination, long now, out SocketAddress? path)` | Produces the next datagram, or returns `0` when nothing is due. `destination` must be at least `MaxDatagramSize` bytes (`ArgumentOutOfRangeException` otherwise). `path` is non-`null` only for a path challenge sent to an address that is not the active path (L241). |
-| `Receive` | `public bool Receive(ReadOnlySpan<byte> datagram, SocketAddress? from, long now)` | Processes one received datagram; `true` when it authenticated and was processed. `from` is the sender address on the server (copied when kept) and `null` on the client. Datagrams that are malformed, too long, for another connection id, duplicate or not authentic increment `DatagramsDropped` and return `false` (L441-L449). |
+| `Poll` | `public int Poll(Span<byte> destination, long now, out SocketAddress? path)` | Produces the next datagram, or returns `0` when nothing is due. `destination` must be at least `MaxDatagramSize` bytes (`ArgumentOutOfRangeException` otherwise). `path` is non-`null` only for a path challenge sent to an address that is not the active path (L249). |
+| `Receive` | `public bool Receive(ReadOnlySpan<byte> datagram, SocketAddress? from, long now)` | Processes one received datagram; `true` when it authenticated and was processed. `from` is the sender address on the server (copied when kept) and `null` on the client. Datagrams that are malformed, too long, for another connection id, duplicate or not authentic increment `DatagramsDropped` and return `false` (L451-L458). |
 | `OnTimer` | `public void OnTimer(long now)` | Runs the timers that are due: idle timeout, draining, loss detection, probe timeout, keepalive, path validation retries, key discard and fragment expiry (`DatagramEngine.Cleanup.cs` L182). |
 | `NextTimer` | `public long NextTimer { get; }` | Time of the next `OnTimer` call, or `long.MaxValue` when none is needed (`DatagramEngine.Report.cs` L51). |
 | `Close` | `public void Close(DatagramCloseCode code, string? reason, long now, ulong applicationCode = 0)` | Queues a CLOSE frame for the next `Poll`, then drains for three probe timeouts. `IdleTimeout` throws `ArgumentException` (local only). At most 256 UTF-8 bytes of `reason` are sent. `applicationCode` is used with `ApplicationError` (`DatagramEngine.Cleanup.cs` L65). |
@@ -169,7 +169,7 @@ All in `DatagramEngine.Report.cs`.
 | Value | Meaning |
 | :--- | :--- |
 | `Pending = 0` | Created; no datagram has authenticated yet. |
-| `Established = 1` | A datagram from the peer authenticated; data flows (set in `Receive`, `DatagramEngine.cs` L486). |
+| `Established = 1` | A datagram from the peer authenticated; data flows (set in `Receive`, `DatagramEngine.cs` L496). |
 | `Draining = 2` | A CLOSE frame is queued or was sent or received; the session ignores further datagrams. |
 | `Closed = 3` | Closed; nothing is sent or received. |
 
@@ -248,7 +248,7 @@ stateDiagram-v2
 | `ChannelReceiveBufferBytes` | `long` | `2097152` (2 MiB) | 1..`long.MaxValue` | Bytes this side buffers per channel; advertised to the peer (L57). |
 | `SendQueueBytesPerChannel` | `long` | `4194304` (4 MiB) | 1..`long.MaxValue` | Bytes that may wait in the send queue of one channel (L62). |
 | `MaxOpenFragmentStreams` | `int` | `64` | 1..65,535 | Largest number of fragmented messages reassembled at once (L67). |
-| `FragmentTimeoutMs` | `int` | `10_000` | 100..3,600,000 | How long an incomplete fragmented message is kept (L72). |
+| `FragmentTimeoutMs` | `int` | `10_000` | 100..3,600,000 | How long an incomplete fragmented message is kept after its last received chunk (L72). |
 | `EnableMtuProbing` | `bool` | `true` | n/a | Probe the path MTU above `MinimumMtu` (L76). |
 | `KeyUpdatePacketInterval` | `long` | `8388608` (2^23) | 16..2^40 | Packets sent with one key before a key update (L81). |
 | `KeyUpdateIntervalMs` | `long` | `3_600_000` (1 hour) | 1,000..604,800,000 (7 days) | Time one key is used before a key update (L86). |

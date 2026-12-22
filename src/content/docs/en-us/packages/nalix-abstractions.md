@@ -8,7 +8,7 @@ package: Nalix.Abstractions
 `Nalix.Abstractions` is the **Level 0** foundation of the Nalix ecosystem. It has zero external package dependencies and defines the shared interfaces, value types, attributes, and exceptions consumed by every server, client, and shared contract assembly.
 
 :::tip[Bundled Roslyn Analyzers & Source Generators]
-The `Nalix.Abstractions` NuGet package bundles `Nalix.Analyzers.dll`, `Nalix.Analyzers.CodeFixes.dll`, and `Nalix.Analyzers.Generators.dll` under `analyzers/dotnet/cs`. Referencing `Nalix.Abstractions` (directly or transitively) automatically activates all 78 compile-time diagnostics (`NALIX001`–`NALIX110`) and all 7 source generators.
+The `Nalix.Abstractions` NuGet package bundles `Nalix.Analyzers.dll`, `Nalix.Analyzers.CodeFixes.dll`, and `Nalix.Analyzers.Generators.dll` under `analyzers/dotnet/cs`. Referencing `Nalix.Abstractions` (directly or transitively) automatically activates all 87 compile-time diagnostics (`NALIX001`–`NALIX121`) and all 7 source generators.
 :::
 
 ## Where It Fits

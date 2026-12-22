@@ -82,7 +82,8 @@ public static partial class ConnectionExtensions
 }
 ```
 
-- **Serialize & Compress Once, Encrypt Per Connection**: `BroadcastAsync`, `MulticastAsync`, and `MulticastExceptAsync` serialize `packet` into a single `BufferLease` (with `zeroOnDispose: enableEncrypt`) and pre-compress the payload once when `CompressionOptions.Enabled` and `payloadSize >= MinSizeToCompress`. Each target connection then encrypts the pre-compressed frame with its own `Secret` and `Algorithm`.
+- **Serialize & Compress Once, Encrypt Per Connection**: `BroadcastAsync`, `MulticastAsync`, and `MulticastExceptAsync` serialize `packet` into a single `BufferLease` (with `zeroOnDispose: enableEncrypt`) and pre-compress the payload once when `CompressionOptions.Enabled`, `payloadSize >= MinSizeToCompress`, and the payload does not exceed `MaxDecompressedSize` or the LZ4 block limit. If compression saves less than 1/8 of the payload, the raw frame is sent. Each target connection then encrypts the shared frame with its own `Secret` and `Algorithm`.
+- **Connections Without a Session Key**: An encrypted broadcast or multicast skips connections that have not finished the handshake.
 
 ## 3. User-Mapped Routing Extensions (`ConnectionUserExtensions.cs`)
 
@@ -120,7 +121,8 @@ public static class ConnectionUserExtensions
 }
 ```
 
-- `MapToUserAsync` sets `connection.UserId = userId` and maps the connection into the internal group `"__user_:" + userId` inside `IConnectionGroupRegistry`.
+- `MapToUserAsync` maps the connection into the internal group `"__user_:" + userId` inside `IConnectionGroupRegistry`, then sets `connection.UserId = userId`. A connection belongs to one user at a time: if `UserId` names another user, the connection leaves that user's group first.
+- `UnmapUserAsync` removes the connection from the group, then clears `connection.UserId` if it still equals `userId`. If the registry call fails or is canceled, `UserId` is not changed.
 
 ## Usage Example
 

@@ -16,6 +16,7 @@ package: Nalix.Network
 - `src/Nalix.Network/Listeners/TcpListener/TcpListener.Core.cs`
 - `src/Nalix.Network/Listeners/TcpListener/TcpListener.SocketConfig.cs`
 - `src/Nalix.Network/Listeners/TcpListener/TcpListener.ProcessChannel.cs`
+- `src/Nalix.Network/Internal/Tcp/ConnectionProcessQueue.cs`
 - `src/Nalix.Network/Listeners/Datagram/DatagramListener.SocketConfig.cs`
 
 ## Defaults and Validation
@@ -39,7 +40,7 @@ Loaded from the `[NetworkSocket]` section of `default.ini`:
 | `MaxPendingSends` | `int` | `1024` | `[ValueRange(0, int.MaxValue)]` | Maximum number of pending concurrent sends per TCP connection (`0` = unlimited). |
 | `SendTimeoutMs` | `int` | `30000` | `[ValueRange(0, 300_000)]` | Maximum time in milliseconds to wait for a TCP send to acquire the lock and complete (`0` = infinite). |
 | `DispatchProcessorAffinity` | `int` | `-1` | — | 0-based CPU core index used to pin the TCP accept-channel consumer thread (`-1` leaves OS default scheduling). |
-| `ProcessChannelCapacity` | `int` | `256` | `[ValueRange(1, int.MaxValue)]` | Capacity of the bounded `Channel<AcceptConnectionResult>` between TCP accept workers and the initialization consumer. |
+| `ProcessChannelCapacity` | `int` | `256` | `[ValueRange(1, int.MaxValue)]` | Capacity of the bounded `Channel<IConnection>` between TCP accept workers and the consumer that hands connections to the protocol. |
 | `ProcessChannelDrainTimeout` | `int` | `5000` | `[ValueRange(0, 60000)]` | Maximum milliseconds to wait for the TCP accept process channel to drain gracefully during `Deactivate`. |
 
 `Validate()` runs `this.ValidateDataAnnotations()` and throws `ValidationException` when any `[ValueRange]` constraint fails.

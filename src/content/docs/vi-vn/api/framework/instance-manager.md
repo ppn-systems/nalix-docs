@@ -71,7 +71,7 @@ flowchart TD
 | `GetOrCreateInstance<T>` | `public T GetOrCreateInstance<T>(params object?[] args) where T : class` | Trả về instance `T` đã cache, hoặc tạo và cache một instance mới bằng activator `[Injectable]` của nó (khi `args.Length > 0`, chuyển sang `GetOrCreateInstance(typeof(T), args)` và áp dụng `Lockdown()`). |
 | `GetOrCreateInstance` | `public object GetOrCreateInstance(Type type, params object?[] args)` | Phân giải/tạo không generic theo `Type` (dùng cache chữ ký `ActivatorKey` khi có `args`; ném `InvalidOperationException` nếu `Lockdown()` đang bật). |
 | `CreateInstance` | `public object CreateInstance(Type type, params object?[] args)` | Tạo instance mới bằng activator `[Injectable]` mà không cache. |
-| `CreateInstanceWithInjection<T>` | `public T CreateInstanceWithInjection<T>() where T : class` | Tạo instance `T` mới, chưa cache, bằng cách chọn constructor public có nhiều tham số nhất mà mọi tham số đều phân giải được từ `_instanceCache`. |
+| `CreateInstanceWithInjection<T>` | `public T CreateInstanceWithInjection<T>() where T : class` | Tạo instance `T` mới, chưa cache, bằng cách chọn constructor public có nhiều tham số nhất mà mọi tham số đều phân giải được từ `_instanceCache`. Tham số tùy chọn (kiểu kế thừa `ConfigurationLoader`) thì được đọc từ cấu hình. |
 | `CreateInstanceWithInjection` | `public object CreateInstanceWithInjection(Type type)` | Overload không generic của constructor injection tham lam. |
 | `HasInstance<T>` | `public bool HasInstance<T>()` | Trả về `true` nếu `typeof(T)` hiện có trong `_instanceCache`. |
 

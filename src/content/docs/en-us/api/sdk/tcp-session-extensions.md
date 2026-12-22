@@ -30,6 +30,7 @@ All high-level request, streaming, reactive, RPC, and security helpers in `Nalix
 - `src/Nalix.SDK/Options/TransportOptions.cs`
 - `src/Nalix.SDK/Options/RequestOptions.cs`
 - `src/Nalix.SDK/Options/RequestOutcome.cs`
+- `src/Nalix.SDK/Options/RequestRejectedException.cs`
 
 ## Extension Family Overview
 
@@ -76,10 +77,11 @@ public static class RequestExtensions
 
 - **Sequence Correlation**: If `request.SequenceId == 0`, `RequestAsync` stamps the next non-zero sequence number from the session (`client.NextSequenceId()`) and awaits `TResponse` matching `SequenceId` via `PacketAwaiter.AwaitAsync`.
 - **Automatic Timeout Retry**: When `options.RetryCount > 0`, `RequestAsync` retries upon `TimeoutException` up to `options.RetryCount` additional attempts (each attempt waits up to `options.TimeoutMs`). `options.RetryDelayMs` adds an exponentially growing, jittered delay before each retry, and `options.DeadlineMs` caps the whole call (waiting for a reconnect, every attempt and every delay); when the budget is spent the call throws `TimeoutException`.
+- **Server Rejection**: By default a `FAIL` directive from the server is ignored and the attempt times out. With `options.FailOnDirective` the call throws [RequestRejectedException](../options/sdk/request-options.md) at once; with `options.RetryOnRejection` a rejection advising `RETRY` uses one of the retries after the server's retry-after.
 - **Reconnect Wait**: When `!client.IsConnected` but `AutoReconnectEnabled` is set (or a reconnect is running), the request waits for the `ReconnectSupervisor` to be ready; otherwise it throws `NetworkException`.
 - **Encryption**: `options.Encrypt` (`bool?`) is resolved per request; `null` follows `TransportOptions.EncryptRequestsByDefault`.
 - **Telemetry**: Each call produces a `nalix.request` activity and duration/retry metrics ([SdkTelemetry](./diagnostics.md)) and `DiagnosticsEvents.Requests.*` events.
-- **Exception-Free `TryRequestAsync`**: Catches `NetworkException` (returning `RequestOutcomeKind.NotConnected` when `!client.IsConnected`, or `RequestOutcomeKind.Failed` otherwise) and `TimeoutException` (returning `RequestOutcomeKind.TimedOut`), while rethrowing `OperationCanceledException` when `ct` is canceled.
+- **Exception-Free `TryRequestAsync`**: Returns `RequestOutcomeKind.NotConnected` when the session is not connected before sending and no reconnect completes in time, `RequestOutcomeKind.TimedOut` for a `TimeoutException`, `RequestOutcomeKind.Rejected` for a `RequestRejectedException`, and `RequestOutcomeKind.Failed` for any other non-fatal failure, while rethrowing `OperationCanceledException` when `ct` is canceled.
 
 ```csharp
 using Nalix.SDK.Options;
@@ -155,7 +157,7 @@ public static class StreamExtensions
 
 ### Header + Multi-Stream Demultiplexing (`HeaderStreamExtensions`)
 
-`RequestWithStreamAsync` has 3 overloads returning `Task<(THeader Header, List<T1> Items1)>`, `Task<(THeader Header, List<T1> Items1, List<T2> Items2)>`, and `Task<(THeader Header, List<T1> Items1, List<T2> Items2, List<T3> Items3)>`. Each overload awaits an initial `THeader` packet and collects `1`, `2`, or `3` concurrent `IPacketStreamable` item lists (filtered by `isItem1Valid`, `isItem2Valid`, `isItem3Valid`) until each stream reaches `IsEndOfStream == true`.
+`RequestWithStreamAsync` has 3 overloads returning `Task<(THeader Header, List<T1> Items1)>`, `Task<(THeader Header, List<T1> Items1, List<T2> Items2)>`, and `Task<(THeader Header, List<T1> Items1, List<T2> Items2, List<T3> Items3)>`. Each overload awaits an initial `THeader` packet and collects `1`, `2`, or `3` concurrent `IPacketStreamable` item lists (filtered by `isItem1Valid`, `isItem2Valid`, `isItem3Valid`) until each stream reaches `IsEndOfStream == true`. The timeout applies separately to the send, to the header and to each stream; a disconnect fails the call with `NetworkException`.
 
 :::caution[Collecting helpers trust the server to end the stream]
 `CollectStreamAsync` and `RequestWithStreamAsync` keep every item in memory until the server sends `IsEndOfStream`; there is no item-count limit. Only the per-attempt timeout bounds them, so a server that keeps streaming can grow the client's memory for the whole timeout (on every attempt), and with `timeoutMs = 0` without any limit. Items collected by an attempt that times out are not disposed, so pooled packets from that attempt are not returned to the pool.
@@ -227,7 +229,7 @@ public static class RekeyExtensions
 }
 ```
 
-`RekeyAsync` requires an active `session.State.Secret`. It derives a new 32-byte key via `HandshakeX25519.DeriveRekeySecret(session.State.Secret.AsSpan())`, sends a `Control(ControlType.SESSION_REKEY, seqId, PacketFlags.SYSTEM, ProtocolReason.NONE)` frame, switches `session.State.Secret = newKey` and calls `session.ResetSequenceCounters()` (on TCP and WebSocket under the send lock, right after the request is written), and awaits `Control(ControlType.SESSION_REKEY_ACK, SequenceId == seqId)` within `Options.ConnectTimeoutMillis` (`5000` ms when `0`). If the request never left, nothing changes; if it was written on an ordered transport (TCP, WebSocket) and only the acknowledgement fails, the new key is kept; on an unordered transport the key is rolled back to `previousKey`. `DiagnosticsEvents.Rekey.Started` / `Completed` / `Failed` are emitted along the way.
+`RekeyAsync` requires an active `session.State.Secret` and throws `NotSupportedException` on a `DatagramSession` (rekey its stream session instead). It derives a new 32-byte key via `HandshakeX25519.DeriveRekeySecret(session.State.Secret.AsSpan())`, sends a `Control(ControlType.SESSION_REKEY, seqId, PacketFlags.SYSTEM, ProtocolReason.NONE)` frame, switches `session.State.Secret = newKey` and calls `session.ResetSequenceCounters()` (on TCP and WebSocket under the send lock, right after the request is written), and awaits `Control(ControlType.SESSION_REKEY_ACK, SequenceId == seqId)` within `Options.ConnectTimeoutMillis` (`5000` ms when `0`). If the request never left, nothing changes; if it was written on an ordered transport (TCP, WebSocket) and only the acknowledgement fails, the new key is kept; on an unordered transport the key is rolled back to `previousKey`. `DiagnosticsEvents.Rekey.Started` / `Completed` / `Failed` are emitted along the way.
 
 ## Session Types and Supporting Types
 
@@ -241,6 +243,7 @@ The extensions above operate on any `ITransportSession`; the concrete types they
 | `DatagramSession` | `public sealed class : TransportSession` | [Datagram Session](./datagram-session.md) |
 | `TransportOptions` | `public sealed partial class : ConfigurationLoader` | [Transport Options](../options/sdk/transport-options.md) |
 | `RequestOptions` | `public sealed record` | [Request Options & RequestOutcome&lt;T&gt;](../options/sdk/request-options.md) |
+| `RequestRejectedException` | `public sealed class : Exception` | [Request Options & RequestOutcome&lt;T&gt;](../options/sdk/request-options.md) |
 | `TimeSyncExtensions` / `TimeSyncBuilder` | `public static class` / nested `readonly ref struct` | [Control Utilities](./control-utilities.md) |
 | `DiagnosticsEvents` (`Session`, `Handshake`, `Resumption`, `Reconnect`, `KeepAlive`, `Rekey`, `Requests`, `Frames`, `Subscriptions`) and `SdkTelemetry` | `public static class` | [Session Diagnostics](./diagnostics.md) |
 

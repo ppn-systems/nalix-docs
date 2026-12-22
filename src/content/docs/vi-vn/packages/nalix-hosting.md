@@ -44,7 +44,7 @@ Host máy chủ có thể chạy, triển khai `IActivatableAsync` và `IAsyncDi
 
 - `NetworkApplication.CreateBuilder()` — Tạo một `INetworkApplicationBuilder` mới.
 - `ActivateAsync(CancellationToken)` / `DeactivateAsync(CancellationToken)` — Khởi động hoặc dừng dispatcher và mọi listener đã gắn mà không chặn luồng.
-- `RunAsync(CancellationToken)` — Kích hoạt host và chờ cho đến khi token hủy được kích hoạt, sau đó dừng lại một cách nhẹ nhàng.
+- `RunAsync(CancellationToken)` — Kích hoạt host và chờ cho đến khi token hủy được kích hoạt hoặc ứng dụng bị dispose, sau đó dừng lại một cách nhẹ nhàng.
 
 ### `INetworkApplicationBuilder` & mở rộng tính năng
 

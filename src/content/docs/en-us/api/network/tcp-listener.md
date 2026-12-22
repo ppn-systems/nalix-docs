@@ -21,6 +21,8 @@ package: Nalix.Network
 - `src/Nalix.Network/Listeners/TcpListener/TcpListener.SocketConfig.cs`
 - `src/Nalix.Network/Listeners/TcpListener/TcpListener.Synchronization.cs`
 - `src/Nalix.Network/Listeners/TcpListener/TcpListener.Metrics.cs`
+- `src/Nalix.Network/Internal/Tcp/ConnectionProcessQueue.cs`
+- `src/Nalix.Network/Internal/Protocol/ProxyHeaderReader.cs`
 - `src/Nalix.Network/Options/NetworkSocketOptions.cs`
 - `src/Nalix.Network/Options/ProxyProtocolOptions.cs`
 
@@ -35,13 +37,14 @@ flowchart TD
     ProxyGate -->|Valid Header| GuardReal["ConnectionGuard.TryAccept(realEndPoint)"]
     ProxyGate -->|Timeout / Invalid| Close["Close Socket"]
     Guard -->|Rejected| Close
-    Guard -->|Accepted| Enq["Bounded ProcessChannel.Writer.TryWrite"]
-    GuardReal -->|Accepted| Enq
+    Guard -->|Accepted| Init["Create Connection (Events + TimingWheel)"]
+    GuardReal -->|Accepted| Init
     GuardReal -->|Rejected| Close
-    Enq -->|Channel Full| Release["Limiter.Release + Close Socket"]
+    Init --> Enq["Bounded ProcessChannel.Writer.TryWrite"]
+    Enq -->|Channel Full| Release["Disconnect (Releases Limiter Slot)"]
     Enq -->|Queued| Drain["ProcessChannel Consumer Worker"]
-    Drain --> Init["InitializeAcceptedSocket (Connection + FramePipeline + TimingWheel)"]
-    Init --> Proto["IProtocol.OnAccept(connection, ct)"]
+    Drain --> Reg["IConnectionHub.RegisterConnection"]
+    Reg --> Proto["IProtocol.OnAccept(connection, ct)"]
 ```
 
 ## Constructors & Public API
@@ -82,11 +85,11 @@ public abstract partial class TcpListenerBase : IListener
 
 | Protected member | Source | Behavior |
 | :--- | :--- | :--- |
-| `ProcessConnection(IConnection)` | `TcpListener.Handle.cs` | Hands a fully initialized connection to the protocol; an exception thrown by `IProtocol.OnAccept` is caught, logged and the connection is closed, so the listener loop continues. |
+| `ProcessConnection(IConnection)` | `TcpListener.Handle.cs` | Registers a fully initialized connection in the hub, then hands it to the protocol; an exception thrown by `IProtocol.OnAccept` is caught, logged and the connection is closed, so the listener loop continues. |
 | `HandleConnectionClose(object?, IConnectionEventArgs)` | `TcpListener.Handle.cs` | `ConnectionClosed` handler; returns immediately when `args` or its `Connection` is `null`. |
 | `SafeCloseSocket(Socket)` | `TcpListener.Handle.cs` | Closes a socket that may be in an indeterminate state; exceptions are logged at `Debug` and not rethrown. |
-| `AcceptConnectionsAsync(IWorkerContext, CancellationToken)` | `TcpListener.Handle.cs` | The accept worker loop; forwards each accepted connection for processing. |
-| `DoAccept(IConnection)` | `TcpListener.Handle.cs` | Calls `IProtocol.OnAccept(connection, ct)`. |
+| `AcceptConnectionsAsync(IWorkerContext, CancellationToken)` | `TcpListener.Handle.cs` | The accept worker loop; forwards each accepted connection for processing. It pauses 10 ms when the process channel is full, but not after a limiter rejection. |
+| `DoAccept(IConnection)` | `TcpListener.Handle.cs` | Registers the connection in the hub, then calls `IProtocol.OnAccept(connection, ct)`. A connection that `OnAccept` closes or throws on is unregistered again. |
 | `DISPATCH_CONNECTION(IConnection)` | `TcpListener.ProcessChannel.cs` | `protected internal`. Writes an accepted connection into the bounded process channel with `TryWrite`. If the channel is not available the connection is disposed; if the channel is full the new connection is dropped, the queue-full rejection metric is recorded and the connection is disconnected. |
 | `InitializeOptions(Socket)` | `TcpListener.SocketConfig.cs` | `protected`. Sets `Blocking = true` and `NoDelay` from `NetworkSocketOptions.NoDelay` on an accepted socket; returns `false` (instead of throwing) when the socket was already aborted, reset or disposed. Throws `ArgumentNullException` for a `null` socket. |
 | `HandleAccept(SocketAsyncEventArgs)`, `OnSyncAcceptCompleted(...)`, `AcceptNext(...)` | `TcpListener.Synchronization.cs` | SAEA accept completion handling and the accept loop; `AcceptNext` pauses 50 ms after an unexpected exception before retrying. |
@@ -115,14 +118,14 @@ public abstract partial class TcpListenerBase : IListener
 
 When `ProxyProtocolOptions.Enabled` is `true`:
 
-- If `ProxyProtocolOptions.RequireTrustedProxy` is `true`, only physical peers matching `TrustedProxyOptions` are permitted to send a PROXY header.
-- Bounds concurrent in-flight PROXY header reads to `ProxyProtocolOptions.MaxPendingProxyConnections` (`1024`) with a timeout of `HeaderTimeoutMs` (`2000` ms).
+- `ProxyProtocolOptions.RequireTrustedProxy` must also be `true` (the constructor validates the options and throws `ArgumentException` otherwise), so only physical peers matching `TrustedProxyOptions` are permitted to send a PROXY header.
+- Bounds concurrent in-flight PROXY header reads to `ProxyProtocolOptions.MaxPendingProxyConnections` (`1024`) with a timeout of `HeaderTimeoutMs` (`2000` ms). A complete but invalid header closes the socket at once.
 - Parses PROXY v1 or v2 headers via `ProxyProtocolParser`, extracts the real client `EndPoint`, passes it to `ConnectionGuard.TryAccept`, and injects any leftover bytes into the `Connection` via `InjectPreReadBytes`.
 
 ### 3. Bounded Accept Process Channel (`TcpListener.ProcessChannel.cs`)
 
-- Accepted connections are written into a `Channel.CreateBounded<AcceptConnectionResult>` sized to `NetworkSocketOptions.ProcessChannelCapacity` (`256`).
-- If the consumer thread is saturated and `TryWrite` returns `false`, the listener calls `_limiter.Release(remoteEndPoint)` and closes the socket immediately.
+- Accepted connections are written into a `Channel.CreateBounded<IConnection>` sized to `NetworkSocketOptions.ProcessChannelCapacity` (`256`).
+- While the channel is full, newly accepted sockets are closed before the limiter is consulted. If `TryWrite` still returns `false`, the connection is disconnected, which releases its limiter slot.
 - During `Deactivate`, the listener waits up to `NetworkSocketOptions.ProcessChannelDrainTimeout` (`5000` ms) for queued accepts to drain gracefully.
 - Optional CPU pinning for the dispatch consumer thread is supported via `NetworkSocketOptions.DispatchProcessorAffinity` (default `-1`).
 

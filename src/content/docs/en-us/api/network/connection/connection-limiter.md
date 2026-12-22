@@ -16,8 +16,9 @@ package: Nalix.Network
 
 - `src/Nalix.Network/RateLimiting/Connection.Guard.cs`
 - `src/Nalix.Network/RateLimiting/Connection.Guard.Slot.cs`
-- `src/Nalix.Network/RateLimiting/Connection.Guard.Subnet.cs`
 - `src/Nalix.Network/RateLimiting/Connection.Guard.Cleanup.cs`
+- `src/Nalix.Network/Internal/Security/SubnetQuotaTracker.cs`
+- `src/Nalix.Network/Internal/Security/EvictionSampler.cs`
 - `src/Nalix.Network/Options/ConnectionQuotaOptions.cs`
 - `src/Nalix.Network/Options/ConnectionGuardOptions.cs`
 - `src/Nalix.Network/Listeners/Datagram/DatagramListener.Receive.cs`
@@ -36,15 +37,18 @@ When an endpoint exceeds its rate window:
 
 - If `ConnectionGuardOptions.EnableProgressiveBanning` is `true` (default), consecutive violations escalate through `1m` $\rightarrow$ `5m` $\rightarrow$ `15m` $\rightarrow$ `1h` $\rightarrow$ `6h` $\rightarrow$ `24h`.
 - Ban counts decay by `1` per `ConnectionBanStoreOptions.BanCountDecayWindow` (`7` days) of clean behavior and are persisted to `"banned_ips.bin"` by `NetworkBanRepository`.
+- An automatic ban only ever extends the ban in force: a longer manual or persisted ban is kept.
 
-### Zero-Allocation Subnet Tracking (`Connection.Guard.Subnet.cs`)
+### Zero-Allocation Subnet Tracking (`SubnetQuotaTracker.cs`)
 
 - Groups IPv4 endpoints by `/24` (`uint` key) and IPv6 endpoints by `/48` (`long` key) directly from `SocketEndpoint` raw bytes without `IPAddress` heap allocations.
 - Enforces `MaxConnectionsPerSubnet` (`50`) and `MaxSubnetConnectionsPerWindow` (`100`).
 
 ### Bounded Endpoint Map (`MaxTrackedEndpoints = 50,000`)
 
-- Caps tracked IP entries at `ConnectionQuotaOptions.MaxTrackedEndpoints` (`50,000`) and uses $O(1)$ Redis-style random sampling eviction when full, alongside the recurring `"conn.limit"` background cleanup job.
+- Limits tracked IP entries to `ConnectionQuotaOptions.MaxTrackedEndpoints` (`50,000`), alongside the recurring `"conn.limit"` background cleanup job. The IPv4 and IPv6 subnet maps each have the same limit.
+- When a map is full, a new entry first evicts the longest-idle of up to 5 evictable entries. One call looks at no more than 64 entries and the next call continues from the same position, so the cost does not depend on the map size.
+- Entries with active connections are never evicted, nor are IP entries that hold a ban or a ban count. If none of the entries looked at can be evicted, the new entry is still added, so the map can exceed the limit.
 
 ## 2. Datagram Sessions
 

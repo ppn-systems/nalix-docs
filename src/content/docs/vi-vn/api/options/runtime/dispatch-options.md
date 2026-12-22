@@ -21,7 +21,7 @@ package: Nalix.Runtime
 
 | Thuộc tính | Kiểu | Mặc định | Kiểm tra hợp lệ | Mô tả |
 | :--- | :--- | :---: | :--- | :--- |
-| `MaxPerConnectionQueue` | `int` | `4096` | `[ValueRange(0, 1_048_576)]` | Số gói tin tối đa được xếp hàng cho một kết nối (`0` = không giới hạn, không khuyến nghị cho production). |
+| `MaxPerConnectionQueue` | `int` | `1024` | `[ValueRange(0, 1_048_576)]` | Số gói tin tối đa được xếp hàng cho một kết nối (`0` = không giới hạn, không khuyến nghị cho production). |
 | `DropPolicy` | `DropPolicy` | `DropPolicy.DropNewest` | `[AllowedEnum]` | Chiến lược khi tràn, khi hàng đợi của kết nối đạt `MaxPerConnectionQueue` (`DropNewest`, `DropOldest`, `Coalesce` hoặc `Block`). |
 | `BlockTimeout` | `TimeSpan` | `1000 ms` (`00:00:01`) | `>= TimeSpan.Zero` | Thời gian chờ tối đa cho các lệnh `Push` chặn khi `DropPolicy == DropPolicy.Block` (`PacketDispatchChannel.HandlePacket` dùng `noBlock: true`). |
 | `PriorityWeights` | `string` | `"1,2,4,8,16"` | Đúng 5 giá trị `int` dương, phân tách bằng dấu phẩy | Ngân sách round-robin có trọng số cho `[NONE, LOW, MEDIUM, HIGH, URGENT]`. |

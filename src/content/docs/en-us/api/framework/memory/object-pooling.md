@@ -81,13 +81,13 @@ public interface IPoolRentable
 | `TotalGetOperations` / `TotalReturnOperations` | `long` | Lifetime `Get<T>()` and `Return<T>(obj)` operation counters. |
 | `TotalCacheHits` / `TotalCacheMisses` | `long` | Total pool hits versus new allocations (`new T()`). |
 | `CacheHitRate` | `double` | Overall cache hit rate percentage (`0.0..100.0`). |
-| `Uptime` | `TimeSpan` | Elapsed time since the manager was created or `ResetStatistics()` was called. |
+| `Uptime` | `TimeSpan` | Elapsed time since the manager was created or `ResetStatistics()` / `ResetMetrics()` was called. |
 | `UnhealthyPoolCount` | `int` | Number of pools flagged as unhealthy during the most recent `PerformHealthCheck()`. |
 | `Get<T>()` | `public T Get<T>() where T : IPoolable, new()` | Rents or creates an instance of `T` via `PoolType<T>.Id` flat-array lookup (preallocates `DefaultPreallocate` items on first access to a new type). |
 | `Return<T>(T)` | `public void Return<T>(T obj) where T : IPoolable` | Resets `obj` (`ResetForPool()`) and returns it to the pool (throws `ArgumentNullException` if `obj` is `null`). |
 | `GetTypedPool<T>()` | `public TypedObjectPool<T> GetTypedPool<T>() where T : IPoolable, new()` | Returns a `TypedObjectPool<T>` adapter bound to this manager. |
 | `Prealloc<T>(int)` | `public int Prealloc<T>(int count) where T : IPoolable, new()` | Preallocates `count` instances into `T`'s pool (`count > 0`) and returns the number of instances added. |
-| `SetMaxCapacity<T>(int)` | `public bool SetMaxCapacity<T>(int maxCapacity) where T : IPoolable` | Sets the maximum retained capacity for `T`'s pool (`maxCapacity >= 0`). |
+| `SetMaxCapacity<T>(int)` | `public bool SetMaxCapacity<T>(int maxCapacity) where T : IPoolable` | Sets the maximum retained capacity for `T`'s pool (`maxCapacity >= 0`; `0` turns pooling off for `T`). |
 | `GetTypeInfo<T>()` | `public Dictionary<string, object> GetTypeInfo<T>() where T : IPoolable` | Returns a dictionary of metrics (`AvailableCount`, `MaxCapacity`, `TotalGets`, `TotalReturns`, `CacheHitRate`, `Outstanding`, `PeakOutstanding`, `Status`, and lifetime percentiles when `EnableDiagnostics = true`). |
 | `ClearPool<T>()` / `ClearAllPools()` | `public int ClearPool<T>()` / `public int ClearAllPools()` | Purges pooled instances and returns the number of removed objects. |
 | `PerformHealthCheck()` | `public int PerformHealthCheck()` | Evaluates window miss rates across active pools and returns the number of unhealthy pools. |

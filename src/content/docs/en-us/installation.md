@@ -95,7 +95,7 @@ Port=57206
 Backlog=512
 
 [Dispatch]
-MaxPerConnectionQueue=4096
+MaxPerConnectionQueue=1024
 DropPolicy=DropNewest
 BlockTimeout=00:00:01
 

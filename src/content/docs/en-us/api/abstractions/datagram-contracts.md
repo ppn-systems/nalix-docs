@@ -52,18 +52,18 @@ Ordering and sequencing apply per channel. For `ReliableSequenced` only the newe
 
 ## `IDatagramTransport`
 
-`public interface IDatagramTransport : IConnection.ITransport` (`IDatagramTransport.cs:192`) is the transport of a datagram session; it is what `IConnection.Transport` returns on a datagram connection (see [Connection Contracts](./connection-contracts.md)).
+`public interface IDatagramTransport : IConnection.ITransport` (`IDatagramTransport.cs:18`) is the transport of a datagram session; it is what `IConnection.Transport` returns on a datagram connection (see [Connection Contracts](./connection-contracts.md)).
 
-Sends through the plain `IConnection.ITransport` members use `DeliveryMethod.ReliableOrdered` on channel `0` (`IDatagramTransport.cs:184-187`). Every datagram is protected by the session AEAD and replay window, so frames received on this transport are treated as encrypted on the wire and their inner sequence numbers are not checked again (`IDatagramTransport.cs:188-191`).
+Sends through the plain `IConnection.ITransport` members use `DeliveryMethod.ReliableOrdered` on channel `0` (`IDatagramTransport.cs:10-13`). Every datagram is protected by the session AEAD and replay window, so frames received on this transport are treated as encrypted on the wire and their inner sequence numbers are not checked again (`IDatagramTransport.cs:14-17`).
 
 | Member | Signature | Description |
 | --- | --- | --- |
-| `SendAsync` | `ValueTask SendAsync(ReadOnlyMemory<byte> message, DeliveryMethod method, byte channel, CancellationToken cancellationToken = default)` | Sends a Nalix frame with a delivery method on a channel. The message is copied before the call returns; the returned task completes once the message is queued (`IDatagramTransport.cs:194-202`). |
-| `WithDelivery` | `IConnection.ITransport WithDelivery(DeliveryMethod method, byte channel)` | Returns a view of this transport whose sends use `method` on `channel`. Views are cached, so repeated calls do not allocate. Throws `ArgumentOutOfRangeException` if the method is unknown or the channel is not below the session's channel count (`IDatagramTransport.cs:204-212`). |
+| `SendAsync` | `ValueTask SendAsync(ReadOnlyMemory<byte> message, DeliveryMethod method, byte channel, CancellationToken cancellationToken = default)` | Sends a Nalix frame with a delivery method on a channel. The message is copied before the call returns; the returned task completes once the message is queued (`IDatagramTransport.cs:20-28`). |
+| `WithDelivery` | `IConnection.ITransport WithDelivery(DeliveryMethod method, byte channel)` | Returns a view of this transport whose sends use `method` on `channel`. Views are cached, so repeated calls do not allocate. Throws `ArgumentOutOfRangeException` if the method is unknown or the channel is not below the session's channel count (`IDatagramTransport.cs:30-38`). |
 
 ## `IDatagramTicketIssuer`
 
-`public interface IDatagramTicketIssuer` (`IDatagramTicketIssuer.cs:138`) is implemented by the datagram listener and issues session tickets for established stream connections (`IDatagramTicketIssuer.cs:135-137`).
+`public interface IDatagramTicketIssuer` (`IDatagramTicketIssuer.cs:11`) is implemented by the datagram listener and issues session tickets for established stream connections (`IDatagramTicketIssuer.cs:8-10`).
 
 ```csharp
 DatagramTicketInfo IssueTicket(IConnection streamConnection, Action<IConnection>? onAccepted = null);
@@ -73,11 +73,11 @@ DatagramTicketInfo IssueTicket(IConnection streamConnection, Action<IConnection>
 - `onAccepted`: runs on the new datagram connection once its first datagram has authenticated, before it is registered and dispatched (for example to copy runtime state).
 - Returns the ticket to send to the client.
 
-The ticket is single-use. The stream connection's secret, identity and permission level are snapshotted when it is issued; later changes to the stream connection do not affect the datagram session (`IDatagramTicketIssuer.cs:140-150`).
+The ticket is single-use. The stream connection's secret, identity and permission level are snapshotted when it is issued; later changes to the stream connection do not affect the datagram session (`IDatagramTicketIssuer.cs:13-23`).
 
 ## `DatagramTicketInfo`
 
-`public readonly record struct DatagramTicketInfo(...)` (`IDatagramTicketIssuer.cs:165-174`) carries the values of a ticket:
+`public readonly record struct DatagramTicketInfo(...)` (`IDatagramTicketIssuer.cs:38-47`) carries the values of a ticket:
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -91,22 +91,22 @@ The ticket is single-use. The stream connection's secret, identity and permissio
 | `ReceiveBufferBytes` | `long` | Total bytes the server buffers for ordering and reassembly. |
 | `ChannelReceiveBufferBytes` | `long` | Bytes the server buffers per channel. |
 
-Field meanings come from the `<param>` documentation at `IDatagramTicketIssuer.cs:156-164`.
+Field meanings come from the `<param>` documentation at `IDatagramTicketIssuer.cs:29-37`.
 
 ## `IDatagramProtection`
 
-`public interface IDatagramProtection : IDisposable` (`IDatagramProtection.cs:54`) seals and opens the datagrams of one session with an AEAD. The keys of each direction are independent; each direction updates its own key and signals it with the key phase bit (`IDatagramProtection.cs:46-49`).
+`public interface IDatagramProtection : IDisposable` (`IDatagramProtection.cs:16`) seals and opens the datagrams of one session with an AEAD. The keys of each direction are independent; each direction updates its own key and signals it with the key phase bit (`IDatagramProtection.cs:8-11`).
 
-Implementations are not thread-safe; the datagram session serializes calls. A packet number is sealed at most once per key: the caller never reuses one (`IDatagramProtection.cs:50-53`).
+Implementations are not thread-safe; the datagram session serializes calls. A packet number is sealed at most once per key: the caller never reuses one (`IDatagramProtection.cs:12-15`).
 
 | Member | Signature | Description |
 | --- | --- | --- |
-| `TagSize` | `int TagSize { get; }` | Size in bytes of the authentication tag appended to every sealed payload (`:59`). |
-| `SendKeyPhase` | `bool SendKeyPhase { get; }` | Key phase of the current send key; flips on every `UpdateSendKey()` (`:64`). |
-| `Seal` | `void Seal(ulong packetNumber, ReadOnlySpan<byte> header, ReadOnlySpan<byte> plaintext, Span<byte> destination)` | Encrypts `plaintext` and authenticates it together with `header` (associated data). `packetNumber` selects the nonce. `destination` receives the ciphertext followed by the tag, needs at least `plaintext.Length + TagSize` bytes, and must not overlap `plaintext` (`:66-76`). |
-| `TryOpen` | `bool TryOpen(ulong packetNumber, bool keyPhase, ReadOnlySpan<byte> header, ReadOnlySpan<byte> ciphertextAndTag, Span<byte> plaintext)` | Authenticates and decrypts a received payload; returns `true` when it is authentic. A payload with the other key phase is opened with the previous key when it is older than the current phase, otherwise with the next key; when the next key succeeds it becomes the current receive key. `plaintext` needs at least `ciphertextAndTag.Length - TagSize` bytes and must not overlap `ciphertextAndTag` (`:78-92`). |
-| `UpdateSendKey` | `void UpdateSendKey()` | Replaces the send key with the next one in the key schedule and flips `SendKeyPhase` (`:94-97`). |
-| `DiscardPreviousReceiveKey` | `void DiscardPreviousReceiveKey()` | Wipes the previous receive key, after late packets of the old phase can no longer arrive (`:99-102`). |
+| `TagSize` | `int TagSize { get; }` | Size in bytes of the authentication tag appended to every sealed payload (`:21`). |
+| `SendKeyPhase` | `bool SendKeyPhase { get; }` | Key phase of the current send key; flips on every `UpdateSendKey()` (`:26`). |
+| `Seal` | `void Seal(ulong packetNumber, ReadOnlySpan<byte> header, ReadOnlySpan<byte> plaintext, Span<byte> destination)` | Encrypts `plaintext` and authenticates it together with `header` (associated data). `packetNumber` selects the nonce. `destination` receives the ciphertext followed by the tag, needs at least `plaintext.Length + TagSize` bytes, and must not overlap `plaintext` (`:28-38`). |
+| `TryOpen` | `bool TryOpen(ulong packetNumber, bool keyPhase, ReadOnlySpan<byte> header, ReadOnlySpan<byte> ciphertextAndTag, Span<byte> plaintext)` | Authenticates and decrypts a received payload; returns `true` when it is authentic. A payload with the other key phase is opened with the previous key when it is older than the current phase, otherwise with the next key; when the next key succeeds it becomes the current receive key. `plaintext` needs at least `ciphertextAndTag.Length - TagSize` bytes and must not overlap `ciphertextAndTag` (`:40-54`). |
+| `UpdateSendKey` | `void UpdateSendKey()` | Replaces the send key with the next one in the key schedule and flips `SendKeyPhase` (`:56-59`). |
+| `DiscardPreviousReceiveKey` | `void DiscardPreviousReceiveKey()` | Wipes the previous receive key, after late packets of the old phase can no longer arrive (`:61-64`). |
 
 (Line numbers in the table are in `IDatagramProtection.cs`.)
 
@@ -124,7 +124,7 @@ IDatagramProtection Create(Bytes32 sessionSecret, ulong connectionId, ReadOnlySp
 - `isServer`: `true` for the server side, which sends with the server-to-client key.
 - The caller disposes the returned protection (`IDatagramProtectionFactory.cs:15-23`).
 
-The default implementation is `ChaCha20Poly1305DatagramProtectionFactory` in `Nalix.Codec` (`src/Nalix.Codec/Security/Datagram/ChaCha20Poly1305DatagramProtectionFactory.cs`, L13); the hosting builder passes its `Instance` to the datagram listener (`src/Nalix.Hosting/NetworkApplicationBuilder.cs`, L427). See [Nalix.Codec](../../packages/nalix-codec.md).
+The default implementation is `ChaCha20Poly1305DatagramProtectionFactory` in `Nalix.Codec` (`src/Nalix.Codec/Security/Datagram/ChaCha20Poly1305DatagramProtectionFactory.cs`, L13); the hosting builder passes its `Instance` to the datagram listener (`src/Nalix.Hosting/Internal/DatagramProtocolBinding.cs`, L32). See [Nalix.Codec](../../packages/nalix-codec.md).
 
 ## `PacketDeliveryAttribute`
 
@@ -137,7 +137,7 @@ The default implementation is `ChaCha20Poly1305DatagramProtectionFactory` in `Na
 
 Without the attribute, datagram sends use `DeliveryMethod.ReliableOrdered` on channel `0`. Stream connections ignore it and always deliver reliably and in order (`PacketDeliveryAttribute.cs:10-13`).
 
-The diagram shows how the attribute on a handler reaches the datagram transport (`PacketSender.cs:254-265`, `DatagramConnection.Transport.cs:103-122`).
+The diagram shows how the attribute on a handler reaches the datagram transport (`PacketSender.cs:259-270`, `DatagramConnection.Transport.cs:103-122`).
 
 ```mermaid
 flowchart LR
@@ -155,7 +155,7 @@ flowchart LR
 
 `WithDelivery` rejects an undefined method or a channel not below the session's channel count with `ArgumentOutOfRangeException`; `ReliableOrdered` on channel `0` returns the transport itself, and every other pair returns a cached view.
 
-At send time `PacketSender` reads the attribute from the handler metadata: on an `IDatagramTransport` it calls `WithDelivery(delivery.Method, delivery.Channel)`, otherwise it uses the connection's transport unchanged (`src/Nalix.Runtime/Dispatching/PacketSender.cs`, L254-265). Frames sent on a datagram transport are not encrypted again by the packet layer, because the session AEAD already protects them (`PacketSender.cs:248-251`).
+At send time `PacketSender` reads the attribute from the handler metadata: on an `IDatagramTransport` it calls `WithDelivery(delivery.Method, delivery.Channel)`, otherwise it uses the connection's transport unchanged (`src/Nalix.Runtime/Dispatching/PacketSender.cs`, L259-270). Frames sent on a datagram transport are not encrypted again by the packet layer, because the session AEAD already protects them (`PacketSender.cs:253-257`).
 
 ## Example
 

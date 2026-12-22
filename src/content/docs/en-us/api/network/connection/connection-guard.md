@@ -16,11 +16,13 @@ package: Nalix.Network
 - `src/Nalix.Abstractions/Security/IProofOfWorkPolicy.cs`
 - `src/Nalix.Network/RateLimiting/Connection.Guard.cs`
 - `src/Nalix.Network/RateLimiting/Connection.Guard.Slot.cs`
-- `src/Nalix.Network/RateLimiting/Connection.Guard.Subnet.cs`
 - `src/Nalix.Network/RateLimiting/Connection.Guard.Cleanup.cs`
 - `src/Nalix.Network/RateLimiting/Connection.Guard.Report.cs`
 - `src/Nalix.Network/RateLimiting/Connection.Guard.Types.cs`
 - `src/Nalix.Network/Internal/Security/NetworkAccessList.cs`
+- `src/Nalix.Network/Internal/Security/AccessListReloader.cs`
+- `src/Nalix.Network/Internal/Security/SubnetQuotaTracker.cs`
+- `src/Nalix.Network/Internal/Security/EvictionSampler.cs`
 - `src/Nalix.Network/Internal/Security/NetworkBanRepository.cs`
 
 ## Admission Pipeline
@@ -89,12 +91,12 @@ public sealed partial class ConnectionGuard : IConnectionGuard, IProofOfWorkPoli
 | `TryAccept(IPEndPoint)` | Reserves global, per-IP, and per-subnet slots for `endPoint`. Returns `false` if rejected or banned. |
 | `IsTrustedProxy(IPEndPoint?)` | Returns `true` when `endPoint` matches a configured trusted reverse proxy IP or CIDR range in `NetworkAccessList`. |
 | `Release(IPEndPoint)` | Decrements global, per-IP, and per-subnet counters without an `IConnection` (used when socket setup fails after `TryAccept` succeeded). |
-| `BanEndpoint(IPAddress, TimeSpan)` | Manually bans `address` for `duration` (unless `address` is a trusted proxy) and marks `NetworkBanRepository` dirty for disk persistence. |
+| `BanEndpoint(IPAddress, TimeSpan)` | Manually bans `address` for `duration` (unless `address` is a trusted proxy) and marks `NetworkBanRepository` dirty for disk persistence. The new end time replaces any ban in force; a duration too large to represent, such as `TimeSpan.MaxValue`, saturates at `DateTime.MaxValue`. |
 | `OnConnectionClosed` | Event handler subscribed to `connection.ConnectionClosed` to release per-IP, per-subnet, and global slots and apply short-lived connection penalties (`ShortLivedThresholdMs`). |
 
 ## Internal Persistence & Access Control Components
 
-- **`NetworkAccessList`**: Loads permanent IP/CIDR blacklists (`ConnectionBlacklistStoreOptions.StoreFileName`, default `"blacklist.txt"`) and trusted proxy IPs/CIDRs (`TrustedProxyOptions.StoreFileName`, default `"trusted_proxies.txt"`), supporting hot-reload via `FileSystemWatcher`.
+- **`NetworkAccessList`**: Loads permanent IP/CIDR blacklists (`ConnectionBlacklistStoreOptions.StoreFileName`, default `"blacklist.txt"`) and trusted proxy IPs/CIDRs (`TrustedProxyOptions.StoreFileName`, default `"trusted_proxies.txt"`), supporting hot-reload. `AccessListReloader` reacts to `FileSystemWatcher` events and also polls about every 60 seconds; it reloads whenever the write time of either file changes, so deleting a file or replacing it with an older one takes effect too (a missing file is recreated with no entries). A file that cannot be read keeps its current entries, and the next poll tries again.
 - **`NetworkBanRepository`**: Periodically flushes active progressive bans to disk (`ConnectionBanStoreOptions.StoreFileName`, default `"banned_ips.bin"`, every `AutoSaveInterval = 5m`) and restores them on server startup, decaying ban counts over `BanCountDecayWindow` (`7d`).
 
 ## Related APIs

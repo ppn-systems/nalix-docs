@@ -44,7 +44,7 @@ The runnable server host implementing `IActivatableAsync` and `IAsyncDisposable`
 
 - `NetworkApplication.CreateBuilder()` — Creates a new `INetworkApplicationBuilder`.
 - `ActivateAsync(CancellationToken)` / `DeactivateAsync(CancellationToken)` — Starts or stops the dispatcher and all bound listeners without blocking.
-- `RunAsync(CancellationToken)` — Activates the host and awaits until the cancellation token is triggered, then gracefully deactivates.
+- `RunAsync(CancellationToken)` — Activates the host and awaits until the cancellation token is triggered or the application is disposed, then gracefully deactivates.
 
 ### `INetworkApplicationBuilder` & Feature Extensions
 

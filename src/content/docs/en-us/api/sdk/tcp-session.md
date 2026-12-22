@@ -32,7 +32,7 @@ sequenceDiagram
     S->>Sock: ConnectAsync + Record State.LocalPort
     S-->>App: OnConnected
     S->>R: Start ReceiveLoopAsync (LongRunning Task)
-    S->>S: StartKeepAliveIfEnabled()
+    S->>S: KeepAlive.StartIfEnabled()
     App->>S: SendAsync(packet, encrypt, ct)
     S->>S: StampSequenceId(packet) + Serialize
     S->>W: SendAsync(lease, encrypt, ct)
@@ -88,7 +88,7 @@ public class TcpSession : TransportSession
 | **Synchronous `Send(ReadOnlySpan<byte>, bool)`** | Zero-allocation synchronous send helper for pre-serialized spans. |
 | **Direct Pending-Request Dispatch** | `HasDirectPendingDispatch = true` dispatches inbound frames to active `RequestAsync` / `PacketAwaiter` observers via a lock-protected slot table before invoking `OnMessageReceived`, avoiding per-request multicast delegate allocations. |
 | **`DisposeAsync`** | `await using TcpSession` disconnects gracefully and waits for the receive loop to finish (`DisposeAsyncCore` override), which `Dispose()` does not. |
-| **`OnMessageAsync`** | When subscribed, `TcpSession` calls `lease.Retain()`, invokes `OnMessageAsync(lease.Memory)`, and automatically disposes the retained lease when the returned `Task` completes. |
+| **`OnMessageAsync`** | When subscribed, `TcpSession` calls `lease.Retain()`, invokes every `OnMessageAsync` handler with `lease.Memory`, and releases the lease when the last returned `Task` completes. A handler that throws or faults is reported through `OnError` and does not stop the others. |
 
 ## Usage Example
 

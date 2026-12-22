@@ -29,9 +29,9 @@ await using NetworkApplication app = NetworkApplication.CreateBuilder()
 await app.RunAsync(cts.Token);
 ```
 
-`UseSecureConnections()` thiết lập các handler bắt tay và tự động tạo chứng chỉ trong lần chạy máy chủ đầu tiên, nếu chưa có chứng chỉ nào. Mọi yêu cầu đều bị từ chối cho đến khi client hoàn thành bắt tay.
+`UseSecureConnections()` thiết lập các handler bắt tay và tự động tạo chứng chỉ trong lần chạy máy chủ đầu tiên, nếu chưa có chứng chỉ nào. Vị trí mặc định được dùng chung bởi mọi ứng dụng Nalix trên cùng máy hoặc cùng người dùng, nên hãy đặt `NALIX_APP_NAME` hoặc truyền đường dẫn chứng chỉ khi bạn chạy nhiều ứng dụng (xem [Handshake Protocol](../concepts/internals/handshake-protocol.md)). Mọi yêu cầu đều bị từ chối cho đến khi client hoàn thành bắt tay.
 
-`UseSecureConnections()` cũng tự động bật `UseSystemControl()` cho bạn (gọi cả hai cũng không sao): bước bắt tay đầu tiên của client — `PUBLIC_KEY_REQUEST` kiểu TOFU được trả lời bằng `SessionTofu` — do các handler system control phục vụ. Trước khi việc này được tự động hóa, nếu quên `UseSystemControl()` thì các client không ghim khóa sẽ bị timeout khi chờ `SessionTofu`.
+`UseSecureConnections()` cũng tự động bật `UseSystemControl()` cho bạn (gọi cả hai cũng không sao): `PUBLIC_KEY_REQUEST` kiểu TOFU mà client không ghim khóa gửi trong lúc bắt tay, được trả lời bằng `SessionTofu`, do các handler system control phục vụ.
 
 Mã nguồn đầy đủ: `samples/SecureMultiTransportHelloWorld/SecureMultiTransportHelloWorld.Server/Program.cs`
 

@@ -62,7 +62,7 @@ flowchart TD
 
 ### 3. Configuration Options (`Nalix.Runtime.Options`)
 
-- [DispatchOptions](../options/runtime/dispatch-options.md) — Per-connection queue bounds (`MaxPerConnectionQueue = 4096`), `DropPolicy`, and `PriorityWeights`.
+- [DispatchOptions](../options/runtime/dispatch-options.md) — Per-connection queue bounds (`MaxPerConnectionQueue = 1024`), `DropPolicy`, and `PriorityWeights`.
 - [PacketDispatchOptions and PacketDrainOptions](../options/runtime/packet-dispatch-options.md) — Worker loop counts, CPU core affinities, and per-wake drain budgets.
 - [TokenBucketOptions](../options/network/token-bucket-options.md) — Burst capacity, refill rate, shard count, and soft/hard violation windows.
 - [DirectiveGuardOptions](../options/network/directive-guard-options.md) — Per-connection cooldown (`DefaultCooldownMs = 1000`) suppressing repeated failure directives.

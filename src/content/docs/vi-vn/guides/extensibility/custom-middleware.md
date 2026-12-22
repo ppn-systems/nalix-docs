@@ -78,7 +78,7 @@ using NetworkApplication app = NetworkApplication.CreateBuilder()
 Từ giờ middleware sẽ tự động thực thi quyền dựa trên các attribute gắn trên method handler của bạn.
 
 ```csharp
-[PacketController("SecureHandlers")]
+[PacketHandler("SecureHandlers")]
 public sealed class SecureHandlers
 {
     [PacketOpcode(0x1201)]
@@ -96,7 +96,7 @@ public sealed class SecureHandlers
 1. Frame inbound được giải mã/giải nén và tuần tự hóa thành `IPacketContext<IPacket>`.
 2. `SessionAuthorizationMiddleware` chạy tại `[MiddlewareOrder(-60)]` trên `MiddlewareStage.Inbound`.
 3. Nếu `Level` của kết nối thấp hơn `[PacketPermission]` hoặc `GetRuntimeState().HandshakeEstablished` là `false`, kết nối sẽ bị ngắt trước khi tới controller.
-4. Ngược lại, `await next(context.CancellationToken)` gọi phần còn lại của pipeline và handler trong `[PacketController]`.
+4. Ngược lại, `await next(context.CancellationToken)` gọi phần còn lại của pipeline và handler trong `[PacketHandler]`.
 
 ## Các trang liên quan
 

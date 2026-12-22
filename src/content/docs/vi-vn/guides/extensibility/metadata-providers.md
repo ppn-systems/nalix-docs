@@ -22,7 +22,7 @@ Generator đọc các attribute trên method handler của bạn và tạo trự
 
 1. Bạn gắn chú thích lên method handler bằng các attribute có sẵn (`[PacketOpcode]`,
    `[PacketPermission]`, `[PacketEncryption]`, v.v.).
-2. `PacketHandlerGenerator` quét mọi class `[PacketController]` tại thời điểm biên dịch.
+2. `PacketHandlerGenerator` quét mọi class `[PacketHandler]` tại thời điểm biên dịch.
 3. Với mỗi method handler, generator sinh ra mã khởi tạo một instance `PacketMetadata`
    từ các attribute đã khai báo.
 4. Khi chạy, `PacketHandlerRegistry` đăng ký các handler được sinh ra mà không dùng reflection.
@@ -46,7 +46,7 @@ public sealed class PacketTenantAttribute : Attribute
 Gắn attribute lên một method handler:
 
 ```csharp
-[PacketController("SampleInvoiceHandlers")]
+[PacketHandler("SampleInvoiceHandlers")]
 public sealed class SampleInvoiceHandlers
 {
     [PacketOpcode(0x2201)]
@@ -98,7 +98,7 @@ public sealed class TenantGuardMiddleware<TPacket> : IPacketMiddleware<TPacket>
 
 ## Mô hình tư duy
 
-- **Thu thập tại thời điểm biên dịch**: `PacketHandlerGenerator` kiểm tra mọi attribute trên các method của `[PacketController]` và nhúng chúng vào `PacketMetadata.CustomAttributes` (`FrozenDictionary<Type, Attribute>`).
+- **Thu thập tại thời điểm biên dịch**: `PacketHandlerGenerator` kiểm tra mọi attribute trên các method của `[PacketHandler]` và nhúng chúng vào `PacketMetadata.CustomAttributes` (`FrozenDictionary<Type, Attribute>`).
 - **Tra cứu không dùng reflection**: Middleware đọc custom attribute với độ phức tạp $O(1)$ qua `context.Attributes.GetCustomAttribute<T>()`, không cần `MethodInfo.GetCustomAttributes()`.
 
 ## Các trang liên quan

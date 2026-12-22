@@ -54,8 +54,9 @@ sequenceDiagram
    - `/healthz`, `/health`, `/livez`, `/readyz`, `/startupz`, `/ping` $\rightarrow$ `200 OK` (`Healthy`)
    - `/version` $\rightarrow$ `200 OK` JSON (`{"name":"Nalix","version":"1.0.0","status":"running"}`) and `/metrics` $\rightarrow$ `200 OK` Prometheus text format (`nalix_active_connections`): both are registered **only** when `NetworkWebSocketOptions.DevOpsBearerToken` is non-empty (fail closed) and require `Authorization: Bearer <token>`; otherwise the listener answers `401 Unauthorized` with `WWW-Authenticate: Bearer`.
 3. **CSWSH Origin Enforcement**: Validates the `Origin` header via `NetworkWebSocketOptions.IsOriginAllowed(origin)` before sending `101 Switching Protocols`. Rejected requests receive `HTTP/1.1 403 Forbidden` and close immediately.
-4. **L7 Forwarded Headers (`ForwardedHeadersOptions`)**: When `ForwardedHeadersOptions.Enabled = true`, extracts the real client IP from `CF-Connecting-IP`, `X-Real-IP` or `X-Forwarded-For` (selected by `ForwardedHeadersOptions.ClientIpHeader`, default `Auto`) (enforcing `TrustedProxyOptions` when `RequireTrustedProxy = true`) and transfers the `ConnectionGuard` slot from the proxy IP to the real client IP.
+4. **L7 Forwarded Headers (`ForwardedHeadersOptions`)**: When `ForwardedHeadersOptions.Enabled = true`, extracts the real client IP from `CF-Connecting-IP`, `X-Real-IP` or `X-Forwarded-For` (selected by `ForwardedHeadersOptions.ClientIpHeader`, default `Auto`) (enforcing `TrustedProxyOptions` when `RequireTrustedProxy = true`) and transfers the `ConnectionGuard` slot from the proxy IP to the real client IP. HTTP routes check the forwarded client too: one that is banned or blacklisted receives `403 Forbidden`.
 5. **Graceful Shutdown**: The listener tracks its live `WebSocketConnection` instances; `Deactivate` closes each with an `EndpointUnavailable` (1001) close frame (waiting a bounded time for the closing handshakes) before cancelling, which would otherwise abort the sockets. An upgrade that completes while `Deactivate` is running is closed with the same 1001 frame as soon as it is tracked, so no connection is left open after shutdown (`TrackLiveConnection`). See [WebSocket Connection](./websocket-connection.md).
+6. **Refused Requests**: The listener answers with an HTTP error before it closes the socket: `400` for a malformed request, `404` for an upgrade or route path it does not serve, `413` when the headers and the declared body do not fit in `NetworkWebSocketOptions.MaxUpgradeRequestSize`, `426 Upgrade Required` with `Sec-WebSocket-Version: 13` for an unsupported WebSocket version, and `503` when `NetworkWebSocketOptions.MaxPendingUpgrades` is reached.
 
 ---
 
@@ -135,7 +136,7 @@ Rents buffers from `BufferLease.ByteArrayPool` (up to `1_048_576` bytes max body
 
 | Member | Signature | Description |
 | :--- | :--- | :--- |
-| `StatusCode` | `public int StatusCode { get; set; }` | HTTP status code (default `200`). |
+| `StatusCode` | `public int StatusCode { get; set; }` | HTTP status code (default `200`). `204` and `304` are sent without a body; a value outside `200..599` is sent as `500`. |
 | `ContentType` | `public ReadOnlySpan<byte> ContentType { readonly get; set; }` | `Content-Type` header bytes (default `"text/plain; charset=utf-8"u8`). |
 | `WrittenCount` | `public int WrittenCount { get; }` | Number of body bytes written so far. |
 | `WrittenSpan` | `public readonly ReadOnlySpan<byte> WrittenSpan { get; }` | Written response body as a read-only byte span. |

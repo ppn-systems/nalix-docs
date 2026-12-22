@@ -70,9 +70,9 @@ public sealed class NetworkApplication : IActivatableAsync, IAsyncDisposable
 | `CreateBuilder()` | Creates a new `NetworkApplicationBuilder` initialized with an empty `HostingBuilderContext`. |
 | `CreateMinimal(ushort? port = null)` | Creates a ready-to-run `NetworkApplication` bound to `MapTcp<DefaultProtocol>()` on `port` (or `NetworkSocketOptions.Port` when `null`). Note: runtime assembly scanning is omitted for Native AOT safety; handlers are resolved via the compile-time `PacketHandlerRegistry` or `MapHandlers<T>()`. |
 | `ActivateAsync(CancellationToken)` | Acquires the lifecycle gate, invokes `PrepareCallbacks` (registering `ILogger`, `IConnectionHub`, `IConnectionGuard`, `IBufferPoolManager`, and `IObjectPoolManager`), creates and activates `IPacketDispatch`, constructs each bound listener (`TcpServerListener`, `DatagramListener`, `WebSocketServerListener`, plus any listener added through `AddListener`), registers them in `ReportRegistry`, and activates them. Rolls back partial activation on failure. |
-| `RunAsync(CancellationToken)` | Calls `ActivateAsync(cancellationToken)`, awaits `Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken)`, and guarantees `DeactivateAsync(CancellationToken.None)` in a `finally` block. |
-| `DeactivateAsync(CancellationToken)` | Deactivates and disposes all listeners in reverse registration order, disposes all protocols in reverse order, deactivates `IPacketDispatch`, and awaits `TaskManager.WaitGroupAsync("net/*", ct)` and `WaitGroupAsync("time/*", ct)` so no background workers leak across restarts. |
-| `DisposeAsync()` / `Dispose()` | Idempotently invokes `DeactivateAsync(CancellationToken.None)` and disposes the internal `SemaphoreSlim` gate. |
+| `RunAsync(CancellationToken)` | Calls `ActivateAsync(cancellationToken)`, waits until `cancellationToken` is canceled or the application is disposed, and guarantees `DeactivateAsync(CancellationToken.None)` in a `finally` block. |
+| `DeactivateAsync(CancellationToken)` | Waits up to `HostingOptions.GracefulDrainTimeoutMs` for packets still pending on connections that implement `IConnectionPendingPackets`, deactivates and disposes all listeners in reverse registration order, closes the remaining connections, disposes all protocols in reverse order, deactivates `IPacketDispatch`, and awaits `TaskManager.WaitGroupAsync("net/*", ct)` and `WaitGroupAsync("time/*", ct)` so no background workers leak across restarts. |
+| `DisposeAsync()` / `Dispose()` | Idempotently invokes `DeactivateAsync(CancellationToken.None)` and ends a pending `RunAsync`. `ActivateAsync` throws `ObjectDisposedException` afterwards. |
 
 ---
 
@@ -82,19 +82,19 @@ public sealed class NetworkApplication : IActivatableAsync, IAsyncDisposable
 
 | Method | Description |
 | :--- | :--- |
-| `Configure<TOptions>(Action<TOptions>)` | Queues a configuration mutator for `TOptions : ConfigurationLoader, new()`. During `Build()`, resolves `ConfigurationManager.Instance.Get<TOptions>()`, runs the delegate, calls `Validate()` if `TOptions` implements `IValidatableConfiguration`, and marks the option type as manually configured. |
+| `Configure<TOptions>(Action<TOptions>)` | Queues a configuration mutator for `TOptions : ConfigurationLoader, new()`. During `Build()`, resolves `ConfigurationManager.Instance.Get<TOptions>()`, runs the delegate, calls `Validate()` if `TOptions` implements `IValidatableConfiguration` (once the delegates of every `Configure` call have run, so only the final values must be valid), and marks the option type as manually configured. |
 | `ConfigureDispatchOptions(Action<PacketDispatchOptions<IPacket>>)` | Registers a callback to configure middleware, rate limiters, handler result stages, or custom error handling on [PacketDispatchOptions&lt;IPacket&gt;](../options/runtime/packet-dispatch-options.md). |
 | `ConfigureDispatch(Func<Action<PacketDispatchOptions<IPacket>>, IPacketDispatch>)` | Replaces the default `PacketDispatchChannel` with a custom `IPacketDispatch` implementation (e.g., synchronous `PacketRouter`). |
 | `UseLogger(ILogger)` | Registers `logger` into `InstanceManager` immediately and attaches the internal `DiagnosticChannel` event listener. |
 | `UseConnectionHub(IConnectionHub)` | Registers a custom `IConnectionHub` (and `IConnectionBroadcaster` if implemented). When omitted, a default `ConnectionHub` is created during `ActivateAsync`. |
 | `UseConnectionGuard(IConnectionGuard)` | Registers a custom `IConnectionGuard` (and `IProofOfWorkPolicy` if implemented). When omitted, a default `ConnectionGuard` is created during `ActivateAsync`. |
 | `UseBufferPoolManager(IBufferPoolManager)` | Registers a custom `IBufferPoolManager` and binds `BufferLease.ByteArrayPool`. |
-| `UseObjectPoolManager(IObjectPoolManager)` | Registers a custom `IObjectPoolManager` and configures `BufferLease`, `PacketRegistry`, and `ObjectPoolManager`. |
+| `UseObjectPoolManager(IObjectPoolManager)` | Registers a custom `IObjectPoolManager`. An `ObjectPoolManager` also becomes `ObjectPoolManager.Shared` and serves every pool. Any other implementation serves packets (`PacketRegistry`) and buffer leases (`BufferLease`), while the pools inside the framework keep using `ObjectPoolManager.Shared`; it must call `IPoolRentable.OnRent()` on every rented object that supports it and `IPoolable.ResetForPool()` on every returned one. |
 | `RegisterScoped<TService>(Func<IPacketScope, TService>)` | Registers a per-packet scoped service factory (`where TService : class`) in `ScopedServiceRegistry.Instance` for `[FromScope]` handler parameters. |
 | `ScopedServiceRegistry.TryGetFactory(Type, out Func<IPacketScope, object>?)` | Public method of `ScopedServiceRegistry` (not of the builder): looks up the factory registered for a service type; returns `true` and the factory if found, otherwise `false` and `null`. `PacketScope` uses it to resolve `[FromScope]` services. |
-| `MapHandlers<THandler>()` | Validates and registers a `[PacketController]` class constructed via `InstanceManager.Instance.CreateInstanceWithInjection(typeof(THandler))`. |
-| `MapHandlers<THandler>(Func<THandler>)` | Validates and registers a `[PacketController]` class constructed via an explicit factory delegate. |
-| `MapHandlers(Type)` | Validates and registers a `[PacketController]` type directly (supports static handler classes). |
+| `MapHandlers<THandler>()` | Validates and registers a `[PacketHandler]` class constructed via `InstanceManager.Instance.CreateInstanceWithInjection(typeof(THandler))`. |
+| `MapHandlers<THandler>(Func<THandler>)` | Validates and registers a `[PacketHandler]` class constructed via an explicit factory delegate. |
+| `MapHandlers(Type)` | Validates and registers a `[PacketHandler]` type directly (supports static handler classes). |
 | `MapTcp<TProtocol>()` | Begins a fluent TCP listener binding (`IProtocolBindingBuilder`) for `TProtocol : class, IProtocol`. |
 | `MapDatagram<TProtocol>()` | Begins a fluent datagram (NDP over UDP) listener binding (`IProtocolBindingBuilder`) for `TProtocol : class, IProtocol`. Also maps `DatagramTicketHandlers`, through which clients request a ticket over an established TCP or WebSocket session. Throws `InvalidOperationException` when called more than once: tickets are issued by a single listener. |
 | `AddListener(Func<IListener>)` | Adds a listener created on activation and activated/deactivated together with the protocol listeners, for extensions that run their own sockets (for example a raw UDP relay). |
@@ -120,7 +120,7 @@ A datagram session copies the user, permission level and secret of its stream co
 | `UseTimeSync()` | Maps `SystemTimeSyncHandlers` (`ControlType.TIMESYNCREQUEST`). |
 | `UseSystemControl()` | Idempotently maps `SystemControlHandlers` (`PING`, `DISCONNECT`, `CIPHER_UPDATE`, `PUBLIC_KEY_REQUEST`, etc.). |
 | `UseSecureConnections(string? certificatePath = null)` | Registers `FileCertificateStore` as `ICertificateStore` (if none exists), idempotently maps `HandshakeHandlers`, `ProofOfWorkHandlers`, and `SystemControlHandlers`, and initializes the static X25519 server certificate (`HandshakeHandlers.SetCertificatePath(certificatePath)` or `HandshakeHandlers.Initialize()`). |
-| `UseSessions()` | Maps `SessionHandlers` and calls `ServiceRegistrar.RegisterSessions()` to register `ISessionService` (`SessionService`) and `SessionPersistenceObserver`. |
+| `UseSessions()` | Maps `SessionHandlers` and makes `Build()` register `ISessionService` (`SessionService`) and `SessionPersistenceObserver`, so `UseSessionService`, `UseSessionStore` and `UseSessionFactory` apply whether they are called before or after it. |
 | `UseGroups()` | Calls `ServiceRegistrar.RegisterGroups()` to register `IConnectionGroupRegistry` (`InMemoryGroupStore`) and `GroupMembershipObserver`. |
 | `UseSessionService(SessionService)` | Registers a custom `SessionService` instance as `ISessionService`. |
 | `UseSessionStore(ISessionStore)` | Registers a custom `ISessionStore` backing store (e.g., Redis) for `SessionService`. |
@@ -143,7 +143,7 @@ public interface IProtocolBindingBuilder
 
 | Method | Description |
 | :--- | :--- |
-| `OnPort(ushort port)` | Sets the port to listen on, overriding the default from `NetworkSocketOptions`. For a datagram binding that never calls `OnPort`, the listener is created with port `0` (`registration.BindingBuilder.Port ?? 0`), so the OS picks a free port; the chosen port is advertised to clients in the ticket (`DatagramListener.Port`). |
+| `OnPort(ushort port)` | Sets the port to listen on, overriding the default from `NetworkSocketOptions`. For a datagram binding that never calls `OnPort`, the listener is created with port `0` (`builder.Port ?? 0`), so the OS picks a free port; the chosen port is advertised to clients in the ticket (`DatagramListener.Port`). |
 | `WithFactory(Func<IPacketDispatch, IProtocol>)` | Supplies a custom factory to instantiate `TProtocol`. When omitted, `NetworkApplicationBuilder` automatically resolves constructors matching `(ILogger, IPacketDispatch)`, `(IPacketDispatch, ILogger)`, `(IPacketDispatch)`, or `()`. |
 | `Bind()` | Finalizes the binding and returns the parent `INetworkApplicationBuilder`. |
 
@@ -184,7 +184,7 @@ using Microsoft.Extensions.Logging;
 using Nalix.Hosting;
 using Nalix.Hosting.Protocols;
 using Nalix.Network.Options;
-using Nalix.Runtime.Middleware;
+using Nalix.Runtime.Middleware.Standard;
 
 public static class Program
 {
@@ -206,7 +206,7 @@ public static class Program
             .UseTimeSync()
             .ConfigureDispatchOptions(dispatch =>
             {
-                dispatch.WithMiddleware(new TokenBucketMiddleware());
+                dispatch.WithMiddleware(new RateLimitMiddleware());
             })
             .MapHandlers<PlayerController>()
             .MapTcp<DefaultProtocol>().OnPort(57206).Bind()

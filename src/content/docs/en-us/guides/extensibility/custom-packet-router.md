@@ -153,7 +153,7 @@ The shard-aware system behavior is influenced by `DispatchOptions`. Ensure these
 
 | Option | Recommendation |
 | --- | --- |
-| `MaxPerConnectionQueue` | Limits how many packets can be queued for a single shard (`UserShardProxy` instance) before `DropPolicy` (`DropNewest`, `DropOldest`, `Coalesce`, or `Block`) triggers. Default is `4096` (set to `0` for unlimited, or a tighter bound such as `256` in production). |
+| `MaxPerConnectionQueue` | Limits how many packets can be queued for a single shard (`UserShardProxy` instance) before `DropPolicy` (`DropNewest`, `DropOldest`, `Coalesce`, or `Block`) triggers. Default is `1024` (set to `0` for unlimited, or a tighter bound such as `256` in production). |
 | `DropPolicy` | Choose `DropOldest` for real-time state updates or `Block` (with `BlockTimeout`) when backpressure should stall the reader. |
 
 ## Why this works

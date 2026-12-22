@@ -54,7 +54,7 @@ Harness: `benchmarks/Nalix.Comparison.Benchmarks` (runner `benchmarks/run-compar
 |:--|:--|
 | `raw-tcp` | Baseline: echo `Socket` viết tay với tiền tố độ dài 4 byte. Không có framework. |
 | `kestrel-ws` | Baseline: echo nhị phân `UseWebSockets` của ASP.NET Core, client `ClientWebSocket`. |
-| `nalix-tcp` | Nalix `MapTcp<DefaultProtocol>` với một `[PacketController]` echo bằng phản hồi lấy từ pool (`PacketFactory<T>.Acquire()` + `context.Sender.SendAsync`). Client dùng `TcpSession.RequestAsync<T>`. **Tùy chọn mặc định**. |
+| `nalix-tcp` | Nalix `MapTcp<DefaultProtocol>` với một `[PacketHandler]` echo bằng phản hồi lấy từ pool (`PacketFactory<T>.Acquire()` + `context.Sender.SendAsync`). Client dùng `TcpSession.RequestAsync<T>`. **Tùy chọn mặc định**. |
 | `nalix-ws` | Giống trên nhưng qua `MapWebSocket`, với client `WebSocketSession`. |
 | `nalix-tcp-aead` | `UseSecureConnections()` + `UseSystemControl()`. Client chạy `HandshakeAsync()` (X25519), sau đó các yêu cầu được gửi với `WithEncrypt()` và handler có `[PacketEncryption(true)]`, nên cả hai chiều đều dùng ChaCha20-Poly1305. |
 | `signalr-ws-msgpack` | Hub SignalR `byte[] Echo(byte[])`, chỉ dùng transport WebSockets, `SkipNegotiation`, giao thức MessagePack, `InvokeAsync<byte[]>`. |

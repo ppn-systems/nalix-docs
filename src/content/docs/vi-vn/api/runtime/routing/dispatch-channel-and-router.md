@@ -55,8 +55,8 @@ public abstract class PacketDispatcherBase<TPacket> where TPacket : IPacket
 ### Điểm nổi bật về kiến trúc
 
 1. **Tra cứu trạng thái phân mảnh, không khóa**: Mailbox của kết nối (`ConnectionState`) được lưu trong các bucket băm có kích thước lũy thừa của hai (`_stateBuckets`, kích thước lấy từ `Environment.ProcessorCount * BucketCountMultiplier` và giới hạn trong `[MinBucketCount, MaxBucketCount]`). Việc tìm mailbox của một kết nối đã có trên hot path gửi gói tin là không khóa; các ô tombstone được tái sử dụng tại chỗ khi kết nối ngắt.
-2. **5 mức ưu tiên với round-robin có trọng số (`PriorityWeights`)**: Mỗi trạng thái kết nối duy trì 5 hàng đợi ưu tiên (từ `PacketPriority.NONE = 0` đến `PacketPriority.URGENT = 4`). Các kết nối sẵn sàng được lấy ra theo các trọng số có thể cấu hình (mặc định `"1,2,4,8,16"`), đảm bảo gói `URGENT` được phục vụ thường xuyên hơn `NONE` $16\times$ mà không làm đói các mức thấp hơn.
-3. **Giới hạn hàng đợi theo từng kết nối (`MaxPerConnectionQueue`)**: Giới hạn backlog của mỗi kết nối (mặc định `4096`) và áp dụng `DropPolicy.DropNewest`, `DropOldest`, `Coalesce` hoặc `Block`.
+2. **5 mức ưu tiên với round-robin có trọng số (`PriorityWeights`)**: Mỗi trạng thái kết nối duy trì 5 hàng đợi ưu tiên (từ `PacketPriority.NONE = 0` đến `PacketPriority.URGENT = 4`). Các kết nối sẵn sàng được lấy ra theo các trọng số có thể cấu hình (mặc định `"1,2,4,8,16"`), đảm bảo gói `URGENT` được phục vụ thường xuyên hơn `NONE` $16\times$ mà không làm đói các mức thấp hơn. Gói tin từ kết nối dưới mức `PermissionLevel.USER` luôn vào hàng đợi thấp nhất, bất kể mức ưu tiên chúng khai báo.
+3. **Giới hạn hàng đợi theo từng kết nối (`MaxPerConnectionQueue`)**: Giới hạn backlog của mỗi kết nối (mặc định `1024`) và áp dụng `DropPolicy.DropNewest`, `DropOldest`, `Coalesce` hoặc `Block`.
 4. **Tự động dọn dẹp khi ngắt kết nối**: Đăng ký `IConnectionHub.ConnectionUnregistered` để các instance `IBufferLease` đang xếp hàng của một client đã ngắt kết nối được rút hết và dispose tự động.
 
 ## API liên quan

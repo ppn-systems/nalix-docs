@@ -51,6 +51,8 @@ Khi một IP vượt quá `ConnectionQuotaOptions.MaxConnectionsPerWindow` trong
    - **Vi phạm lần 5**: `6` giờ
    - **Vi phạm lần 6 trở lên**: `24` giờ
 2. Nếu `EnableProgressiveBanning` là `false`, `BanDuration` (mặc định `5` phút) được dùng cho mọi lần vi phạm.
+3. Lệnh cấm mới không bao giờ rút ngắn lệnh cấm đang có hiệu lực: lệnh cấm thủ công (`BanEndpoint`) hoặc đã lưu mà dài hơn sẽ được giữ nguyên.
+4. Một IP đang bị cấm mà vẫn tiếp tục vượt giới hạn cửa sổ sẽ bị nâng lên bậc kế tiếp, tối đa một lần trong mỗi `ConnectionRateWindow`.
 
 ## API liên quan
 

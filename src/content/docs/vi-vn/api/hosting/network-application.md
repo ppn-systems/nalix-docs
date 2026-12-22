@@ -70,9 +70,9 @@ public sealed class NetworkApplication : IActivatableAsync, IAsyncDisposable
 | `CreateBuilder()` | Tạo một `NetworkApplicationBuilder` mới, được khởi tạo với `HostingBuilderContext` rỗng. |
 | `CreateMinimal(ushort? port = null)` | Tạo một `NetworkApplication` sẵn sàng chạy, được gắn với `MapTcp<DefaultProtocol>()` trên `port` (hoặc `NetworkSocketOptions.Port` khi `null`). Lưu ý: việc quét assembly lúc chạy bị bỏ qua để đảm bảo an toàn cho Native AOT; handler được phân giải qua `PacketHandlerRegistry` lúc biên dịch hoặc `MapHandlers<T>()`. |
 | `ActivateAsync(CancellationToken)` | Lấy cổng khóa vòng đời, gọi `PrepareCallbacks` (đăng ký `ILogger`, `IConnectionHub`, `IConnectionGuard`, `IBufferPoolManager`, và `IObjectPoolManager`), tạo và kích hoạt `IPacketDispatch`, khởi tạo từng listener đã gắn (`TcpServerListener`, `DatagramListener`, `WebSocketServerListener`, cùng mọi listener được thêm qua `AddListener`), đăng ký chúng vào `ReportRegistry`, và kích hoạt chúng. Hoàn tác phần đã kích hoạt nếu có lỗi. |
-| `RunAsync(CancellationToken)` | Gọi `ActivateAsync(cancellationToken)`, chờ `Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken)`, và đảm bảo `DeactivateAsync(CancellationToken.None)` được gọi trong khối `finally`. |
-| `DeactivateAsync(CancellationToken)` | Hủy kích hoạt và dispose mọi listener theo thứ tự ngược với lúc đăng ký, dispose mọi protocol theo thứ tự ngược, hủy kích hoạt `IPacketDispatch`, và chờ `TaskManager.WaitGroupAsync("net/*", ct)` cùng `WaitGroupAsync("time/*", ct)` để không worker nền nào bị rò rỉ qua các lần khởi động lại. |
-| `DisposeAsync()` / `Dispose()` | Gọi `DeactivateAsync(CancellationToken.None)` một cách idempotent và dispose `SemaphoreSlim` gate nội bộ. |
+| `RunAsync(CancellationToken)` | Gọi `ActivateAsync(cancellationToken)`, chờ đến khi `cancellationToken` bị hủy hoặc ứng dụng bị dispose, và đảm bảo `DeactivateAsync(CancellationToken.None)` được gọi trong khối `finally`. |
+| `DeactivateAsync(CancellationToken)` | Chờ tối đa `HostingOptions.GracefulDrainTimeoutMs` cho các gói tin còn đang xử lý trên những kết nối triển khai `IConnectionPendingPackets`, hủy kích hoạt và dispose mọi listener theo thứ tự ngược với lúc đăng ký, đóng các kết nối còn lại, dispose mọi protocol theo thứ tự ngược, hủy kích hoạt `IPacketDispatch`, và chờ `TaskManager.WaitGroupAsync("net/*", ct)` cùng `WaitGroupAsync("time/*", ct)` để không worker nền nào bị rò rỉ qua các lần khởi động lại. |
+| `DisposeAsync()` / `Dispose()` | Gọi `DeactivateAsync(CancellationToken.None)` một cách idempotent và kết thúc `RunAsync` đang chờ. Sau đó `ActivateAsync` ném `ObjectDisposedException`. |
 
 ---
 
@@ -82,19 +82,19 @@ public sealed class NetworkApplication : IActivatableAsync, IAsyncDisposable
 
 | Phương thức | Mô tả |
 | :--- | :--- |
-| `Configure<TOptions>(Action<TOptions>)` | Xếp hàng một bộ biến đổi cấu hình cho `TOptions : ConfigurationLoader, new()`. Trong `Build()`, lấy `ConfigurationManager.Instance.Get<TOptions>()`, chạy delegate, gọi `Validate()` nếu `TOptions` triển khai `IValidatableConfiguration`, và đánh dấu kiểu tùy chọn này là đã cấu hình thủ công. |
+| `Configure<TOptions>(Action<TOptions>)` | Xếp hàng một bộ biến đổi cấu hình cho `TOptions : ConfigurationLoader, new()`. Trong `Build()`, lấy `ConfigurationManager.Instance.Get<TOptions>()`, chạy delegate, gọi `Validate()` nếu `TOptions` triển khai `IValidatableConfiguration` (sau khi delegate của mọi lệnh gọi `Configure` đã chạy, nên chỉ giá trị cuối cùng cần hợp lệ), và đánh dấu kiểu tùy chọn này là đã cấu hình thủ công. |
 | `ConfigureDispatchOptions(Action<PacketDispatchOptions<IPacket>>)` | Đăng ký callback để cấu hình middleware, rate limiter, các stage xử lý kết quả handler, hoặc xử lý lỗi tùy chỉnh trên [PacketDispatchOptions&lt;IPacket&gt;](../options/runtime/packet-dispatch-options.md). |
 | `ConfigureDispatch(Func<Action<PacketDispatchOptions<IPacket>>, IPacketDispatch>)` | Thay thế `PacketDispatchChannel` mặc định bằng một triển khai `IPacketDispatch` tùy chỉnh (ví dụ `PacketRouter` đồng bộ). |
 | `UseLogger(ILogger)` | Đăng ký `logger` ngay vào `InstanceManager` và gắn listener sự kiện `DiagnosticChannel` nội bộ. |
 | `UseConnectionHub(IConnectionHub)` | Đăng ký `IConnectionHub` tùy chỉnh (và `IConnectionBroadcaster` nếu được triển khai). Khi bỏ qua, một `ConnectionHub` mặc định được tạo trong `ActivateAsync`. |
 | `UseConnectionGuard(IConnectionGuard)` | Đăng ký `IConnectionGuard` tùy chỉnh (và `IProofOfWorkPolicy` nếu được triển khai). Khi bỏ qua, một `ConnectionGuard` mặc định được tạo trong `ActivateAsync`. |
 | `UseBufferPoolManager(IBufferPoolManager)` | Đăng ký `IBufferPoolManager` tùy chỉnh và gắn `BufferLease.ByteArrayPool`. |
-| `UseObjectPoolManager(IObjectPoolManager)` | Đăng ký `IObjectPoolManager` tùy chỉnh và cấu hình `BufferLease`, `PacketRegistry`, và `ObjectPoolManager`. |
+| `UseObjectPoolManager(IObjectPoolManager)` | Đăng ký `IObjectPoolManager` tùy chỉnh. Một `ObjectPoolManager` cũng trở thành `ObjectPoolManager.Shared` và phục vụ mọi pool. Mọi triển khai khác phục vụ gói tin (`PacketRegistry`) và buffer lease (`BufferLease`), còn các pool bên trong framework vẫn dùng `ObjectPoolManager.Shared`; triển khai đó phải gọi `IPoolRentable.OnRent()` trên mỗi đối tượng được thuê có hỗ trợ và `IPoolable.ResetForPool()` trên mỗi đối tượng được trả về. |
 | `RegisterScoped<TService>(Func<IPacketScope, TService>)` | Đăng ký factory dịch vụ theo phạm vi từng packet (`where TService : class`) trong `ScopedServiceRegistry.Instance`, dành cho các tham số handler `[FromScope]`. |
 | `ScopedServiceRegistry.TryGetFactory(Type, out Func<IPacketScope, object>?)` | Phương thức public của `ScopedServiceRegistry` (không thuộc builder): tìm factory đã đăng ký cho một kiểu dịch vụ; trả về `true` cùng factory nếu tìm thấy, ngược lại trả về `false` và `null`. `PacketScope` dùng nó để phân giải các dịch vụ `[FromScope]`. |
-| `MapHandlers<THandler>()` | Kiểm tra và đăng ký một class `[PacketController]`, được tạo qua `InstanceManager.Instance.CreateInstanceWithInjection(typeof(THandler))`. |
-| `MapHandlers<THandler>(Func<THandler>)` | Kiểm tra và đăng ký một class `[PacketController]`, được tạo qua một delegate factory tường minh. |
-| `MapHandlers(Type)` | Kiểm tra và đăng ký trực tiếp một kiểu `[PacketController]` (hỗ trợ các class handler tĩnh). |
+| `MapHandlers<THandler>()` | Kiểm tra và đăng ký một class `[PacketHandler]`, được tạo qua `InstanceManager.Instance.CreateInstanceWithInjection(typeof(THandler))`. |
+| `MapHandlers<THandler>(Func<THandler>)` | Kiểm tra và đăng ký một class `[PacketHandler]`, được tạo qua một delegate factory tường minh. |
+| `MapHandlers(Type)` | Kiểm tra và đăng ký trực tiếp một kiểu `[PacketHandler]` (hỗ trợ các class handler tĩnh). |
 | `MapTcp<TProtocol>()` | Bắt đầu một binding listener TCP fluent (`IProtocolBindingBuilder`) cho `TProtocol : class, IProtocol`. |
 | `MapDatagram<TProtocol>()` | Bắt đầu một binding listener datagram (NDP qua UDP) fluent (`IProtocolBindingBuilder`) cho `TProtocol : class, IProtocol`. Đồng thời ánh xạ `DatagramTicketHandlers`, qua đó client yêu cầu ticket trên một phiên TCP hoặc WebSocket đã thiết lập. Ném `InvalidOperationException` khi được gọi nhiều hơn một lần: ticket chỉ được cấp bởi một listener duy nhất. |
 | `AddListener(Func<IListener>)` | Thêm một listener được tạo khi kích hoạt và được kích hoạt/hủy kích hoạt cùng các listener protocol, dành cho các phần mở rộng chạy socket riêng (ví dụ một UDP relay thô). |
@@ -120,7 +120,7 @@ Một phiên datagram sao chép người dùng, mức quyền và secret của k
 | `UseTimeSync()` | Đăng ký `SystemTimeSyncHandlers` (`ControlType.TIMESYNCREQUEST`). |
 | `UseSystemControl()` | Đăng ký idempotent `SystemControlHandlers` (`PING`, `DISCONNECT`, `CIPHER_UPDATE`, `PUBLIC_KEY_REQUEST`, v.v.). |
 | `UseSecureConnections(string? certificatePath = null)` | Đăng ký `FileCertificateStore` làm `ICertificateStore` (nếu chưa có), đăng ký idempotent `HandshakeHandlers`, `ProofOfWorkHandlers`, và `SystemControlHandlers`, và khởi tạo chứng chỉ máy chủ X25519 tĩnh (`HandshakeHandlers.SetCertificatePath(certificatePath)` hoặc `HandshakeHandlers.Initialize()`). |
-| `UseSessions()` | Đăng ký `SessionHandlers` và gọi `ServiceRegistrar.RegisterSessions()` để đăng ký `ISessionService` (`SessionService`) và `SessionPersistenceObserver`. |
+| `UseSessions()` | Đăng ký `SessionHandlers` và để `Build()` đăng ký `ISessionService` (`SessionService`) cùng `SessionPersistenceObserver`, nên `UseSessionService`, `UseSessionStore` và `UseSessionFactory` có hiệu lực dù được gọi trước hay sau nó. |
 | `UseGroups()` | Gọi `ServiceRegistrar.RegisterGroups()` để đăng ký `IConnectionGroupRegistry` (`InMemoryGroupStore`) và `GroupMembershipObserver`. |
 | `UseSessionService(SessionService)` | Đăng ký một instance `SessionService` tùy chỉnh làm `ISessionService`. |
 | `UseSessionStore(ISessionStore)` | Đăng ký một `ISessionStore` lưu trữ tùy chỉnh (ví dụ Redis) cho `SessionService`. |
@@ -143,7 +143,7 @@ public interface IProtocolBindingBuilder
 
 | Phương thức | Mô tả |
 | :--- | :--- |
-| `OnPort(ushort port)` | Đặt cổng lắng nghe, ghi đè giá trị mặc định từ `NetworkSocketOptions`. Với binding datagram không gọi `OnPort`, listener được tạo với cổng `0` (`registration.BindingBuilder.Port ?? 0`), nên hệ điều hành chọn một cổng trống; cổng được chọn sẽ được báo cho client trong ticket (`DatagramListener.Port`). |
+| `OnPort(ushort port)` | Đặt cổng lắng nghe, ghi đè giá trị mặc định từ `NetworkSocketOptions`. Với binding datagram không gọi `OnPort`, listener được tạo với cổng `0` (`builder.Port ?? 0`), nên hệ điều hành chọn một cổng trống; cổng được chọn sẽ được báo cho client trong ticket (`DatagramListener.Port`). |
 | `WithFactory(Func<IPacketDispatch, IProtocol>)` | Cung cấp factory tùy chỉnh để khởi tạo `TProtocol`. Khi bỏ qua, `NetworkApplicationBuilder` tự động phân giải các constructor khớp với `(ILogger, IPacketDispatch)`, `(IPacketDispatch, ILogger)`, `(IPacketDispatch)`, hoặc `()`. |
 | `Bind()` | Hoàn tất binding và trả về `INetworkApplicationBuilder` cha. |
 
@@ -184,7 +184,7 @@ using Microsoft.Extensions.Logging;
 using Nalix.Hosting;
 using Nalix.Hosting.Protocols;
 using Nalix.Network.Options;
-using Nalix.Runtime.Middleware;
+using Nalix.Runtime.Middleware.Standard;
 
 public static class Program
 {
@@ -206,7 +206,7 @@ public static class Program
             .UseTimeSync()
             .ConfigureDispatchOptions(dispatch =>
             {
-                dispatch.WithMiddleware(new TokenBucketMiddleware());
+                dispatch.WithMiddleware(new RateLimitMiddleware());
             })
             .MapHandlers<PlayerController>()
             .MapTcp<DefaultProtocol>().OnPort(57206).Bind()

@@ -41,7 +41,7 @@ Chống phát lại là một phần của engine phiên (một cửa sổ phát
 
 ## Các lớp bảo vệ
 
-Sơ đồ cho thấy các lớp bảo vệ theo đúng thứ tự mà một datagram được kiểm tra (`DatagramListener.Receive.cs:102-189`, `DatagramEngine.cs:425-452`); luồng cấp ticket nằm ở [UDP Listener](../../api/network/datagram-listener.md).
+Sơ đồ cho thấy các lớp bảo vệ theo đúng thứ tự mà một datagram được kiểm tra (`DatagramListener.Receive.cs:125-216`, `DatagramEngine.cs:451-478`); luồng cấp ticket nằm ở [UDP Listener](../../api/network/datagram-listener.md).
 
 ```mermaid
 flowchart TD

@@ -23,7 +23,7 @@ package: Nalix.Runtime
 1. **Số học micro-token dạng số cố định (`TokenScale`)**: Số dư được theo dõi bằng số nguyên micro-token (`1` token đầy đủ = `TokenScale` micro-token, mặc định `100`), dùng tick của `Stopwatch.GetTimestamp()`, tránh sai số dấu phẩy động khi tốc độ gói tin cao.
 2. **Phân mảnh theo lũy thừa của hai (`ShardCount = 256`)**: Các endpoint được chia vào `ShardCount` shard độc lập bằng bitmask kiểu `XxHash32` / Murmur (`hash & (ShardCount - 1)`), loại bỏ tranh chấp khóa toàn cục.
 3. **Điều chỉnh tốc độ nạp theo CPU (`AdaptiveThrottlingEnabled`)**: Khi `AdaptiveThrottlingEnabled` là `true` (mặc định) và `ITaskManager` đã được đăng ký, tốc độ nạp token tự động co giãn theo `ITaskManager.ConcurrencyLimitRatio` (`0.0..1.0`) khi CPU của máy chủ tải cao.
-4. **Leo thang từ Soft Throttle sang Hard Lockout**: Khi một endpoint dùng hết token, mỗi yêu cầu bị từ chối trong `SoftViolationWindowSeconds` (`8s`) sẽ tăng `SoftViolations`. Khi đạt `MaxSoftViolations` (`5`), endpoint bị khóa trong `HardLockoutSeconds` (`30s`).
+4. **Leo thang từ Soft Throttle sang Hard Lockout**: Khi một endpoint dùng hết token, mỗi yêu cầu bị từ chối trong `SoftViolationWindowSeconds` (`8s`) sẽ tăng `SoftViolations`. Khi đạt `MaxSoftViolations` (`5`), endpoint bị khóa trong `HardLockoutSeconds` (`30s`); với `HardLockoutSeconds = 0`, yêu cầu chỉ bị giới hạn mềm.
 5. **`EndpointState` có pool và số lượng bị chặn**: Các instance `EndpointState` được tái sử dụng qua `ObjectPoolManager.Shared`, giới hạn ở `MaxTrackedEndpoints` (`100_000`), và được quét định kỳ bởi job dọn dẹp lặp lại `"token.bucket"`.
 
 ## Tham chiếu API công khai

@@ -80,7 +80,7 @@ Security requirements are declared directly on handler methods using attributes:
 using System.Threading.Tasks;
 using Nalix.Abstractions.Networking.Packets;
 
-[PacketController("AccountHandlers")]
+[PacketHandler("AccountHandlers")]
 public sealed class AccountHandlers
 {
     [PacketOpcode(0x2001)]
@@ -122,19 +122,19 @@ Handshake state is carried on the `Connection` object. After handshake completio
 
 ### Proof-of-Work Anti-DDoS
 
-When adaptive PoW is enabled (`ConnectionQuotaOptions.EnableAdaptiveMode`), the server dynamically increases the PoW difficulty as the connection rate rises. Clients must solve a Keccak-256 leading-zero-bits puzzle before the handshake proceeds. This is transparent to well-behaved clients under normal load (difficulty = 0), but makes automated connection floods computationally expensive during attacks.
+When adaptive PoW is enabled (`ConnectionQuotaOptions.EnableAdaptiveMode`), the server dynamically increases the PoW difficulty as the connection rate rises. Clients must solve a Keccak-256 leading-zero-bits puzzle before the handshake proceeds. This is transparent to well-behaved clients under normal load (no puzzle is required while the difficulty stays at its minimum), but makes automated connection floods computationally expensive during attacks.
 
 ### Session Rekey
 
-Long-lived sessions can rotate their symmetric key mid-session via the Session Rekey protocol. This resets 16-bit sequence counters (preventing overflow after 65,535 frames) and limits the cryptographic exposure window. Both client and server derive the new key using HKDF-Expand with a static label `nalix-session/rekey` from the current secret, without transmitting any keys over the wire. This is initiated via a control packet of type `SESSION_REKEY` and acknowledged with `SESSION_REKEY_ACK`.
+Long-lived sessions can rotate their symmetric key mid-session via the Session Rekey protocol. This resets the 32-bit sequence counters used in the nonces (before they run out) and limits the cryptographic exposure window. Both client and server derive the new key using HKDF-Expand with a static label `nalix-session/rekey` from the current secret, without transmitting any keys over the wire. This is initiated via a control packet of type `SESSION_REKEY` and acknowledged with `SESSION_REKEY_ACK`.
 
 ## Session Resume
 
 The session resume protocol allows clients to reconnect without repeating the full handshake. It uses the unified `SessionResume` packet with `SessionResumeStage`:
 
-1. Client sends `SessionResume` with `Stage = REQUEST` and a session token
-2. Server validates the token against `ISessionStore`
-3. If valid, the server restores connection state (permissions, cipher, attributes) and responds with `Stage = RESPONSE`
+1. Client sends `SessionResume` with `Stage = REQUEST`, a session token and a proof that it holds the session secret
+2. Server validates the proof and consumes the token from `ISessionStore`
+3. If valid, the server restores connection state (permissions, cipher, attributes, sequence counters), closes the original connection if it is still open, and sends an encrypted response with `Stage = RESPONSE`
 4. If invalid, the server responds with a `ProtocolReason` indicating the failure
 
 ## UDP Authentication

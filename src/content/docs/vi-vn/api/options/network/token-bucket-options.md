@@ -13,6 +13,7 @@ package: Nalix.Runtime
 ## Ánh xạ mã nguồn
 
 - `src/Nalix.Runtime/Options/TokenBucketOptions.cs`
+- `src/Nalix.Runtime/Options/RateLimitPartition.cs`
 - `src/Nalix.Runtime/Throttling/TokenBucketLimiter.cs`
 - `src/Nalix.Runtime/Throttling/PolicyRateLimiter.cs`
 
@@ -37,6 +38,25 @@ package: Nalix.Runtime
 | `InitialTokens` | `int` | `-1` | `<= CapacityTokens` | Số dư token ban đầu cho endpoint mới gặp (`< 0` = đầy `CapacityTokens`, `0` = rỗng khi khởi động nguội, `> 0` = số token cụ thể). |
 | `MaxEvictionCapacity` | `int` | `8192` | `[ValueRange(64, 65536)]` | Dung lượng danh sách ứng viên ban đầu dùng trong các lượt quét dọn khi vượt giới hạn. |
 | `MinReportCapacity` | `int` | `256` | `[ValueRange(64, 8192)]` | Dung lượng danh sách ban đầu tối thiểu khi tạo snapshot `IReportable`. |
+| `Partition` | `RateLimitPartition` | `RateLimitPartition.Endpoint` | giá trị enum đã định nghĩa | Khóa mà `RateLimitMiddleware` và `PolicyRateLimiter` dùng để phân chia bucket (xem [RateLimitPartition](#ratelimitpartition)). |
+| `EndpointAggregateMultiplier` | `int` | `0` | `[ValueRange(0, 1_000_000)]` | Chỉ dùng khi `Partition = RateLimitPartition.Connection`: đặt kích thước cho một bucket tổng hợp bổ sung theo IP bằng bội số này của mỗi giới hạn (`0` = không kiểm tra tổng hợp). |
+
+## `RateLimitPartition`
+
+`RateLimitPartition` (`public enum RateLimitPartition : byte`, `src/Nalix.Runtime/Options/RateLimitPartition.cs`) quyết định những ai dùng chung một bucket:
+
+| Giá trị | Số | Mô tả |
+| :--- | :---: | :--- |
+| `Endpoint` | `0` | Bucket được định khóa theo địa chỉ IP từ xa, nên mọi kết nối sau cùng một địa chỉ dùng chung một bucket và một lần khóa. |
+| `Connection` | `1` | Bucket được định khóa theo kết nối, nên một kết nối có hành vi xấu chỉ bị giới hạn và khóa chính nó. Dùng khi nhiều client chung một địa chỉ (NAT). |
+
+Với `Connection`, bucket của mỗi kết nối được giải phóng khi kết nối đóng. Vì khi đó một địa chỉ có thể mở nhiều kết nối, hãy đặt `EndpointAggregateMultiplier` để chặn tổng lượng mà địa chỉ đó có thể gửi: bucket tổng hợp chỉ giới hạn mềm và không bao giờ khóa, và gói tin bị nó từ chối không làm hao token của chính kết nối.
+
+```ini
+[TokenBucket]
+Partition=Connection
+EndpointAggregateMultiplier=8
+```
 
 ## Quy tắc kiểm tra hợp lệ (`Validate()`)
 
@@ -45,6 +65,8 @@ package: Nalix.Runtime
 1. `ShardCount > 0` và `(ShardCount & (ShardCount - 1)) == 0` (phải là lũy thừa của 2).
 2. `CapacityTokens * (long)TokenScale <= long.MaxValue`.
 3. `InitialTokens <= CapacityTokens`.
+4. `Enum.IsDefined(Partition)`.
+5. `CapacityTokens * EndpointAggregateMultiplier * TokenScale <= long.MaxValue / 2`.
 
 ## API liên quan
 

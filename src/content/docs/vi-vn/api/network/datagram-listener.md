@@ -53,7 +53,7 @@ sequenceDiagram
 
 ## Định tuyến datagram (`DatagramListener.Receive.cs`)
 
-Sơ đồ dưới đây cho thấy mỗi datagram đi qua vòng nhận như thế nào và nó có thể bị loại ở đâu (`DatagramListener.Receive.cs:100-127`, `137-189`).
+Sơ đồ dưới đây cho thấy mỗi datagram đi qua vòng nhận như thế nào và nó có thể bị loại ở đâu (`DatagramListener.Receive.cs:125-152`, `162-216`).
 
 ```mermaid
 flowchart TD
@@ -81,11 +81,11 @@ Lỗi socket `ConnectionReset` và `MessageSize` được tính là loại do sa
 
 ## Ticket
 
-- `IssueTicket` ném `InvalidOperationException` khi listener chưa hoạt động, khi bên gọi chính là một `DatagramConnection`, khi kết nối stream không có khóa bí mật, hoặc khi `SessionCount + PendingTicketCount` đã đạt `DatagramOptions.MaxSessions`.
+- `IssueTicket` ném `InvalidOperationException` khi listener chưa hoạt động, khi bên gọi chính là một `DatagramConnection`, khi kết nối stream không có khóa bí mật hoặc đã đóng, hoặc khi `SessionCount + PendingTicketCount` đã đạt `DatagramOptions.MaxSessions`.
 - Định danh kết nối lấy từ CSPRNG (không phải Snowflake) để không thể đoán trước.
 - Mỗi kết nối stream chỉ có tối đa một ticket đang chờ: yêu cầu mới thay thế ticket trước.
 - Ticket không được xác thực trong `DatagramOptions.TicketLifetimeSeconds` sẽ bị loại bởi bộ quét mỗi giây và được tính vào `TicketsExpired`.
-- Người dùng, mức quyền, bộ mật mã và khóa bí mật của kết nối stream được sao chép vào phiên khi ticket được cấp. Ngắt kết nối stream **không** đóng phiên datagram; hãy ngắt `DatagramConnection` có `StreamConnectionId` khớp.
+- Người dùng, mức quyền, bộ mật mã và khóa bí mật của kết nối stream được sao chép vào phiên khi ticket được cấp. Đóng kết nối stream sẽ hủy ticket đang chờ của nó, nhưng **không** đóng phiên datagram đã mở; hãy ngắt `DatagramConnection` có `StreamConnectionId` khớp.
 
 ## API công khai
 
@@ -133,7 +133,7 @@ public sealed partial class DatagramListener : IListener, IDatagramTicketIssuer
 | `DroppedUnauthenticated` | Phiên đã biết nhưng chưa được xác thực (hoặc là bản phát lại). |
 | `TotalDropped` | Tổng của ba bộ đếm loại bỏ. |
 | `TicketsIssued`, `TicketsExpired` | Số ticket đã cấp, và số ticket hết hạn trước datagram xác thực đầu tiên. |
-| `TotalAccepted` | Số phiên đã chấp nhận. |
+| `TotalAccepted` | Số phiên đã chấp nhận. Phiên bị `Protocol.OnAccept` hoặc callback `onAccepted` đóng thì không được tính. |
 | `TotalGuardRejections` | Số phiên đã xác thực bị `IConnectionGuard` từ chối. |
 | `TotalErrors` | Lỗi nhận, xử lý và chấp nhận. |
 
@@ -146,7 +146,7 @@ public sealed partial class DatagramListener : IListener, IDatagramTicketIssuer
 
 ## `DatagramConnection`
 
-`public sealed partial class DatagramConnection : IConnection, IConnectionErrorTracked, IConnectionTrafficMetrics, IPooledConnectContextPool, IDatagramTransport` được listener tạo ra (constructor của nó là internal).
+`public sealed partial class DatagramConnection : IConnection, IConnectionErrorTracked, IConnectionTrafficMetrics, IConnectionPendingPackets, IPooledConnectContextPool, IPooledEventArgsOwner, ICloseSignaledConnection, IDatagramTransport` được listener tạo ra (constructor của nó là internal).
 
 - `ConnectionId` là một Snowflake mới (`SnowflakeType.Session`); `DatagramConnectionId` là định danh trên đường truyền lấy từ ticket; `StreamConnectionId` là `ConnectionId` của kết nối stream đã yêu cầu ticket.
 - `Transport` trả về chính kết nối. `Send` / `SendAsync` thông thường dùng `DeliveryMethod.ReliableOrdered` trên kênh 0.

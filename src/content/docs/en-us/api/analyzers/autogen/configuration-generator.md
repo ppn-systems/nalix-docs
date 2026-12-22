@@ -18,8 +18,8 @@ For every `partial` class inheriting from `ConfigurationLoader`, the generator e
 
 | Generated Method | Signature | Responsibility |
 | --- | --- | --- |
-| `CopyPropertiesTo` | `protected override void CopyPropertiesTo(ConfigurationLoader target)` | Copies all bindable property values to `target` during live `.ini` file reloads without allocating a new options instance. |
-| `BindProperties` | `protected override void BindProperties(IniConfig configFile, string section)` | Writes the class-level `[IniComment]` header via `WriteSectionComment`, then reads each public bindable property (primitives, `decimal`, `string`, `Guid`, `TimeSpan`, `DateTime`, `enum`) from `configFile`. If a key is missing in the `.ini` file, writes its `[IniComment]` and current default value back to the file. Skips `[ConfiguredIgnore]` properties. |
+| `CopyPropertiesTo` | `protected override void CopyPropertiesTo(ConfigurationLoader other)` | Copies all bindable property values to `other` during live `.ini` file reloads without allocating a new options instance. |
+| `BindProperties` | `protected override void BindProperties(IniConfig configFile, string section)` | Writes the class-level `[IniComment]` header via `IniConfig.WriteComment`, then reads each public bindable property (primitives, `decimal`, `string`, `Guid`, `TimeSpan`, `DateTime`, `enum`, nullable `enum`) from `configFile`. If a key is missing in the `.ini` file, or its value cannot be parsed, resets the property to its declared default, then writes its `[IniComment]` and that value back to the file. Skips `[ConfiguredIgnore]`, static, and `init`-only properties. |
 | `ValidateDataAnnotations` | `protected override void ValidateDataAnnotations()` | Compiles declarative validation attributes (`[ValueRange]`, `[AllowedEnum]`, `[Length]`, `[Required]`, `[DurationRange]`) into direct C# checks that throw `ValidationException`. |
 
 ## Example
@@ -55,9 +55,10 @@ public sealed partial class RoomOptions : ConfigurationLoader, IValidatableConfi
 ```csharp
 partial class RoomOptions
 {
-    protected override void CopyPropertiesTo(ConfigurationLoader target)
+    protected override void CopyPropertiesTo(ConfigurationLoader other)
     {
-        if (target is RoomOptions t)
+        base.CopyPropertiesTo(other);
+        if (other is RoomOptions t)
         {
             t.MaxPlayers = this.MaxPlayers;
             t.TitlePrefix = this.TitlePrefix;
@@ -66,7 +67,11 @@ partial class RoomOptions
 
     protected override void BindProperties(IniConfig configFile, string section)
     {
-        this.WriteSectionComment(configFile, section, "Custom game room settings");
+        base.BindProperties(configFile, section);
+        bool __resetToDefault = this.GetType() == typeof(RoomOptions);
+        RoomOptions? __defaults = null;
+
+        configFile.WriteComment(section, null, "Custom game room settings");
 
         int? _v_MaxPlayers = configFile.GetInt32(section, "MaxPlayers");
         if (_v_MaxPlayers.HasValue)
@@ -75,6 +80,11 @@ partial class RoomOptions
         }
         else
         {
+            if (__resetToDefault)
+            {
+                this.MaxPlayers = (__defaults ??= new RoomOptions()).MaxPlayers;
+            }
+
             configFile.WriteComment(section, "MaxPlayers", "Maximum players per room (2..64)");
             configFile.WriteValue(section, "MaxPlayers", this.MaxPlayers);
         }

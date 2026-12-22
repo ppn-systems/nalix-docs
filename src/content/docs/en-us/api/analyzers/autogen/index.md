@@ -22,19 +22,19 @@ package: Nalix.Analyzers
 
 | Generator | Trigger | Emitted Output | Diagnostics |
 | --- | --- | --- | --- |
-| [**Packet Handler Generator** (PacketHandlerGenerator)](./packet-handler-generator.md) | `[PacketHandler]` class with `[PacketOpcode]` methods | `IPacketHandlerCompiler` implementation + `<Controller>_Inject.g.cs` (`InitializeDependencies()`) + `[ModuleInitializer]` registering with `PacketHandlerRegistry` | `NALIX067` |
+| [**Packet Handler Generator** (PacketHandlerGenerator)](./packet-handler-generator.md) | `[PacketHandler]` class with `[PacketOpcode]` methods | `IPacketHandlerCompiler` implementation + `<Controller>_Inject.g.cs` (`__InitializeDependencies()`) + `[ModuleInitializer]` registering with `PacketHandlerRegistry` | `NALIX067` |
 | [**Instance Generator** (InstanceGenerator)](./instance-generator.md) | `[Injectable]` class or `SingletonBase<T>` subclass | `InstanceGenerated.Initialize()` (`[ModuleInitializer]`) calling `InstanceManager.RegisterActivator`, `RegisterServiceMapping`, and `SingletonActivatorCache.Register` | `NALIX063`, `NALIX064`, `NALIX065` |
 | [**Serialization Generator** (SerializeFormatterGenerator)](./serialization-generator.md) | Class or struct with `[GenerateFormatter]` | `IFormatter<T>` + `IFillableFormatter<T>` implementation + `[ModuleInitializer]` registering with `FormatterProvider` | `NALIX059` |
 | [**Packet Registry Generator** (PacketRegistryGenerator)](./packet-registry-generator.md) | Concrete `IPacket` class with `IPacketDeserializer<TSelf>` and `[Packet]` or `IPacketStaticOpcode` | `PacketRegistryGenerated.Initialize()` (`[ModuleInitializer]`) calling `PacketRegistry.RegisterGenerated<TPacket>` | `NALIX068` |
 | [**Packet Schema Generator** (PacketSchemaGenerator)](./packet-schema-generator.md) | `partial` class inheriting `PacketBase<TSelf>` | `Length` override, `ResetForPool()` override, and `static int Size` (when implementing `IFixedSizeSerializable`) | `NALIX060` |
 | [**Configuration Generator** (ConfigurationGenerator)](./configuration-generator.md) | `partial` class inheriting `ConfigurationLoader` | `CopyPropertiesTo`, `BindProperties`, and `ValidateDataAnnotations` overrides | — |
-| [**RPC Client Generator** (RpcClientGenerator)](#rpc-client-generator-rpcclientgenerator) | Interface annotated with `[RpcService]` | `internal sealed class <Service>_RpcClient : <IService>` registered via `RpcExtensions.RegisterFactory` | `NALIX066` |
+| [**RPC Client Generator** (RpcClientGenerator)](#rpc-client-generator-rpcclientgenerator) | Interface annotated with `[RpcService]` | `internal sealed class <Service>_RpcClient : <IService>` registered via `RpcExtensions.RegisterFactory` | `NALIX066`, `NALIX069` |
 
 ---
 
 ## RPC Client Generator (`RpcClientGenerator`)
 
-`RpcClientGenerator` (`analyzers/Nalix.Analyzers.Generators/RpcClientGenerator.cs`) generates a concrete client proxy class (`internal sealed class <Service>_RpcClient : <IService>`) for every interface decorated with `[RpcService]` (`Nalix.Abstractions.Networking.Rpc`) and registers it in a `[ModuleInitializer]` (`<Service>_RpcClientInitializer.Initialize()`) via `RpcExtensions.RegisterFactory(typeof(IService), session => new <Service>_RpcClient(session))`.
+`RpcClientGenerator` (`analyzers/Nalix.Analyzers.Generators/RpcClientGenerator.cs`) generates a concrete client proxy class (`internal sealed class <Service>_RpcClient : <IService>`) for every interface decorated with `[RpcService]` (`Nalix.Abstractions.Networking.Rpc`) and registers it in a `[ModuleInitializer]` (`<Service>_RpcClientInitializer.Initialize()`) via `RpcExtensions.RegisterFactory(typeof(IService), session => new <Service>_RpcClient(session))`. `<Service>` is the interface name without its leading `I`; a nested interface is prefixed with the names of its containing types (`Outer_Chat_RpcClient`). A generic interface, or one nested in a generic type, reports `NALIX069` and gets no client.
 
 ### Supported Return Types
 

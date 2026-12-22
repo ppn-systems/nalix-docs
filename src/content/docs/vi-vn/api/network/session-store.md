@@ -115,7 +115,8 @@ public sealed class InMemorySessionStore : ISessionStore, IWorker, IReportable
 
 ### 3. `DefaultSessionPersistencePolicy` và `SessionPersistenceObserver`
 
-- `SessionPersistenceObserver` đăng ký vào `IConnectionHub.ConnectionUnregistered`, chụp một `SnapshotConnection` (sao chép `Attributes`, `Secret`, `Level`, `Algorithm` và bộ đếm sequence gửi/nhận của transport trước khi `Connection.Dispose()` xóa chúng về 0), rồi gọi `SaveSessionAsync` trong nền.
+- `SessionPersistenceObserver` đăng ký vào `IConnectionHub.ConnectionUnregistered`, chụp một `SnapshotConnection` (sao chép `Attributes`, `Secret`, `Level`, `Algorithm` và bộ đếm sequence gửi/nhận của transport trước khi `Connection.Dispose()` xóa chúng về 0), rồi gọi `SaveSessionAsync` trong nền. Phiên datagram được bỏ qua, vì việc tiếp tục phiên chỉ chạy trên kết nối stream.
+- Các handler tích hợp sẵn cũng gọi `SaveSessionAsync` trên kết nối đang sống sau khi handshake, tiếp tục phiên, rekey và cập nhật cipher. Lỗi không nghiêm trọng của store tại đó được báo bằng cảnh báo `session-save-failed` và không giữ lại phản hồi.
 - `DefaultSessionPersistencePolicy.ShouldPersist(IConnection)` đánh giá ba quy tắc theo thứ tự:
   1. **Policy 1 (Cổng handshake)**: Nếu `!connection.GetRuntimeState().HandshakeEstablished`, trả về `false`.
   2. **Policy 2 (Phiên mật mã đang hoạt động)**: Nếu `!connection.Secret.IsZero` (đã thiết lập khóa mã hóa 32 byte đang hoạt động), trả về `true` ngay.

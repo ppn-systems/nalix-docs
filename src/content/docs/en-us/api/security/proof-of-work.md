@@ -22,16 +22,16 @@ Nalix includes a stateless, adaptive Proof-of-Work (PoW) challenge-response syst
 
 ### 1. Adaptive Difficulty (`ConnectionGuard : IProofOfWorkPolicy`)
 
-`ConnectionGuard` computes `CurrentDifficulty` from two inputs configured on `ConnectionQuotaOptions`:
+When `EnableAdaptiveMode` is `true`, `ConnectionGuard` computes `CurrentDifficulty` from two inputs configured on `ConnectionQuotaOptions`; otherwise it stays at `AdaptivePowMinDifficulty` and no PoW is demanded:
 
 1. **EWMA Connection Rate (`EnableAdaptiveMode`)**:
    - `rate <= AdaptivePowStartRate` $\rightarrow$ `AdaptivePowMinDifficulty`
    - `rate >= AdaptivePowMaxRate` $\rightarrow$ `AdaptivePowMaxDifficulty`
    - Linear interpolation in between.
 2. **Capacity-Based PoW (`EnableCapacityBasedPoW`)**:
-   - Triggers PoW scaling when active connections exceed `CapacityPoWThreshold` (`0.0..1.0`, default `0.75` of `MaxConnections`).
+   - Multiplies the rate-based scale by how far active connections exceed `CapacityPoWThreshold` (`0.0..1.0`, default `0.5` of `MaxConnections`): `0` at or below the threshold, `1` at full capacity. Both the rate and the load must therefore be high before the difficulty rises.
 
-When `CurrentDifficulty > AdaptivePowMinDifficulty`, `IsUnderAttack` returns `true`.
+When `CurrentDifficulty > AdaptivePowMinDifficulty`, `IsUnderAttack` returns `true`. A challenge always carries a difficulty of at least `1`, and the server disconnects a client whose proof has a difficulty below the one currently required.
 
 ### 2. Challenge-Response Flow
 
@@ -100,8 +100,8 @@ long boundedSolution = ProofOfWorkSolver.SolveChallenge(
 | `AdaptivePowMaxDifficulty` | `24` | Maximum PoW difficulty under flood conditions (`0..32`). |
 | `AdaptivePowStartRate` | `10.0` | Connection rate (connections/sec) where PoW scaling starts. |
 | `AdaptivePowMaxRate` | `100.0` | Connection rate (connections/sec) where `AdaptivePowMaxDifficulty` is reached. |
-| `EnableCapacityBasedPoW` | `true` | Enables PoW scaling when active connection count exceeds `CapacityPoWThreshold`. |
-| `CapacityPoWThreshold` | `0.5` | Active connection ratio (`0.1..1.0` of `MaxConnections`) that triggers capacity-based PoW. |
+| `EnableCapacityBasedPoW` | `true` | With adaptive mode on, raises the difficulty only when the active connection count exceeds `CapacityPoWThreshold`. |
+| `CapacityPoWThreshold` | `0.5` | Active connection ratio (`0.0..1.0` of `MaxConnections`) that triggers capacity-based PoW. |
 
 ## Related APIs
 

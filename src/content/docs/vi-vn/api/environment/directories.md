@@ -39,7 +39,7 @@ flowchart TD
 | Thuộc tính | Ghi đè bằng biến môi trường | Volume container | Đường dẫn mặc định (tương đối với `BaseAssetsDirectory`) | Chế độ Unix |
 | :--- | :--- | :--- | :--- | :---: |
 | `IsRunningInContainer` | `DOTNET_RUNNING_IN_CONTAINER` / `KUBERNETES_SERVICE_HOST` | — | Nhận diện qua các dấu hiệu `/.dockerenv` và `/proc/1/cgroup` | — |
-| `BaseAssetsDirectory` | `NALIX_BASE_PATH` | `/data` | Windows: `%ProgramData%\Nalix`<br/>Unix: `$XDG_DATA_HOME/Nalix` hoặc `~/.local/share/Nalix` | `0750` |
+| `BaseAssetsDirectory` | `NALIX_BASE_PATH` | `/data` | Windows: `%ProgramData%\Nalix`<br/>Unix: `$XDG_DATA_HOME/Nalix` hoặc `~/.local/share/Nalix`<br/>Khi đặt `NALIX_APP_NAME`: `<default>/<NALIX_APP_NAME>` | `0750` |
 | `LogsDirectory` | `NALIX_LOGS_PATH` | `/logs` | `<BaseAssetsDirectory>/logs` | `0755` |
 | `DataDirectory` | `NALIX_DATA_PATH` | `/data` | `<BaseAssetsDirectory>/data` | `0755` |
 | `ConfigurationDirectory` | `NALIX_CONFIG_PATH` | `/config` | `<BaseAssetsDirectory>/config` | `0700` |
@@ -50,12 +50,14 @@ flowchart TD
 | `UploadsDirectory` | — | — | `<DataDirectory>/uploads` | `0750` |
 | `BackupsDirectory` | — | — | `<DataDirectory>/backups` | `0700` |
 
+`NALIX_APP_NAME` cho mỗi ứng dụng trên cùng một máy một thư mục gốc riêng. Biến này chỉ áp dụng cho đường dẫn mặc định của hệ điều hành, không áp dụng cho `SetBasePathOverride`, `NALIX_BASE_PATH` hay volume của container. Giá trị phải là một tên thư mục đơn, an toàn; nếu không, `ArgumentException` được ném (`Directories.Lazy.cs`).
+
 ## Phương thức công khai
 
 | Phương thức | Chữ ký | Mô tả |
 | :--- | :--- | :--- |
 | `GetFilePath` | `public static string GetFilePath(string directoryPath, string fileName)` | Ghép `directoryPath` và `fileName` đồng thời chặn path traversal (ném `UnauthorizedAccessException` nếu `fileName` thoát khỏi `directoryPath`). |
-| `TryWriteNewFile` | `public static bool TryWriteNewFile(string path, string content, bool isPrivate = true)` | Tạo và ghi `content` vào một file mới một cách nguyên tử (áp dụng `0600` trên Unix khi `isPrivate = true`); trả về `false` nếu file đã tồn tại. |
+| `TryWriteNewFile` | `public static bool TryWriteNewFile(string path, string content, bool isPrivate = true)` | Tạo và ghi `content` vào một file mới một cách nguyên tử (khi `isPrivate = true`, với chế độ `0600` trên Unix và, trên Windows, một ACL chỉ dành cho người dùng hiện tại, SYSTEM và Administrators); trả về `false` nếu file đã tồn tại. |
 | `DeleteOldFiles` | `public static int DeleteOldFiles(string directoryPath, TimeSpan maxAge, string searchPattern = "*")` | Xóa các file cũ hơn `maxAge` khớp với `searchPattern` và trả về số file đã xóa. |
 | `CanAccessAllDirectories` | `public static bool CanAccessAllDirectories()` | Kiểm tra quyền ghi trên mọi thư mục được quản lý bằng cách đọc ACL của hệ điều hành trên Windows (`GetAccessRules`) và `access(path, W_OK)` trên Unix, không ghi file tạm. |
 | `SetBasePathOverride` | `public static void SetBasePathOverride(string path)` | Ghi đè `BaseAssetsDirectory` cho các unit/integration test được cô lập và đặt lại mọi cache thư mục lazy. |

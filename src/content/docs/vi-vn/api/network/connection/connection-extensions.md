@@ -82,7 +82,8 @@ public static partial class ConnectionExtensions
 }
 ```
 
-- **Tuần tự hóa và nén một lần, mã hóa theo từng kết nối**: `BroadcastAsync`, `MulticastAsync` và `MulticastExceptAsync` tuần tự hóa `packet` thành một `BufferLease` duy nhất (với `zeroOnDispose: enableEncrypt`) và nén trước payload một lần khi `CompressionOptions.Enabled` và `payloadSize >= MinSizeToCompress`. Sau đó mỗi kết nối đích mã hóa khung đã nén sẵn bằng `Secret` và `Algorithm` riêng của nó.
+- **Tuần tự hóa và nén một lần, mã hóa theo từng kết nối**: `BroadcastAsync`, `MulticastAsync` và `MulticastExceptAsync` tuần tự hóa `packet` thành một `BufferLease` duy nhất (với `zeroOnDispose: enableEncrypt`) và nén trước payload một lần khi `CompressionOptions.Enabled`, `payloadSize >= MinSizeToCompress` và payload không vượt quá `MaxDecompressedSize` hoặc giới hạn khối LZ4. Nếu việc nén tiết kiệm chưa tới 1/8 payload thì khung thô được gửi đi. Sau đó mỗi kết nối đích mã hóa khung dùng chung bằng `Secret` và `Algorithm` riêng của nó.
+- **Kết nối chưa có khóa phiên**: Broadcast hoặc multicast có mã hóa bỏ qua các kết nối chưa hoàn tất handshake.
 
 ## 3. Mở rộng định tuyến theo người dùng (`ConnectionUserExtensions.cs`)
 
@@ -120,7 +121,8 @@ public static class ConnectionUserExtensions
 }
 ```
 
-- `MapToUserAsync` đặt `connection.UserId = userId` và ánh xạ kết nối vào nhóm nội bộ `"__user_:" + userId` trong `IConnectionGroupRegistry`.
+- `MapToUserAsync` ánh xạ kết nối vào nhóm nội bộ `"__user_:" + userId` trong `IConnectionGroupRegistry`, rồi đặt `connection.UserId = userId`. Mỗi kết nối chỉ thuộc về một người dùng tại một thời điểm: nếu `UserId` đang là người dùng khác, kết nối rời nhóm của người dùng đó trước.
+- `UnmapUserAsync` xóa kết nối khỏi nhóm, rồi xóa `connection.UserId` nếu nó vẫn bằng `userId`. Nếu lời gọi registry thất bại hoặc bị hủy, `UserId` không thay đổi.
 
 ## Ví dụ sử dụng
 

@@ -100,7 +100,8 @@ public static class TimeSyncCalculator
 - **Công thức độ lệch đồng hồ**:
   - `SyncTimeAsync` gửi `TimeSync(ControlType.TIMESYNCREQUEST)` và chờ `TimeSync(ControlType.TIMESYNCRESPONSE)`.
   - Gọi `TimeSyncCalculator.CalculateOffsetMs(pong.Timestamp, rttMs)` để tính độ lệch đồng hồ đã được giới hạn.
-  - Khi `session.Options.TimeSyncEnabled` là `true`, cập nhật `session.Options.TimeOffsetMs` bằng Trung bình động lũy tiến (EMA) (`(TimeOffsetMs * 0.9) + (offset * 0.1)`) và trả về `(RttMs, AdjustedMs: session.Options.TimeOffsetMs)`; khi là `false`, `AdjustedMs` bằng `0`. Yêu cầu được gửi với `WithEncrypt(false)`.
+  - Khi `session.Options.TimeSyncEnabled` là `true`, dịch đồng hồ của SDK một phần mười độ lệch đo được (`offset * 0.1`), cộng cùng bước đó vào `session.Options.TimeOffsetMs` và trả về bước đó trong `AdjustedMs`; khi là `false`, `AdjustedMs` bằng `0`. Yêu cầu được gửi với `WithEncrypt(false)`.
+  - `CalculateOffsetMs` ném `ArgumentException` khi timestamp nằm ngoài khoảng chấp nhận, RTT âm hoặc không hữu hạn, hoặc một giới hạn không dương. `SyncTimeAsync` báo timestamp bị từ chối dưới dạng `NetworkException`.
 
 ### 4. `ControlExtensions` (`NewControl`, `SendControlAsync`, `AwaitControlAsync`)
 

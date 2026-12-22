@@ -8,7 +8,7 @@ package: Nalix.Abstractions
 `Nalix.Abstractions` là nền tảng **cấp 0** của hệ sinh thái Nalix. Nó không có phụ thuộc gói bên ngoài nào và định nghĩa các interface dùng chung, kiểu giá trị, attribute và ngoại lệ được mọi máy chủ, client và assembly contract dùng chung sử dụng.
 
 :::tip[Roslyn Analyzers & Source Generator đi kèm]
-Gói NuGet `Nalix.Abstractions` đóng gói sẵn `Nalix.Analyzers.dll`, `Nalix.Analyzers.CodeFixes.dll` và `Nalix.Analyzers.Generators.dll` dưới `analyzers/dotnet/cs`. Khi tham chiếu `Nalix.Abstractions` (trực tiếp hoặc gián tiếp), tự động kích hoạt tất cả 78 chẩn đoán lúc biên dịch (`NALIX001`–`NALIX110`) và cả 7 source generator.
+Gói NuGet `Nalix.Abstractions` đóng gói sẵn `Nalix.Analyzers.dll`, `Nalix.Analyzers.CodeFixes.dll` và `Nalix.Analyzers.Generators.dll` dưới `analyzers/dotnet/cs`. Khi tham chiếu `Nalix.Abstractions` (trực tiếp hoặc gián tiếp), tự động kích hoạt tất cả 87 chẩn đoán lúc biên dịch (`NALIX001`–`NALIX121`) và cả 7 source generator.
 :::
 
 ## Vị trí trong kiến trúc

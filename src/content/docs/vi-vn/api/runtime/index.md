@@ -62,7 +62,7 @@ flowchart TD
 
 ### 3. Tùy chọn cấu hình (`Nalix.Runtime.Options`)
 
-- [DispatchOptions](../options/runtime/dispatch-options.md) — Giới hạn hàng đợi theo kết nối (`MaxPerConnectionQueue = 4096`), `DropPolicy` và `PriorityWeights`.
+- [DispatchOptions](../options/runtime/dispatch-options.md) — Giới hạn hàng đợi theo kết nối (`MaxPerConnectionQueue = 1024`), `DropPolicy` và `PriorityWeights`.
 - [PacketDispatchOptions và PacketDrainOptions](../options/runtime/packet-dispatch-options.md) — Số vòng lặp worker, ghim lõi CPU và ngân sách xả theo mỗi lần đánh thức.
 - [TokenBucketOptions](../options/network/token-bucket-options.md) — Dung lượng burst, tốc độ nạp, số shard và cửa sổ vi phạm mềm/cứng.
 - [DirectiveGuardOptions](../options/network/directive-guard-options.md) — Cooldown theo kết nối (`DefaultCooldownMs = 1000`) chặn các directive lỗi lặp lại.

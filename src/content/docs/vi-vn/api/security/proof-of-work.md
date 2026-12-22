@@ -22,16 +22,16 @@ Nalix có một hệ thống challenge-response Proof-of-Work (PoW) thích ứng
 
 ### 1. Độ khó thích ứng (`ConnectionGuard : IProofOfWorkPolicy`)
 
-`ConnectionGuard` tính `CurrentDifficulty` từ hai đầu vào được cấu hình trên `ConnectionQuotaOptions`:
+Khi `EnableAdaptiveMode` là `true`, `ConnectionGuard` tính `CurrentDifficulty` từ hai đầu vào được cấu hình trên `ConnectionQuotaOptions`; nếu không, độ khó giữ nguyên ở `AdaptivePowMinDifficulty` và không có PoW nào được yêu cầu:
 
 1. **Tốc độ kết nối EWMA (`EnableAdaptiveMode`)**:
    - `rate <= AdaptivePowStartRate` $\rightarrow$ `AdaptivePowMinDifficulty`
    - `rate >= AdaptivePowMaxRate` $\rightarrow$ `AdaptivePowMaxDifficulty`
    - Nội suy tuyến tính ở khoảng giữa.
 2. **PoW theo sức chứa (`EnableCapacityBasedPoW`)**:
-   - Kích hoạt tăng độ khó PoW khi số kết nối đang hoạt động vượt quá `CapacityPoWThreshold` (`0.0..1.0`, mặc định `0.75` của `MaxConnections`).
+   - Nhân hệ số theo tốc độ với mức số kết nối đang hoạt động vượt `CapacityPoWThreshold` (`0.0..1.0`, mặc định `0.5` của `MaxConnections`): `0` khi bằng hoặc dưới ngưỡng, `1` khi đầy sức chứa. Vì vậy cả tốc độ và tải đều phải cao thì độ khó mới tăng.
 
-Khi `CurrentDifficulty > AdaptivePowMinDifficulty`, `IsUnderAttack` trả về `true`.
+Khi `CurrentDifficulty > AdaptivePowMinDifficulty`, `IsUnderAttack` trả về `true`. Một challenge luôn có độ khó ít nhất là `1`, và máy chủ ngắt kết nối client có proof mang độ khó thấp hơn mức đang được yêu cầu.
 
 ### 2. Luồng challenge-response
 
@@ -100,8 +100,8 @@ long boundedSolution = ProofOfWorkSolver.SolveChallenge(
 | `AdaptivePowMaxDifficulty` | `24` | Độ khó PoW tối đa trong điều kiện bị flood (`0..32`). |
 | `AdaptivePowStartRate` | `10.0` | Tốc độ kết nối (kết nối/giây) mà tại đó bắt đầu tăng độ khó PoW. |
 | `AdaptivePowMaxRate` | `100.0` | Tốc độ kết nối (kết nối/giây) mà tại đó đạt `AdaptivePowMaxDifficulty`. |
-| `EnableCapacityBasedPoW` | `true` | Bật việc tăng độ khó PoW khi số kết nối đang hoạt động vượt `CapacityPoWThreshold`. |
-| `CapacityPoWThreshold` | `0.5` | Tỷ lệ kết nối đang hoạt động (`0.1..1.0` của `MaxConnections`) kích hoạt PoW theo sức chứa. |
+| `EnableCapacityBasedPoW` | `true` | Khi chế độ thích ứng được bật, chỉ tăng độ khó khi số kết nối đang hoạt động vượt `CapacityPoWThreshold`. |
+| `CapacityPoWThreshold` | `0.5` | Tỷ lệ kết nối đang hoạt động (`0.0..1.0` của `MaxConnections`) kích hoạt PoW theo sức chứa. |
 
 ## API liên quan
 

@@ -10,17 +10,19 @@ package: Nalix.Analyzers
 ## Ánh xạ mã nguồn
 
 - `analyzers/Nalix.Analyzers.Generators/PacketHandlerGenerator.cs`
+- `analyzers/Nalix.Analyzers.Generators/PacketHandlerGenerator.Emission.cs`
+- `analyzers/Nalix.Analyzers.Generators/PacketHandlerGenerator.Types.cs`
 - `analyzers/Nalix.Analyzers.Generators/Internal/GeneratorDiagnosticDescriptors.cs`
 
 ## Việc generator làm lúc biên dịch
 
 1. **Tìm controller**: Tìm mọi lớp cụ thể được đánh dấu `[PacketHandler]` và kiểm tra các method `[PacketOpcode]` của chúng.
 2. **Nối constructor và `[Inject]`**:
-   - Chọn constructor có thể truy cập (`public` hoặc `internal`) với nhiều tham số nhất để khởi tạo controller. Tham số `ConfigurationLoader` được lấy qua `ConfigurationManager.Instance.Get<TParam>()`, còn tham số service được lấy qua `InstanceManager.Instance.GetExistingInstance<TParam>()` (nếu không có thì dùng giá trị mặc định của tham số, hoặc ném `InvalidOperationException` nếu tham số là bắt buộc).
-   - Nếu controller khai báo field hoặc property có đánh dấu `[Inject]` (yêu cầu lớp controller được khai báo `partial`), generator sinh ra `<Controller>_Inject.g.cs` chứa `private void InitializeDependencies()` và gọi nó bên trong factory được sinh ra.
-3. **Biên dịch metadata**: Đọc `[PacketOpcode]`, `[PacketTimeout]`, `[PacketPermission]`, `[PacketEncryption]`, `[PacketRateLimit]` và `[PacketConcurrencyLimit]` trên mỗi method handler (với giá trị dự phòng ở mức controller), rồi tạo một descriptor `PacketMetadata` qua `PacketMetadataBuilder`.
-4. **Biên dịch delegate**: Sinh ra một lambda invoker có kiểu mạnh, ép `IPacketContext<TPacket>` sang `IPacketContext<TConcretePacket>`, lấy các tham số `[FromScope]` qua `ctx.Scope.GetRequiredService<TParam>()` (hoặc `ctx.Scope.GetService<TParam>()` khi kiểu tham số là `TParam?` nullable), rồi gọi handler mà không dùng reflection hay boxing.
-5. **Đăng ký Module Initializer**: Sinh ra `PacketHandlersGenerated.Initialize()` (`[ModuleInitializer]`) gọi `PacketHandlerRegistry.Register(typeof(TController), new TController_PacketHandlerCompiler())`.
+   - Dùng factory của controller được truyền vào lúc đăng ký (`WithHandler` / `MapHandlers`) để tạo một đối tượng controller dùng chung cho mọi handler instance của nó.
+   - Nếu controller khai báo field hoặc property có đánh dấu `[Inject]` (yêu cầu lớp controller được khai báo `partial`), generator sinh ra `<Controller>_Inject.g.cs` chứa `internal static void __InitializeDependencies()` và một `Instance` tĩnh được tạo bằng constructor không tham số, thay cho factory. Thành viên có giá trị khởi tạo giữ nguyên giá trị đó khi không có instance nào thuộc kiểu của nó được đăng ký.
+3. **Biên dịch metadata**: Đọc `[PacketOpcode]`, `[PacketTimeout]`, `[PacketPermission]`, `[PacketEncryption]`, `[PacketRateLimit]` và các attribute tùy chỉnh trên mỗi method handler, rồi sinh ra biểu thức `new PacketMetadata(...)`.
+4. **Biên dịch delegate**: Sinh ra một lambda invoker có kiểu mạnh, ép `IPacketContext<TPacket>` sang `IPacketContext<TConcretePacket>`, lấy các tham số `[FromScope]` qua `ctx.Scope.GetRequiredService<TParam>()` (hoặc `ctx.Scope.GetService<TParam>()` khi kiểu tham số là `TParam?` nullable), rồi gọi handler mà không dùng reflection. Nếu thiếu một service bắt buộc, `ValueTask` trả về sẽ ở trạng thái lỗi.
+5. **Đăng ký Module Initializer**: Sinh ra `PacketHandlerGenerated.Initialize()` (`[ModuleInitializer]`) gọi `PacketHandlerRegistry.Register(typeof(TController), new __Compiler_TController())`.
 
 ## Chữ ký handler được hỗ trợ
 
@@ -40,12 +42,12 @@ Tham số đầu tiên của method handler luôn phải là `IPacketContext<TPa
 - `void`
 - `Task`
 - `ValueTask`
-- `TResult` (ví dụ trả về một `IPacket` phản hồi, `string` hoặc `byte[]`)
+- `TResult` (ví dụ trả về một `IPacket` phản hồi hoặc `byte[]`)
 - `Task<TResult>`
 - `ValueTask<TResult>`
 - `IAsyncEnumerable<TElement>` (phản hồi streaming từ server tới client)
 
-Nội bộ, generator phân loại kiểu trả về của mỗi handler thành enum công khai `Nalix.Analyzers.Generators.HandlerReturnKind` (`Void`, `NonGenericValueTask`, `GenericValueTask`, `NonGenericTask`, `GenericTask`, `AsyncEnumerable`, `SyncValue`), hiển thị qua `HandlerMethodModel.ReturnKind`, và sinh ra một thân điều phối khác cho mỗi loại. Đây là chi tiết cài đặt nội bộ của generator, không phải API để bạn gọi.
+Nội bộ, generator phân loại kiểu trả về của mỗi handler thành enum công khai `PacketHandlerGenerator.HandlerReturnKind` (`Void`, `NonGenericValueTask`, `GenericValueTask`, `NonGenericTask`, `GenericTask`, `AsyncEnumerable`, `SyncValue`), hiển thị qua `HandlerMethodModel.ReturnKind`, và sinh ra một thân điều phối khác cho mỗi loại. Đây là chi tiết cài đặt nội bộ của generator, không phải API để bạn gọi.
 
 ## Ví dụ
 

@@ -38,17 +38,18 @@ public sealed class PacketRateLimitAttribute(
 | :--- | :--- | :---: | :--- |
 | `RequestsPerSecond` | `int` | — | Sustained refill rate in requests/sec (`<= 0` bypasses policy limits). |
 | `Burst` | `double` | `1.0` | Bucket capacity in tokens (`<= 0` is treated as an invalid hard lockout denial). |
-| `HardLockoutSeconds` | `int` | `-1` | Hard lockout duration in seconds when soft violations escalate (`<= 0` falls back to `TokenBucketOptions.HardLockoutSeconds`). |
+| `HardLockoutSeconds` | `int` | `-1` | Hard lockout duration in seconds when soft violations escalate (a negative value falls back to `TokenBucketOptions.HardLockoutSeconds`; `0` turns the hard lockout off for this handler). |
 | `MaxSoftViolations` | `int` | `-1` | Soft violations before escalating to hard lockout (`<= 0` falls back to `TokenBucketOptions.MaxSoftViolations`). |
-| `PolicyId` | `string?` | `null` | Optional shared policy group identifier. Handlers sharing the same `PolicyId` share the same per-IP token bucket across opcodes. |
+| `PolicyId` | `string?` | `null` | Optional shared policy group identifier. Handlers sharing the same `PolicyId` share the same token bucket across opcodes, per IP or per connection depending on `TokenBucketOptions.Partition`. |
 
 ## How `RateLimitMiddleware` & `PolicyRateLimiter` Work Together
 
 `RateLimitMiddleware` (`[MiddlewareOrder(50)] [MiddlewareStage(MiddlewareStage.Inbound)]`) inspects `context.Attributes.RateLimit`:
 
 - **When `[PacketRateLimit]` is present**: Calls `_policy.Evaluate(context)`.
-- **When `[PacketRateLimit]` is absent**: Calls `_global.Evaluate(context.Connection.NetworkEndpoint)` using the global endpoint `TokenBucketLimiter`.
-- **On Denial (`!decision.Allowed`)**: If `DirectiveGuard.TryAcquire` permits (using `RuntimeConnectionState.InboundDirectiveRateLimitedLastSentAtMs`), sends `Directive(ControlType.FAIL, ProtocolReason.RATE_LIMITED, ProtocolAdvice.RETRY, sequenceId, ControlFlags.IS_TRANSIENT, arg0: OpCode, arg1: (uint)decision.RetryAfterMs, arg2: decision.Credit)`.
+- **When `[PacketRateLimit]` is absent**: Calls `_global.Evaluate(context.Connection.NetworkEndpoint)` using the global endpoint `TokenBucketLimiter`. A connection without an endpoint is denied with `SoftThrottle` (`RetryAfterMs = 1000`).
+- **With `TokenBucketOptions.Partition = RateLimitPartition.Connection`**: Both paths evaluate a bucket owned by the connection, then an optional per-IP aggregate bucket (`EndpointAggregateMultiplier`). See [Token Bucket Options](../../options/network/token-bucket-options.md).
+- **On Denial (`!decision.Allowed`)**: If `DirectiveGuard.TryAcquire` permits (using `RuntimeConnectionState.InboundDirectiveRateLimitedLastSentAtMs`), sends `Directive(ControlType.FAIL, ProtocolReason.RATE_LIMITED, ProtocolAdvice.RETRY, sequenceId, ControlFlags.IS_TRANSIENT, arg0: OpCode, arg1: (uint)decision.RetryAfterMs, arg2: decision.Credit)`. It is encrypted only when the handler requires encryption and the connection has a session key.
 
 ## Zero-Allocation `ScopedEndpoint` & Direct State Caching
 
@@ -65,7 +66,7 @@ flowchart TD
 
 To avoid allocations and hash table lookups on the packet hot path:
 
-1. **Composite Key (`ScopedEndpoint`)**: Isolates buckets by `(PolicyId ?? OpCode, Remote IP Address)` (ignoring remote port to prevent port-rotation bypass).
+1. **Composite Key (`ScopedEndpoint`)**: Isolates buckets by `(PolicyId ?? OpCode, Remote IP Address)` (ignoring remote port to prevent port-rotation bypass), plus `ConnectionId` with `RateLimitPartition.Connection`.
 2. **Per-Connection Cache (`connection.RateLimitCache`)**: The `ScopedEndpoint` for a given `OpCode` is allocated once per connection and stored in `connection.RateLimitCache`.
 3. **Direct `EndpointState` Reference (`ScopedEndpoint.CachedState`)**: On the first evaluation, `TokenBucketLimiter` caches the resolved `EndpointState` reference and `Generation` directly on `ScopedEndpoint`. Subsequent packets on that connection bypass the shard `ConcurrentDictionary` lookup entirely!
 

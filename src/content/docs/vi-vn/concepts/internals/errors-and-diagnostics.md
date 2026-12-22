@@ -47,7 +47,7 @@ Middleware có thể chặn gói tin và trả về directive lỗi trước khi
 Nếu client cố gửi một opcode mà họ không được phép dùng:
 
 - **Lý do:** `UNAUTHORIZED`
-- **Metadata:** `arg2` chứa giá trị opcode bị từ chối.
+- **Metadata:** `arg0` chứa giá trị opcode bị từ chối.
 
 ### RateLimitMiddleware
 
@@ -79,16 +79,14 @@ Một số lỗi xảy ra trong quá trình thiết lập kết nối ban đầu
 
 ### Từ chối handshake
 
-Lỗi trong quá trình handshake dùng gói `Handshake` với `Stage = ERROR`.
+Server từ chối handshake bằng một gói `Control` kiểu `ERROR` mang theo lý do, rồi đóng kết nối (trừ `POW_REQUIRED`).
 
 | Lý do | Ý nghĩa |
 | :--- | :--- |
-| `STATE_VIOLATION` | Client cố thực hiện handshake trên một kết nối đã được xác thực. |
-| `UNEXPECTED_MESSAGE` | Nhận gói handshake không đúng thứ tự với giai đoạn hiện tại. |
-| `MALFORMED_PACKET` | Gói handshake không thể phân tích (dữ liệu bị hỏng nhị phân). |
-| `DECRYPTION_FAILED` | Không giải mã được bằng chứng hoặc payload mật mã. |
-| `SIGNATURE_INVALID` | Xác minh chữ ký handshake thất bại. |
-| `CHECKSUM_FAILED` | Kiểm tra toàn vẹn của khung handshake thất bại. |
+| `STATE_VIOLATION` | Kết nối đã hoàn tất handshake, hoặc một gói handshake đến sai thứ tự. |
+| `DECRYPTION_FAILED` | Khóa trong `SessionInit` bị từ chối hoặc việc thỏa thuận khóa thất bại. |
+| `SIGNATURE_INVALID` | Bằng chứng trong `SessionProof` không vượt qua xác minh. |
+| `POW_REQUIRED` | Máy chủ yêu cầu [Proof-of-Work](../../api/security/proof-of-work.md) trước khi tiếp tục; kết nối vẫn mở. |
 
 ### Từ chối khôi phục session
 
@@ -96,10 +94,10 @@ Lỗi trong quá trình tiếp tục session dùng gói `SessionResume` với `S
 
 | Lý do | Ý nghĩa |
 | :--- | :--- |
-| `SERVICE_UNAVAILABLE` | Tính năng tiếp tục session bị tắt hoặc kho lưu trạng thái không khả dụng. |
-| `STATE_VIOLATION` | Chuyển trạng thái không hợp lệ khi tiếp tục (ví dụ tiếp tục một session không tồn tại). |
-| `TOKEN_REVOKED` | Token tiếp tục đã bị thu hồi rõ ràng. |
-| `SESSION_EXPIRED` | Trạng thái session đã hết hạn và không thể khôi phục. |
+| `SERVICE_UNAVAILABLE` | Tính năng tiếp tục session không được bật trên máy chủ. |
+| `STATE_VIOLATION` | Kết nối đã hoàn tất handshake hoặc đã tiếp tục session. |
+| `MALFORMED_PACKET` | Yêu cầu tiếp tục session không vượt qua kiểm tra hợp lệ. |
+| `SESSION_EXPIRED` | Session không tồn tại, đã hết hạn hoặc đã được tiếp tục, hoặc bằng chứng không hợp lệ. |
 
 ---
 

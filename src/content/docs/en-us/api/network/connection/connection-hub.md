@@ -54,11 +54,11 @@ flowchart TD
 | `RegisterConnection` | `public void RegisterConnection(IConnection connection)` | Registers `connection`, sets `ConnectionAttributes.OwnerHub`, and subscribes to `connection.ConnectionClosed`. Throws `ObjectDisposedException` if the hub is disposed or `InternalErrorException` on duplicate `ConnectionId`. |
 | `UnregisterConnection` | `public void UnregisterConnection(IConnection connection)` | Removes `connection` from its shard and endpoint index, detaches `ConnectionClosed`, and fires `ConnectionUnregistered`. |
 | `GetConnection(ulong)` | `public IConnection? GetConnection(ulong id)` | $O(1)$ shard lookup by 64-bit `ConnectionId`. |
-| `GetConnection(ReadOnlySpan<byte>)` | `public IConnection? GetConnection(ReadOnlySpan<byte> id)` | Reads an 8-byte little-endian `ulong` (`BinaryPrimitives.ReadUInt64LittleEndian(id)`) and looks up the connection (for callers that hold the 8 raw bytes of an identifier). |
+| `GetConnection(ReadOnlySpan<byte>)` | `public IConnection? GetConnection(ReadOnlySpan<byte> id)` | Reads an 8-byte little-endian `ulong` (`BinaryPrimitives.ReadUInt64LittleEndian(id)`) and looks up the connection (for callers that hold the 8 raw bytes of an identifier). Returns `null` when `id` is not exactly 8 bytes long. |
 | `ListConnections()` | `public IReadOnlyCollection<IConnection> ListConnections()` | Returns a point-in-time snapshot of all active connections. |
 | `ListConnections(INetworkEndpoint)` | `public IReadOnlyCollection<IConnection> ListConnections(INetworkEndpoint networkEndpoint)` | Returns active connections matching `networkEndpoint` via the secondary IP index. |
 | `GenerateReport` / `WriteReportData` | `public string GenerateReport()` / `public void WriteReportData(Utf8JsonWriter writer)` | Emits connection counts, shard count, ingress/egress B/s, cipher/permission breakdowns, `AsyncCallback` queue stats, and `TimingWheel` stats. |
-| `Dispose` | `public void Dispose()` | Stops the throughput task and disposes all registered connections in parallel (`ConnectionHubOptions.ParallelDisconnectDegree`). |
+| `Dispose` | `public void Dispose()` | Stops the throughput task, then unregisters and disposes all registered connections in parallel (`ConnectionHubOptions.ParallelDisconnectDegree`), raising `ConnectionUnregistered` for each. |
 
 ## Broadcasting & Group Multicast (`IConnectionBroadcaster`)
 
