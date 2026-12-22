@@ -35,7 +35,7 @@ const THEME_CSS = `
   .labelText, .labelText > tspan, .loopText, .loopText > tspan, .sectionTitle, .sectionTitle > tspan { fill: var(--text-secondary) !important; stroke: none !important; }
   .loopLine { stroke: var(--diagram-line) !important; }
   .packetBlock { fill: var(--diagram-node) !important; stroke: var(--diagram-node-border) !important; }
-  .packetLabel { fill: var(--text-primary) !important; } .packetByte { fill: var(--text-secondary) !important; }
+  .packetLabel { fill: var(--text-primary) !important; font-size: 10.5px !important; } .packetByte { fill: var(--text-secondary) !important; }
 `;
 
 const CONFIG: MermaidConfig = {
