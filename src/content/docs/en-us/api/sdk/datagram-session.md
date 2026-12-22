@@ -25,7 +25,7 @@ package: Nalix.SDK
 
 ## How a Session Is Established
 
-The diagram shows the client session lifecycle; the transition labels name the call or event that causes each step (`DatagramSession.cs:118-242`, `DatagramEngineState.cs`). The server half of the ticket exchange is described in [UDP Listener (Server)](../network/datagram-listener.md).
+The diagram shows the client session lifecycle; the transition labels name the call or event that causes each step (`DatagramSession.cs:127-262`, `DatagramEngineState.cs`). The server half of the ticket exchange is described in [UDP Listener (Server)](../network/datagram-listener.md).
 
 ```mermaid
 stateDiagram-v2
@@ -40,9 +40,9 @@ stateDiagram-v2
     Draining --> Idle: engine closed, Teardown
 ```
 
-`Idle` is the session with no socket and no engine; `Pending`, `Established` and `Draining` are the engine's own states. Every failure in `ConnectAsync` runs `Teardown` and throws `NetworkException` (`DatagramSession.cs:201-206`). There is no automatic reconnect: calling `ConnectAsync` again tears down what is left (`DatagramSession.cs:130`) and requests a fresh ticket.
+`Idle` is the session with no socket and no engine; `Pending`, `Established` and `Draining` are the engine's own states. Every failure in `ConnectAsync` runs `Teardown` and throws `NetworkException` (`DatagramSession.cs:221-226`). There is no automatic reconnect: calling `ConnectAsync` again tears down what is left (`DatagramSession.cs:145`) and requests a fresh ticket.
 
-1. `ConnectAsync` requests a `DatagramTicket` over the stream session (`RequestOptions.WithTimeout(Math.Max(1000, Options.ConnectTimeoutMillis))`). A refusal (`response.Reason != ProtocolReason.NONE`) throws `NetworkException("The server refused the datagram ticket: ...")`.
+1. `ConnectAsync` requests a `DatagramTicket` over the stream session with a timeout of `Options.ConnectTimeoutMillis`, but at least `1000` ms (`0` = no timeout). A refusal (`response.Reason != ProtocolReason.NONE`) throws `NetworkException("The server refused the datagram ticket: ...")`.
 2. It resolves `host` (default: the stream session's `Options.Address`), connects a UDP `Socket` to `port` (default: `Ticket.Port`), and sets `DontFragment` when the platform allows it.
 3. It creates a `ChaCha20Poly1305DatagramProtection` from `State.Secret`, the ticket's `ConnectionId` and `Nonce`, and starts a `DatagramEngine` configured from the ticket (`ChannelCount`, `IdleTimeoutMs`, `MaxMessageSize`, `ReceiveBufferBytes`, `ChannelReceiveBufferBytes`).
 4. It waits until the server authenticated the first datagram, at most `Ticket.ExpiresInSeconds` seconds, otherwise throws `NetworkException("The datagram session was not established before the ticket expired.")`.
@@ -51,7 +51,7 @@ Every datagram is sealed with ChaCha20-Poly1305 by the session, so frames are **
 
 ## Send and Receive Path
 
-The diagram follows one message out through the engine to the UDP socket and one datagram back to `OnMessageReceived` (`DatagramSession.cs:294-313`, `354-370`, `377-419`, `446-536`, `596-650`).
+The diagram follows one message out through the engine to the UDP socket and one datagram back to `OnMessageReceived` (`DatagramSession.cs:292-328`, `419-434`, `442-497`, `523-604`, `651-729`).
 
 ```mermaid
 flowchart LR

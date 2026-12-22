@@ -101,7 +101,7 @@ flowchart TD
 | `Dropped` | `long` | Tổng số callback bị từ chối do áp lực toàn cục, theo IP hoặc của ThreadPool từ trước đến nay. |
 | `SlowCallbacks` | `long` | Tổng số callback có thời gian thực thi vượt `MaxCallbackExecutionMs` từ trước đến nay. |
 | `FairnessCollisions` | `long` | Tổng số va chạm bucket băm được phát hiện trong các bản đồ công bằng theo IP từ trước đến nay. |
-| `FairnessEvictions` | `long` | Tổng số lần loại bỏ bucket công bằng khi các slot rảnh được thu hồi từ trước đến nay. |
+| `FairnessEvictions` | `long` | Tổng số callback bị từ chối vì không còn slot trống cho endpoint của chúng trong 12 slot được dò ở bản đồ công bằng theo IP. |
 
 ## Ví dụ cấu hình INI
 

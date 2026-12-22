@@ -71,7 +71,7 @@ flowchart TD
 | `GetOrCreateInstance<T>` | `public T GetOrCreateInstance<T>(params object?[] args) where T : class` | Returns the cached `T` instance or creates and caches a new one using its `[Injectable]` activator (when `args.Length > 0`, delegates to `GetOrCreateInstance(typeof(T), args)` and enforces `Lockdown()`). |
 | `GetOrCreateInstance` | `public object GetOrCreateInstance(Type type, params object?[] args)` | Non-generic resolution/creation by `Type` (uses `ActivatorKey` signature caching when `args` are provided; throws `InvalidOperationException` if `Lockdown()` is active). |
 | `CreateInstance` | `public object CreateInstance(Type type, params object?[] args)` | Creates a new instance via its `[Injectable]` activator without caching it. |
-| `CreateInstanceWithInjection<T>` | `public T CreateInstanceWithInjection<T>() where T : class` | Creates a new uncached instance of `T` by selecting the greediest public constructor whose parameters can all be resolved from `_instanceCache`. |
+| `CreateInstanceWithInjection<T>` | `public T CreateInstanceWithInjection<T>() where T : class` | Creates a new uncached instance of `T` by selecting the greediest public constructor whose parameters can all be resolved from `_instanceCache`. Options parameters (types deriving from `ConfigurationLoader`) are read from the configuration instead. |
 | `CreateInstanceWithInjection` | `public object CreateInstanceWithInjection(Type type)` | Non-generic greedy constructor injection overload. |
 | `HasInstance<T>` | `public bool HasInstance<T>()` | Returns `true` if `typeof(T)` is currently in `_instanceCache`. |
 

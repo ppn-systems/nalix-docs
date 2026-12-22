@@ -15,8 +15,9 @@ package: Nalix.Network
 - `src/Nalix.Network/Options/ConnectionQuotaOptions.cs`
 - `src/Nalix.Network/RateLimiting/Connection.Guard.cs`
 - `src/Nalix.Network/RateLimiting/Connection.Guard.Slot.cs`
-- `src/Nalix.Network/RateLimiting/Connection.Guard.Subnet.cs`
 - `src/Nalix.Network/RateLimiting/Connection.Guard.Cleanup.cs`
+- `src/Nalix.Network/Internal/Security/SubnetQuotaTracker.cs`
+- `src/Nalix.Network/Internal/Security/EvictionSampler.cs`
 
 ## Tham chiếu đầy đủ các thuộc tính
 
@@ -28,14 +29,14 @@ package: Nalix.Network
 | :--- | :--- | ---: | :--- | :--- |
 | `MaxConnectionsPerIpAddress` | `int` | `10` | `[ValueRange(1, 10_000)]` | Số kết nối đang hoạt động đồng thời tối đa cho phép từ một địa chỉ IP phía xa. |
 | `ExemptLoopback` | `bool` | `true` | — | Miễn giới hạn theo IP/subnet, cửa sổ tốc độ và tự động cấm đối với client loopback (`127.0.0.0/8`, `::1`, `::ffff:127.x.x.x`) (`ConnectionGuardOptions.MaxConnections` vẫn được áp dụng). |
-| `MaxTrackedEndpoints` | `int` | `50_000` | `[ValueRange(-1, 10_000_000)]` | Trần cứng số mục IP được theo dõi trong `ConnectionGuard` (`-1` = không giới hạn; khi đầy sẽ loại bỏ theo lấy mẫu ngẫu nhiên $O(1)$). |
+| `MaxTrackedEndpoints` | `int` | `50_000` | `[ValueRange(-1, 10_000_000)]` | Giới hạn số mục IP được theo dõi trong `ConnectionGuard`, đồng thời áp dụng cho từng bản đồ subnet IPv4 và IPv6 (`-1` = không giới hạn). Khi đầy, mục mới loại bỏ một mục rảnh tìm được bằng lấy mẫu $O(1)$; nếu mẫu không có mục nào như vậy, mục mới vẫn được thêm. |
 | `MaxConnectionsPerWindow` | `int` | `10` | `[ValueRange(1, 10_000_000)]` | Số lần thử kết nối tối đa từ một IP trong `ConnectionRateWindow` trước khi kích hoạt cấm. |
 | `ConnectionRateWindow` | `TimeSpan` | `00:00:05` (`5s`) | `[DurationRange("00:00:01", "00:10:00")]` | Độ dài cửa sổ trượt dùng để đếm số lần thử kết nối gần đây theo IP và theo subnet. |
 | `MaxConnectionsPerSubnet` | `int` | `50` | `[ValueRange(1, 100_000)]` | Số kết nối đồng thời tối đa cho phép từ một subnet `/24` (IPv4) hoặc `/48` (IPv6). |
 | `MaxSubnetConnectionsPerWindow` | `int` | `100` | `[ValueRange(1, 10_000_000)]` | Số lần thử kết nối tối đa từ một subnet `/24` hoặc `/48` trong `ConnectionRateWindow`. |
 | `CleanupInterval` | `TimeSpan` | `00:01:00` (`1m`) | `[DurationRange("00:00:01", "01:00:00")]` | Chu kỳ của tác vụ dọn dẹp định kỳ `"conn.limit"`, dùng để xóa các mục endpoint không hoạt động. |
 | `InactivityThreshold` | `TimeSpan` | `00:05:00` (`5m`) | `[DurationRange("00:00:01", "1.00:00:00")]` | Thời gian rảnh sau đó một mục endpoint không còn kết nối sẽ đủ điều kiện để dọn dẹp. |
-| `MaxCleanupKeysPerRun` | `int` | `0` | `[ValueRange(0, 10_000_000)]` | Số khóa endpoint tối đa được quét trong mỗi chu kỳ dọn dẹp (`0` tự động co giãn theo một tỷ lệ phần trăm số mục đang theo dõi). |
+| `MaxCleanupKeysPerRun` | `int` | `0` | `[ValueRange(0, 10_000_000)]` | Số mục endpoint tối đa bị xóa trong mỗi chu kỳ dọn dẹp (`0` = một phần tư số mục đang theo dõi, ít nhất là `1000`). |
 | `DailyResetTimeOffset` | `TimeSpan` | `00:00:00` | `[DurationRange("-14:00:00", "14:00:00")]` | Độ lệch UTC dùng để xác định thời điểm bắt đầu ngày khi đặt lại giới hạn kết nối hằng ngày. |
 
 ### 2. Phát hiện kết nối bùng phát và tồn tại ngắn
@@ -60,6 +61,8 @@ package: Nalix.Network
 | `AdaptivePowMaxRate` | `int` | `100` | `[ValueRange(10, 10_000_000)]` | Tốc độ kết nối EWMA (lần thử/giây) mà tại đó tỷ lệ theo tốc độ của PoW đạt `1.0`. |
 | `EnableCapacityBasedPoW` | `bool` | `true` | — | Kết hợp tỷ lệ theo tốc độ với tỷ lệ theo sức chứa máy chủ (`finalScale = rateScale * capacityScale`). |
 | `CapacityPoWThreshold` | `double` | `0.5` | `[ValueRange(0.0, 1.0)]` | Hệ số tải kết nối toàn cục (`0.5` = 50% của `MaxConnections`) mà dưới ngưỡng này `capacityScale` vẫn bằng `0.0`. |
+
+`Validate()` chạy `this.ValidateDataAnnotations()` và còn ném `ValidationException` khi `AdaptivePowMinDifficulty` lớn hơn `AdaptivePowMaxDifficulty` (cho phép hai giá trị bằng nhau).
 
 ## API liên quan
 

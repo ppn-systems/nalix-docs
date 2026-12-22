@@ -107,8 +107,8 @@ Loaded from the `[Serialization]` section of `server.ini` via `ConfigurationMana
 
 | Shape | Wire Encoding | Guardrail |
 |---|---|---|
-| **Unmanaged value** | Raw little-endian / unaligned bytes (`sizeof(T)`). | Reader requires at least `sizeof(T)` remaining bytes. |
-| **Array / Collection** | 4-byte `int` element count (`SerializerBounds.Null = -1` for `null`, `0` for empty) followed by elements. | Count must not exceed `SerializationOptions.MaxArrayLength`. |
+| **Unmanaged value** | Raw little-endian / unaligned bytes (`sizeof(T)`). | Reader requires at least `sizeof(T)` remaining bytes. Any non-zero `bool` byte reads as `true`; a `decimal`, `DateTime`, `DateTimeOffset`, `DateOnly`, or `TimeOnly` outside its valid range is rejected, also inside collections. |
+| **Array / Collection** | 4-byte `int` element count (`SerializerBounds.Null = -1` for `null`, `0` for empty) followed by elements. | Count must not exceed `SerializationOptions.MaxArrayLength`; `string[]` and buffer leases are also checked on write. |
 | **`string`** | 4-byte `int` UTF-8 byte length (`SerializerBounds.Null = -1` for `null`, `0` for `""`) followed by UTF-8 bytes. | Byte length must not exceed `SerializationOptions.MaxStringLength`. |
 | **`enum`** | Encoded as its underlying integral type (`byte`, `sbyte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`) via `EnumFormatter<T>`. | Zero boxing via `Unsafe.As`. |
 

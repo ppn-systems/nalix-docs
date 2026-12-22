@@ -21,7 +21,7 @@ Loaded from the `[Dispatch]` section of `default.ini` via `ConfigurationManager.
 
 | Property | Type | Default | Validation | Description |
 | :--- | :--- | :---: | :--- | :--- |
-| `MaxPerConnectionQueue` | `int` | `4096` | `[ValueRange(0, 1_048_576)]` | Maximum queued packets allowed for a single connection (`0` = unlimited, not recommended for production). |
+| `MaxPerConnectionQueue` | `int` | `1024` | `[ValueRange(0, 1_048_576)]` | Maximum queued packets allowed for a single connection (`0` = unlimited, not recommended for production). |
 | `DropPolicy` | `DropPolicy` | `DropPolicy.DropNewest` | `[AllowedEnum]` | Overflow strategy when a connection's queue reaches `MaxPerConnectionQueue` (`DropNewest`, `DropOldest`, `Coalesce`, or `Block`). |
 | `BlockTimeout` | `TimeSpan` | `1000 ms` (`00:00:01`) | `>= TimeSpan.Zero` | Maximum wait duration for blocking `Push` calls when `DropPolicy == DropPolicy.Block` (`PacketDispatchChannel.HandlePacket` uses `noBlock: true`). |
 | `PriorityWeights` | `string` | `"1,2,4,8,16"` | Exactly 5 positive comma-separated `int` values | Weighted round-robin budgets for `[NONE, LOW, MEDIUM, HIGH, URGENT]`. |

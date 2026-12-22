@@ -320,7 +320,7 @@ public class ProtocolBenchmarks
 
 - [x] Use `struct` or pooled `class` for packets.
 - [x] Use `IPacketContext<T>` to leverage frame-level pooling.
-- [x] Annotate controllers with `[PacketController]`.
+- [x] Annotate controllers with `[PacketHandler]`.
 - [x] Use `[PacketOpcode]` for zero-reflection routing.
 - [x] Use SIMD primitives (`Bytes32`) for security checks.
 - [x] Return `ValueTask` from handlers.

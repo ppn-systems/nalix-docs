@@ -100,7 +100,7 @@ public override void ProcessMessage(object? sender, IConnectionEventArgs args)
 **Kiểm tra trước**
 
 - method handler được gắn attribute tùy chỉnh
-- class `[PacketController]` chứa handler được đăng ký bằng `MapHandlers<T>()`
+- class `[PacketHandler]` chứa handler được đăng ký bằng `MapHandlers<T>()`
 - source generator `PacketHandlerGenerator` đã chạy thành công lúc build
 
 Các attribute tùy chỉnh trên method handler được source generator thu thập lúc biên dịch và lưu trong `PacketMetadata.CustomAttributes`. Nếu generator không xử lý controller, attribute sẽ không có sẵn lúc chạy.

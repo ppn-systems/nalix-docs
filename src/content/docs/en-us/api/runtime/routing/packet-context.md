@@ -60,7 +60,7 @@ stateDiagram-v2
 
 - `Create<TConcrete, TBase>(PacketContext<TBase> baseContext, TConcrete concretePacket)` rents a `PacketContext<TConcrete>` from `ObjectPoolManager.Shared` and initializes it with the base context's connection, attributes, `EncryptedOnWire`, `CancellationToken` and `Scope`. It uses `ownsPacket: false`, so the base context keeps ownership of the packet.
 - `Return<TConcrete>(PacketContext<TConcrete> bridgeContext)` disposes the bridge context back to the pool without disposing the borrowed packet.
-- `WrapStream<TConcrete, TChunk>(IAsyncEnumerable<TChunk> source, PacketContext<TConcrete> bridgeContext)` keeps the bridge context rented until the stream is fully consumed or its enumerator is disposed, so a streaming handler does not read a context that was already returned to the pool.
+- `WrapStream<TConcrete, TChunk>(IAsyncEnumerable<TChunk> source, PacketContext<TConcrete> bridgeContext)` keeps the bridge context rented until the stream is fully consumed or its enumerator is disposed, so a streaming handler does not read a context that was already returned to the pool. The dispatcher's cancellation (handler timeout, shutdown) reaches `source`.
 
 ## Related APIs
 

@@ -54,8 +54,9 @@ sequenceDiagram
    - `/healthz`, `/health`, `/livez`, `/readyz`, `/startupz`, `/ping` $\rightarrow$ `200 OK` (`Healthy`)
    - `/version` $\rightarrow$ `200 OK` JSON (`{"name":"Nalix","version":"1.0.0","status":"running"}`) và `/metrics` $\rightarrow$ `200 OK` định dạng văn bản Prometheus (`nalix_active_connections`): cả hai chỉ được đăng ký **khi** `NetworkWebSocketOptions.DevOpsBearerToken` không rỗng (đóng khi thiếu cấu hình) và yêu cầu `Authorization: Bearer <token>`; nếu không, listener trả `401 Unauthorized` kèm `WWW-Authenticate: Bearer`.
 3. **Kiểm soát Origin chống CSWSH**: Kiểm tra header `Origin` qua `NetworkWebSocketOptions.IsOriginAllowed(origin)` trước khi gửi `101 Switching Protocols`. Yêu cầu bị từ chối sẽ nhận `HTTP/1.1 403 Forbidden` và kết nối bị đóng ngay.
-4. **Forwarded header ở tầng L7 (`ForwardedHeadersOptions`)**: Khi `ForwardedHeadersOptions.Enabled = true`, lấy IP client thật từ `CF-Connecting-IP`, `X-Real-IP` hoặc `X-Forwarded-For` (được chọn theo `ForwardedHeadersOptions.ClientIpHeader`, mặc định `Auto`) (áp dụng `TrustedProxyOptions` khi `RequireTrustedProxy = true`) và chuyển slot `ConnectionGuard` từ IP của proxy sang IP client thật.
+4. **Forwarded header ở tầng L7 (`ForwardedHeadersOptions`)**: Khi `ForwardedHeadersOptions.Enabled = true`, lấy IP client thật từ `CF-Connecting-IP`, `X-Real-IP` hoặc `X-Forwarded-For` (được chọn theo `ForwardedHeadersOptions.ClientIpHeader`, mặc định `Auto`) (áp dụng `TrustedProxyOptions` khi `RequireTrustedProxy = true`) và chuyển slot `ConnectionGuard` từ IP của proxy sang IP client thật. Các HTTP route cũng kiểm tra client được chuyển tiếp: client bị cấm hoặc nằm trong danh sách đen nhận `403 Forbidden`.
 5. **Tắt êm (graceful shutdown)**: Listener theo dõi các instance `WebSocketConnection` đang sống; `Deactivate` đóng từng kết nối bằng khung đóng `EndpointUnavailable` (1001) (chờ trong một khoảng thời gian có giới hạn cho các bắt tay đóng) trước khi hủy, vì việc hủy sẽ ngắt các socket. Một lần nâng cấp (upgrade) hoàn tất đúng lúc `Deactivate` đang chạy cũng bị đóng bằng chính khung 1001 đó ngay khi được theo dõi, nên không kết nối nào còn mở sau khi tắt (`TrackLiveConnection`). Xem [Kết nối WebSocket](./websocket-connection.md).
+6. **Yêu cầu bị từ chối**: Listener trả về lỗi HTTP trước khi đóng socket: `400` với yêu cầu sai định dạng, `404` với đường dẫn upgrade hoặc route mà nó không phục vụ, `413` khi header cùng phần body đã khai báo không vừa trong `NetworkWebSocketOptions.MaxUpgradeRequestSize`, `426 Upgrade Required` kèm `Sec-WebSocket-Version: 13` với phiên bản WebSocket không được hỗ trợ, và `503` khi đạt tới `NetworkWebSocketOptions.MaxPendingUpgrades`.
 
 ---
 
@@ -135,7 +136,7 @@ Thuê buffer từ `BufferLease.ByteArrayPool` (dung lượng tối đa của bod
 
 | Thành phần | Chữ ký | Mô tả |
 | :--- | :--- | :--- |
-| `StatusCode` | `public int StatusCode { get; set; }` | Mã trạng thái HTTP (mặc định `200`). |
+| `StatusCode` | `public int StatusCode { get; set; }` | Mã trạng thái HTTP (mặc định `200`). `204` và `304` được gửi không kèm body; giá trị ngoài `200..599` được gửi thành `500`. |
 | `ContentType` | `public ReadOnlySpan<byte> ContentType { readonly get; set; }` | Byte của header `Content-Type` (mặc định `"text/plain; charset=utf-8"u8`). |
 | `WrittenCount` | `public int WrittenCount { get; }` | Số byte body đã ghi cho đến nay. |
 | `WrittenSpan` | `public readonly ReadOnlySpan<byte> WrittenSpan { get; }` | Body phản hồi đã ghi dưới dạng span byte chỉ đọc. |

@@ -160,13 +160,13 @@ Each direction has its own secret chain and key phase (`ChaCha20Poly1305Datagram
 | `destination` size | At least `plaintext.Length + TagSize`, otherwise `ArgumentOutOfRangeException` (`ChaCha20Poly1305DatagramProtection.cs:76`). It must not overlap `plaintext` (`IDatagramProtection.cs:35-36`). |
 | Opened input | `ciphertextAndTag`: ciphertext followed by the 16-byte tag (`ChaCha20Poly1305DatagramProtection.cs:160,171-172`). |
 
-The protection does not build the header itself. `DatagramEngine` writes the 13-byte `DatagramHeader` into the start of the datagram, passes it as `header`, and seals the payload into the rest (`DatagramEngine.cs:394-395`). That header is `u8 Flags (Version 7..4 | KeyPhase 3 | reserved 2..0) · u64 LE ConnectionId · u32 LE PacketNumber (low 32 bits)` (`DatagramHeader.cs:11,15`), so the on-wire datagram is:
+The protection does not build the header itself. `DatagramEngine` writes the 13-byte `DatagramHeader` into the start of the datagram, passes it as `header`, and seals the payload into the rest (`DatagramEngine.cs:422-423`). That header is `u8 Flags (Version 7..4 | KeyPhase 3 | reserved 2..0) · u64 LE ConnectionId · u32 LE PacketNumber (low 32 bits)` (`DatagramHeader.cs:11,15`), so the on-wire datagram is:
 
 ```text
 | header (13 bytes, cleartext, authenticated as AAD) | ciphertext (n bytes) | tag (16 bytes) |
 ```
 
-The diagram shows the three segments of a datagram and their sizes (`DatagramHeader.cs:11`, `DatagramEngine.cs:394-396`).
+The diagram shows the three segments of a datagram and their sizes (`DatagramHeader.cs:11`, `DatagramEngine.cs:422-424`).
 
 ```mermaid
 flowchart LR
@@ -187,7 +187,7 @@ packet-beta
 
 `KP` is the one-bit `KeyPhase` field that `TryOpen` uses to select the key generation.
 
-The datagram length is `DatagramHeader.Size + plaintext.Length + TagSize` (`DatagramEngine.cs:396`). Only the low 32 bits of the packet number travel in the header; the receiver reconstructs the full number before calling `TryOpen` (`DatagramEngine.cs:432`), and that full 64-bit value feeds the nonce.
+The datagram length is `DatagramHeader.Size + plaintext.Length + TagSize` (`DatagramEngine.cs:424`). Only the low 32 bits of the packet number travel in the header; the receiver reconstructs the full number before calling `TryOpen` (`DatagramEngine.cs:460`), and that full 64-bit value feeds the nonce.
 
 ### `Seal`
 
@@ -203,7 +203,7 @@ Returns `false` (it does not throw) when authentication fails, when `ciphertextA
 
 ### Key update
 
-The diagram shows one key update between two peers: the sender rotates, the receiver follows on the first packet of the new phase (`DatagramEngine.cs:399-409`, `DatagramEngine.cs:456-466`, `DatagramEngine.Cleanup.cs:207-211`).
+The diagram shows one key update between two peers: the sender rotates, the receiver follows on the first packet of the new phase (`DatagramEngine.cs:426-438`, `DatagramEngine.cs:487-492`, `DatagramEngine.Cleanup.cs:208-212`).
 
 ```mermaid
 sequenceDiagram
@@ -232,7 +232,7 @@ flowchart TD
 ```
 
 
-- `UpdateSendKey()` replaces the send generation with `DeriveNextSecret(send secret)` and flips `SendKeyPhase` (`ChaCha20Poly1305DatagramProtection.cs:128-129`). `SendKeyPhase` is the phase bit to place in the header of subsequent packets (`ChaCha20Poly1305DatagramProtection.cs:70`, `DatagramEngine.cs:394`).
+- `UpdateSendKey()` replaces the send generation with `DeriveNextSecret(send secret)` and flips `SendKeyPhase` (`ChaCha20Poly1305DatagramProtection.cs:128-129`). `SendKeyPhase` is the phase bit to place in the header of subsequent packets (`ChaCha20Poly1305DatagramProtection.cs:70`, `DatagramEngine.cs:422`).
 - `DiscardPreviousReceiveKey()` wipes the previous receive generation once late packets of the old phase can no longer arrive; it does nothing when there is none (`ChaCha20Poly1305DatagramProtection.cs:133-140`, `IDatagramProtection.cs:61-62`).
 - `Dispose()` is idempotent; it wipes all four generations (send, receive, next, previous), after which `Seal`, `TryOpen` and `UpdateSendKey` throw `ObjectDisposedException` (`ChaCha20Poly1305DatagramProtection.cs:143-156,75,90,126`).
 

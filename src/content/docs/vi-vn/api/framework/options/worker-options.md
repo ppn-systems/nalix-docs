@@ -14,7 +14,7 @@ package: Nalix.Framework
 
 - `src/Nalix.Abstractions/Concurrency/IWorkerOptions.cs`
 - `src/Nalix.Framework/Options/WorkerOptions.cs`
-- `src/Nalix.Framework/Tasks/TaskManager.Affinity.cs`
+- `src/Nalix.Framework/Tasks/ThreadAffinity.cs`
 
 ## Thuộc tính công khai
 
@@ -24,7 +24,7 @@ package: Nalix.Framework
 | `MachineId` | `ushort` | `get; set;` | `1` | Machine ID 10-bit được nhúng vào định danh `ISnowflake` của worker. |
 | `IdType` | `SnowflakeType` | `get; set;` | `SnowflakeType.System` | `SnowflakeType` được nhúng vào định danh `ISnowflake` của worker. |
 | `Priority` | `WorkerPriority` | `get; set;` | `WorkerPriority.NORMAL` | Độ ưu tiên hàng đợi (`LOW`, `NORMAL`, `HIGH`, `URGENT`) khi chờ một slot đồng thời. |
-| `ExecutionTimeout` | `TimeSpan?` | `get;` | `null` | Ngân sách timeout thực thi tùy chọn (đọc qua `IWorkerOptions.ExecutionTimeout`). |
+| `ExecutionTimeout` | `TimeSpan?` | `get; set;` | `null` | Thời gian chạy tối đa tùy chọn; khi hết hạn, cả `CancellationToken` truyền vào công việc lẫn `IWorkerContext.IsCancellationRequested` đều báo đã hủy. |
 | `RetainFor` | `TimeSpan?` | `get; set;` | `2 min` (`TimeSpan.FromMinutes(2)`) | Thời gian các worker đã kết thúc còn nằm trong `TaskManager` để kiểm tra chẩn đoán (`null` hoặc `TimeSpan.Zero` sẽ xóa ngay khi hoàn thành). |
 | `GroupConcurrencyLimit` | `int?` | `get; set;` | `null` | Số worker đồng thời tối đa được phép trong `group` của worker (tùy chọn). |
 | `TryAcquireSlotImmediately` | `bool` | `get; set;` | `false` | Khi `true`, hủy worker ngay nếu không có slot nhóm/toàn cục, thay vì xếp hàng chờ. |

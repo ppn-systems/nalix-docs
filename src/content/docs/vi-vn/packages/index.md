@@ -69,9 +69,9 @@ Nalix đi kèm ba gói Roslyn lúc biên dịch, được đóng gói sẵn bên
 
 | Gói | Vai trò | Thành phần chính |
 | :--- | :--- | :--- |
-| **Nalix.Analyzers** | Áp dụng 70 quy tắc analyzer lúc biên dịch (`NALIX001`–`NALIX078`, `NALIX100`–`NALIX110`) cho gói tin, handler, tuần tự hóa, contract RPC, bảo mật và quyền sở hữu bộ đệm | `NalixUsageAnalyzer`, `DiagnosticDescriptors` |
-| **Nalix.Analyzers.CodeFixes** | Cung cấp 16 nhà cung cấp quick-fix cho IDE, xử lý 20 chẩn đoán analyzer đang hoạt động | `PacketOpcodeCodeFixProvider`, `SerializeOrderMissingCodeFixProvider`, `ResetForPoolCodeFixProvider`, v.v. |
-| **Nalix.Analyzers.Generators** | Sinh mã C# không dùng reflection lúc biên dịch qua 7 source generator (cùng 8 chẩn đoán generator `NALIX059`–`NALIX068`) | `PacketHandlerGenerator`, `InstanceGenerator`, `SerializeFormatterGenerator`, `PacketRegistryGenerator`, `PacketSchemaGenerator`, `ConfigurationGenerator`, `RpcClientGenerator` |
+| **Nalix.Analyzers** | Áp dụng 78 quy tắc analyzer lúc biên dịch (`NALIX001`–`NALIX078`, `NALIX100`–`NALIX121`) cho gói tin, handler, tuần tự hóa, contract RPC, bảo mật và quyền sở hữu bộ đệm | `NalixUsageAnalyzer`, `DiagnosticDescriptors` |
+| **Nalix.Analyzers.CodeFixes** | Cung cấp 17 nhà cung cấp quick-fix cho IDE, xử lý 21 chẩn đoán analyzer đang hoạt động | `PacketOpcodeCodeFixProvider`, `SerializeOrderMissingCodeFixProvider`, `ResetForPoolCodeFixProvider`, v.v. |
+| **Nalix.Analyzers.Generators** | Sinh mã C# không dùng reflection lúc biên dịch qua 7 source generator (cùng 9 chẩn đoán generator `NALIX059`–`NALIX069`) | `PacketHandlerGenerator`, `InstanceGenerator`, `SerializeFormatterGenerator`, `PacketRegistryGenerator`, `PacketSchemaGenerator`, `ConfigurationGenerator`, `RpcClientGenerator` |
 
 ## Bộ gói tối thiểu theo loại dự án
 

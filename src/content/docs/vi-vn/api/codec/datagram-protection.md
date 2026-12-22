@@ -160,13 +160,13 @@ Mỗi chiều có chuỗi secret và key phase riêng (`ChaCha20Poly1305Datagram
 | `destination` size | Tối thiểu `plaintext.Length + TagSize`, nếu không sẽ ném `ArgumentOutOfRangeException` (`ChaCha20Poly1305DatagramProtection.cs:76`). Không được chồng lấn với `plaintext` (`IDatagramProtection.cs:35-36`). |
 | Opened input | `ciphertextAndTag`: ciphertext theo sau là tag 16 byte (`ChaCha20Poly1305DatagramProtection.cs:160,171-172`). |
 
-Lớp bảo vệ không tự dựng header. `DatagramEngine` ghi `DatagramHeader` 13 byte vào đầu datagram, truyền nó làm `header`, và niêm phong payload vào phần còn lại (`DatagramEngine.cs:394-395`). Header đó là `u8 Flags (Version 7..4 | KeyPhase 3 | reserved 2..0) · u64 LE ConnectionId · u32 LE PacketNumber (low 32 bits)` (`DatagramHeader.cs:11,15`), nên datagram trên đường truyền có dạng:
+Lớp bảo vệ không tự dựng header. `DatagramEngine` ghi `DatagramHeader` 13 byte vào đầu datagram, truyền nó làm `header`, và niêm phong payload vào phần còn lại (`DatagramEngine.cs:422-423`). Header đó là `u8 Flags (Version 7..4 | KeyPhase 3 | reserved 2..0) · u64 LE ConnectionId · u32 LE PacketNumber (low 32 bits)` (`DatagramHeader.cs:11,15`), nên datagram trên đường truyền có dạng:
 
 ```text
 | header (13 bytes, cleartext, authenticated as AAD) | ciphertext (n bytes) | tag (16 bytes) |
 ```
 
-Sơ đồ cho thấy ba đoạn của một datagram và kích thước của chúng (`DatagramHeader.cs:11`, `DatagramEngine.cs:394-396`).
+Sơ đồ cho thấy ba đoạn của một datagram và kích thước của chúng (`DatagramHeader.cs:11`, `DatagramEngine.cs:422-424`).
 
 ```mermaid
 flowchart LR
@@ -187,7 +187,7 @@ packet-beta
 
 `KP` là trường `KeyPhase` một bit mà `TryOpen` dùng để chọn thế hệ khóa.
 
-Độ dài datagram là `DatagramHeader.Size + plaintext.Length + TagSize` (`DatagramEngine.cs:396`). Chỉ 32 bit thấp của packet number đi trong header; bên nhận khôi phục số đầy đủ trước khi gọi `TryOpen` (`DatagramEngine.cs:432`), và giá trị 64 bit đầy đủ đó được dùng để tạo nonce.
+Độ dài datagram là `DatagramHeader.Size + plaintext.Length + TagSize` (`DatagramEngine.cs:424`). Chỉ 32 bit thấp của packet number đi trong header; bên nhận khôi phục số đầy đủ trước khi gọi `TryOpen` (`DatagramEngine.cs:460`), và giá trị 64 bit đầy đủ đó được dùng để tạo nonce.
 
 ### `Seal`
 
@@ -203,7 +203,7 @@ Trả về `false` (không ném ngoại lệ) khi xác thực thất bại, khi 
 
 ### Key update
 
-Sơ đồ cho thấy một lần cập nhật khóa giữa hai bên: bên gửi xoay khóa, bên nhận theo ở gói đầu tiên của pha mới (`DatagramEngine.cs:399-409`, `DatagramEngine.cs:456-466`, `DatagramEngine.Cleanup.cs:207-211`).
+Sơ đồ cho thấy một lần cập nhật khóa giữa hai bên: bên gửi xoay khóa, bên nhận theo ở gói đầu tiên của pha mới (`DatagramEngine.cs:426-438`, `DatagramEngine.cs:487-492`, `DatagramEngine.Cleanup.cs:208-212`).
 
 ```mermaid
 sequenceDiagram
@@ -232,7 +232,7 @@ flowchart TD
 ```
 
 
-- `UpdateSendKey()` thay thế thế hệ gửi bằng `DeriveNextSecret(send secret)` và đảo `SendKeyPhase` (`ChaCha20Poly1305DatagramProtection.cs:128-129`). `SendKeyPhase` là bit phase cần đặt vào header của các gói tin tiếp theo (`ChaCha20Poly1305DatagramProtection.cs:70`, `DatagramEngine.cs:394`).
+- `UpdateSendKey()` thay thế thế hệ gửi bằng `DeriveNextSecret(send secret)` và đảo `SendKeyPhase` (`ChaCha20Poly1305DatagramProtection.cs:128-129`). `SendKeyPhase` là bit phase cần đặt vào header của các gói tin tiếp theo (`ChaCha20Poly1305DatagramProtection.cs:70`, `DatagramEngine.cs:422`).
 - `DiscardPreviousReceiveKey()` xóa sạch thế hệ nhận trước đó khi các gói tin đến muộn của phase cũ không thể xuất hiện nữa; không làm gì nếu không có (`ChaCha20Poly1305DatagramProtection.cs:133-140`, `IDatagramProtection.cs:61-62`).
 - `Dispose()` là idempotent; nó xóa sạch cả bốn thế hệ (gửi, nhận, kế tiếp, trước đó), sau đó `Seal`, `TryOpen` và `UpdateSendKey` ném `ObjectDisposedException` (`ChaCha20Poly1305DatagramProtection.cs:143-156,75,90,126`).
 

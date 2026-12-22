@@ -25,7 +25,9 @@ Nalix triển khai giao thức handshake bảo mật cao, theo mô hình zero-tr
 - [x] **Proof-of-Work thích ứng**: Khi được bật, server có thể yêu cầu client giải một bài toán PoW trước khi handshake tiếp tục, nhằm làm chậm các đợt flood kết nối tự động. Xem [Proof-of-Work](../../api/security/proof-of-work.md).
 
 :::danger[Danh tính bắt buộc]
-Mọi máy chủ Nalix phải có file `certificate.private`. Mặc định, host tải file này từ `Directories.ConfigurationDirectory`. Bạn có thể ghi đè đường dẫn này bằng `builder.UseSecureConnections("path/to/certificate.private")` khi khởi tạo host.
+Mọi máy chủ Nalix phải có file `certificate.private`. Mặc định, host tải file này từ `Directories.ConfigurationDirectory`. Bạn có thể ghi đè đường dẫn này bằng `builder.UseSecureConnections("path/to/certificate.private")` khi khởi tạo host. Nếu file chưa tồn tại, server tạo một danh tính mới tại đó và ghi một sự kiện cảnh báo kèm fingerprint của khóa công khai; hãy giữ lại file này, vì các client đã ghim khóa cũ sẽ từ chối khóa mới.
+
+Thư mục mặc định được dùng chung bởi mọi ứng dụng Nalix trên cùng một máy (Windows) hoặc cùng một người dùng (Linux, macOS), nên các ứng dụng đó sẽ dùng chung một danh tính. Đặt `NALIX_APP_NAME` thành một tên thư mục đơn để ứng dụng có thư mục riêng (`Nalix/<name>`), hoặc đặt `NALIX_CONFIG_PATH` hay một đường dẫn chứng chỉ tường minh. `NALIX_APP_NAME` không có tác dụng trong container hoặc khi `NALIX_BASE_PATH` được đặt.
 
 Client nên tải khóa công khai dạng hex từ `certificate.public` vào `TransportOptions.ServerPublicKey` để bật tính năng ghim khóa công khai.
 :::
@@ -76,7 +78,7 @@ SDK kiểm tra proof của server. Nếu hợp lệ, nó tính `ClientProof` c�
 
 ### 4. SessionEstablished
 
-Xác nhận cuối cùng. Server gửi khung `SessionEstablished` chứa `SessionToken`. SDK dùng token này để xác thực datagram UDP, và kết nối từ đây được mã hóa đầy đủ bằng khóa phiên đã dẫn xuất.
+Xác nhận cuối cùng. Server gửi khung `SessionEstablished` chứa `SessionToken`. SDK xuất trình token này khi resume phiên, và kết nối từ đây được mã hóa đầy đủ bằng khóa phiên đã dẫn xuất.
 
 ## Chi tiết triển khai
 

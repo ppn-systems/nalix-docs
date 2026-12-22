@@ -16,8 +16,9 @@ package: Nalix.Network
 
 - `src/Nalix.Network/RateLimiting/Connection.Guard.cs`
 - `src/Nalix.Network/RateLimiting/Connection.Guard.Slot.cs`
-- `src/Nalix.Network/RateLimiting/Connection.Guard.Subnet.cs`
 - `src/Nalix.Network/RateLimiting/Connection.Guard.Cleanup.cs`
+- `src/Nalix.Network/Internal/Security/SubnetQuotaTracker.cs`
+- `src/Nalix.Network/Internal/Security/EvictionSampler.cs`
 - `src/Nalix.Network/Options/ConnectionQuotaOptions.cs`
 - `src/Nalix.Network/Options/ConnectionGuardOptions.cs`
 - `src/Nalix.Network/Listeners/Datagram/DatagramListener.Receive.cs`
@@ -36,15 +37,18 @@ Khi một endpoint vượt quá cửa sổ tốc độ của nó:
 
 - Nếu `ConnectionGuardOptions.EnableProgressiveBanning` là `true` (mặc định), các lần vi phạm liên tiếp sẽ leo thang qua `1m` $\rightarrow$ `5m` $\rightarrow$ `15m` $\rightarrow$ `1h` $\rightarrow$ `6h` $\rightarrow$ `24h`.
 - Số lần cấm giảm `1` cho mỗi `ConnectionBanStoreOptions.BanCountDecayWindow` (`7` ngày) hành vi sạch và được lưu vào `"banned_ips.bin"` bởi `NetworkBanRepository`.
+- Lệnh cấm tự động chỉ kéo dài lệnh cấm đang có hiệu lực: lệnh cấm thủ công hoặc đã lưu mà dài hơn sẽ được giữ nguyên.
 
-### Theo dõi subnet không cấp phát bộ nhớ (`Connection.Guard.Subnet.cs`)
+### Theo dõi subnet không cấp phát bộ nhớ (`SubnetQuotaTracker.cs`)
 
 - Nhóm endpoint IPv4 theo `/24` (khóa `uint`) và endpoint IPv6 theo `/48` (khóa `long`) trực tiếp từ byte thô của `SocketEndpoint` mà không cấp phát heap cho `IPAddress`.
 - Thực thi `MaxConnectionsPerSubnet` (`50`) và `MaxSubnetConnectionsPerWindow` (`100`).
 
 ### Bản đồ endpoint có giới hạn (`MaxTrackedEndpoints = 50,000`)
 
-- Giới hạn số mục IP theo dõi ở `ConnectionQuotaOptions.MaxTrackedEndpoints` (`50,000`) và dùng cơ chế loại bỏ ngẫu nhiên lấy mẫu $O(1)$ kiểu Redis khi đầy, cùng với tác vụ dọn dẹp nền định kỳ `"conn.limit"`.
+- Giới hạn số mục IP theo dõi ở `ConnectionQuotaOptions.MaxTrackedEndpoints` (`50,000`), cùng với tác vụ dọn dẹp nền định kỳ `"conn.limit"`. Bản đồ subnet IPv4 và IPv6 mỗi bản đồ có cùng giới hạn này.
+- Khi một bản đồ đầy, việc thêm mục mới trước hết loại bỏ mục rảnh lâu nhất trong tối đa 5 mục có thể loại bỏ. Mỗi lần gọi chỉ xem không quá 64 mục và lần gọi sau tiếp tục từ vị trí đó, nên chi phí không phụ thuộc kích thước bản đồ.
+- Mục có kết nối đang hoạt động không bao giờ bị loại bỏ, mục IP đang giữ lệnh cấm hoặc số lần cấm cũng vậy. Nếu không mục nào trong số đã xem có thể loại bỏ, mục mới vẫn được thêm, nên bản đồ có thể vượt giới hạn.
 
 ## 2. Phiên datagram
 

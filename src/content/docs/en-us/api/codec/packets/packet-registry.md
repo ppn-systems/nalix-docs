@@ -30,15 +30,15 @@ package: Nalix.Codec
 | Member | Signature | Description |
 | --- | --- | --- |
 | `IsBuilt` | `public static bool IsBuilt { get; }` | Returns `true` after `Build()` has been called. |
-| `DeserializerCount` | `public static int DeserializerCount { get; }` | Number of registered packet deserializers frozen during `Build()`. |
+| `DeserializerCount` | `public static int DeserializerCount { get; }` | Number of opcodes that have a registered deserializer, including those registered after `Build()`. |
 | `Configure` | `public static void Configure(IObjectPoolManager? manager)` | Sets the shared `IObjectPoolManager` for `PacketBase<TSelf>` pooling and configures pool capacities for built-in protocol frames. |
 | `Build` | `public static void Build()` | Idempotently builds and freezes the 65,536-entry opcode lookup table. |
 | `RegisterGenerated` | `public static void RegisterGenerated(PacketDispatch dispatcher)` | Registers a fast-path `PacketDispatch` delegate (`bool PacketDispatch(ushort opcode, ReadOnlySpan<byte> raw, out IPacket? packet)`). |
 | `RegisterGenerated<TPacket>` | `public static void RegisterGenerated<TPacket>(string name, PacketDeserializer deserializer) where TPacket : IPacket, IPacketStaticOpcode` | Registers a packet deserializer for `TPacket.StaticOpCode`. Throws `InternalErrorException` if a different packet name is already bound to the same opcode. |
 | `IsKnownOpCode` | `public static bool IsKnownOpCode(ushort opcode)` | Returns `true` if a deserializer is registered for `opcode` (requires `Build()`). |
 | `IsRegistered<TPacket>` | `public static bool IsRegistered<TPacket>() where TPacket : IPacket, IPacketStaticOpcode` | Returns `true` if `TPacket.StaticOpCode` is registered (requires `Build()`). |
-| `Deserialize` | `public static IPacket Deserialize(ReadOnlySpan<byte> raw)` | Deserializes `raw` or throws `ArgumentException` (if `< 6` bytes) / `InvalidOperationException` (if not built or opcode is unregistered). |
-| `TryDeserialize` | `public static bool TryDeserialize(ReadOnlySpan<byte> raw, [NotNullWhen(true)] out IPacket? packet)` | Non-throwing deserialization. Returns `false` if `raw.Length < 6` (`PacketConstants.HeaderSize`) or if the opcode is unknown. |
+| `Deserialize` | `public static IPacket Deserialize(ReadOnlySpan<byte> raw)` | Deserializes `raw` or throws `ArgumentException` (if `< 6` bytes) / `InvalidOperationException` (if not built or opcode is unregistered) / `SerializationFailureException` (if the payload is malformed or has the wrong length). |
+| `TryDeserialize` | `public static bool TryDeserialize(ReadOnlySpan<byte> raw, [NotNullWhen(true)] out IPacket? packet)` | Non-throwing deserialization. Returns `false` if `raw.Length < 6` (`PacketConstants.HeaderSize`) if the opcode is unknown, or if the payload is malformed. |
 
 ## Usage
 

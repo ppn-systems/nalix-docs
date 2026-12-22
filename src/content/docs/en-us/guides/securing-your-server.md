@@ -29,9 +29,9 @@ await using NetworkApplication app = NetworkApplication.CreateBuilder()
 await app.RunAsync(cts.Token);
 ```
 
-`UseSecureConnections()` sets up the handshake handlers and generates a certificate automatically the first time you run the server, if one doesn't already exist. Every request is rejected until the client completes the handshake.
+`UseSecureConnections()` sets up the handshake handlers and generates a certificate automatically the first time you run the server, if one doesn't already exist. The default location is shared by all Nalix applications of the same machine or user, so set `NALIX_APP_NAME` or pass a certificate path when you run more than one (see [Handshake Protocol](../concepts/internals/handshake-protocol.md)). Every request is rejected until the client completes the handshake.
 
-`UseSecureConnections()` also enables `UseSystemControl()` for you (calling both is harmless): the client's first handshake step — the TOFU `PUBLIC_KEY_REQUEST` answered with `SessionTofu` — is served by the system control handlers. Before this was automatic, forgetting `UseSystemControl()` made unpinned clients time out waiting for `SessionTofu`.
+`UseSecureConnections()` also enables `UseSystemControl()` for you (calling both is harmless): the TOFU `PUBLIC_KEY_REQUEST` that an unpinned client sends during the handshake, answered with `SessionTofu`, is served by the system control handlers.
 
 Full source: `samples/SecureMultiTransportHelloWorld/SecureMultiTransportHelloWorld.Server/Program.cs`
 

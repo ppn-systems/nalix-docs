@@ -25,7 +25,7 @@ package: Nalix.SDK
 
 ## Cách một phiên được thiết lập
 
-Sơ đồ cho thấy vòng đời phiên phía client; nhãn chuyển tiếp nêu lời gọi hoặc sự kiện gây ra từng bước (`DatagramSession.cs:118-242`, `DatagramEngineState.cs`). Nửa phía máy chủ của việc trao đổi ticket được mô tả ở [UDP Listener (Server)](../network/datagram-listener.md).
+Sơ đồ cho thấy vòng đời phiên phía client; nhãn chuyển tiếp nêu lời gọi hoặc sự kiện gây ra từng bước (`DatagramSession.cs:127-262`, `DatagramEngineState.cs`). Nửa phía máy chủ của việc trao đổi ticket được mô tả ở [UDP Listener (Server)](../network/datagram-listener.md).
 
 ```mermaid
 stateDiagram-v2
@@ -40,9 +40,9 @@ stateDiagram-v2
     Draining --> Idle: engine closed, Teardown
 ```
 
-`Idle` là phiên không có socket và không có engine; `Pending`, `Established` và `Draining` là các trạng thái của chính engine. Mọi lỗi trong `ConnectAsync` đều chạy `Teardown` và ném `NetworkException` (`DatagramSession.cs:201-206`). Không có tự động kết nối lại: gọi lại `ConnectAsync` sẽ dọn phần còn lại (`DatagramSession.cs:130`) và yêu cầu ticket mới.
+`Idle` là phiên không có socket và không có engine; `Pending`, `Established` và `Draining` là các trạng thái của chính engine. Mọi lỗi trong `ConnectAsync` đều chạy `Teardown` và ném `NetworkException` (`DatagramSession.cs:221-226`). Không có tự động kết nối lại: gọi lại `ConnectAsync` sẽ dọn phần còn lại (`DatagramSession.cs:145`) và yêu cầu ticket mới.
 
-1. `ConnectAsync` yêu cầu một `DatagramTicket` qua phiên stream (`RequestOptions.WithTimeout(Math.Max(1000, Options.ConnectTimeoutMillis))`). Nếu bị từ chối (`response.Reason != ProtocolReason.NONE`) sẽ ném `NetworkException("The server refused the datagram ticket: ...")`.
+1. `ConnectAsync` yêu cầu một `DatagramTicket` qua phiên stream với thời gian chờ là `Options.ConnectTimeoutMillis`, nhưng ít nhất `1000` ms (`0` = không giới hạn). Nếu bị từ chối (`response.Reason != ProtocolReason.NONE`) sẽ ném `NetworkException("The server refused the datagram ticket: ...")`.
 2. Nó phân giải `host` (mặc định: `Options.Address` của phiên stream), kết nối một `Socket` UDP tới `port` (mặc định: `Ticket.Port`) và đặt `DontFragment` khi nền tảng cho phép.
 3. Nó tạo một `ChaCha20Poly1305DatagramProtection` từ `State.Secret`, `ConnectionId` và `Nonce` của ticket, rồi khởi động một `DatagramEngine` được cấu hình theo ticket (`ChannelCount`, `IdleTimeoutMs`, `MaxMessageSize`, `ReceiveBufferBytes`, `ChannelReceiveBufferBytes`).
 4. Nó chờ đến khi máy chủ xác thực datagram đầu tiên, tối đa `Ticket.ExpiresInSeconds` giây, nếu không sẽ ném `NetworkException("The datagram session was not established before the ticket expired.")`.
@@ -51,7 +51,7 @@ Mỗi datagram đều được phiên niêm phong bằng ChaCha20-Poly1305, nên
 
 ## Đường gửi và nhận
 
-Sơ đồ theo dõi một thông điệp đi qua engine tới socket UDP và một datagram quay về `OnMessageReceived` (`DatagramSession.cs:294-313`, `354-370`, `377-419`, `446-536`, `596-650`).
+Sơ đồ theo dõi một thông điệp đi qua engine tới socket UDP và một datagram quay về `OnMessageReceived` (`DatagramSession.cs:292-328`, `419-434`, `442-497`, `523-604`, `651-729`).
 
 ```mermaid
 flowchart LR

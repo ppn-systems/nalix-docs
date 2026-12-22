@@ -11,6 +11,7 @@ Session rekey allows mid-session symmetric key rotation to prevent sequence coun
 
 - `src/Nalix.SDK/Transport/Extensions/RekeyExtensions.cs` — Client SDK extension
 - `src/Nalix.Runtime/Handlers/SystemControlHandlers.cs` — Server-side control handler
+- `src/Nalix.Runtime/Internal/Sessions/SecureSession.cs` — Server-side key and counter changes
 
 ## How It Works
 
@@ -31,7 +32,7 @@ sequenceDiagram
 
 ### When to Rekey
 
-- **Sequence counter overflow**: 16-bit sequence counters wrap after 65,535 frames. Rekey resets them.
+- **Sequence counter overflow**: Each direction uses a 32-bit frame counter as part of the nonce, and encrypted sends are refused once it comes within 1,000,000 of its maximum. Rekey resets both counters.
 - **Exposure window reduction**: Rotating keys limits the data encrypted under a single key.
 - **Long-lived sessions**: Game servers, IoT connections, and persistent dashboards should rekey periodically.
 
@@ -62,7 +63,8 @@ The `SystemControlHandlers.HandleSessionRekey` handler:
 1. Confirms the handshake has been established (`connection.GetRuntimeState().HandshakeEstablished`) and the control packet arrived encrypted (`context.EncryptedOnWire`).
 2. Computes the next key generation: `connection.Secret = HandshakeX25519.DeriveRekeySecret(connection.Secret)`.
 3. Resets the connection transport's send and receive sequence counters (`connection.Transport.SendSequence.Reset()` / `ReceiveSequence.Reset()`).
-4. Responds with `Control(SESSION_REKEY_ACK)` using the same `SequenceId` for correlation.
+4. Responds with `Control(SESSION_REKEY_ACK)` using the same `SequenceId` for correlation. The key change, the counter reset and this acknowledgement run under the transport send lock, so no other frame goes out between them.
+5. Saves the session again when an `ISessionService` is registered, so a later resume is checked against the new key.
 
 ### Protocol Packet
 
@@ -75,7 +77,7 @@ The `SystemControlHandlers.HandleSessionRekey` handler:
 
 - The control packet travels encrypted (`[PacketEncryption(true)]` on connection) — it travels under the current session cipher.
 - Both parties derive the new key using HKDF-Expand with a static label `nalix-session/rekey`. No keys are sent directly over the wire, providing perfect forward secrecy for session rekeying.
-- Rekey is a stream-connection feature: `HandleSessionRekey` returns without acting when `context.Connection.Transport` is an `IDatagramTransport`. A `DatagramSession` derives its own keys from the stream secret at connect time and runs its own key update.
+- Rekey is a stream-connection feature: `HandleSessionRekey` returns without acting for a datagram session, and the client's `RekeyAsync` throws `NotSupportedException` on a `DatagramSession`. A `DatagramSession` derives its own keys from the stream secret at connect time and runs its own key update.
 - If the handshake has not been established, the connection is disconnected immediately.
 - Sequence counter reset prevents stale or replayed frames from the previous key period from being accepted.
 

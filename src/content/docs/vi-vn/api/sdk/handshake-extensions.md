@@ -13,6 +13,7 @@ package: Nalix.SDK
 ## Ánh xạ mã nguồn
 
 - `src/Nalix.SDK/Transport/Extensions/HandshakeExtensions.cs`
+- `src/Nalix.SDK/Transport/Internal/ClientHandshake.cs`
 - `src/Nalix.SDK/Options/TransportOptions.cs`
 - `src/Nalix.Codec/ProtocolFrames/Session/SessionInit.cs`
 - `src/Nalix.Codec/ProtocolFrames/Session/SessionChallenge.cs`
@@ -42,29 +43,29 @@ sequenceDiagram
     participant C as Client (ITransportSession)
     participant S as Server (HandshakeHandlers)
 
-    opt 1. Trust-On-First-Use (ServerPublicKey empty && AllowTofu == true)
-        C->>S: Control(PUBLIC_KEY_REQUEST)
-        S-->>C: SessionTofu (32B Static X25519 ServerPublicKey)
-        Note over C: Store hex in Options.ServerPublicKey (and Flush if PersistTofuKey)
-    end
-
-    Note over C: Generate ephemeral X25519 key pair (privC, pubC)
-    C->>S: SessionInit (OpCode = 2, ClientPublicKey = pubC [32B])
+    Note over C: Generate ephemeral X25519 key pair (privC, pubC) and nonceC
+    C->>S: SessionInit (OpCode = 0, PublicKey = pubC [32B], Nonce = nonceC [32B])
 
     alt Server Under Attack (Proof-of-Work Required)
         S-->>C: Control(ERROR, Reason = POW_REQUIRED)
         C->>S: Control(POW_REQUEST)
         S-->>C: ProofOfWorkChallenge (Challenge, Difficulty)
-        Note over C: ProofOfWorkSolver.SolveChallenge (ThreadPool)
+        Note over C: ProofOfWorkSolver.SolveChallenge
         C->>S: ProofOfWorkProof (Solution)
-        C->>S: Retry SessionInit (pubC [32B])
+        C->>S: Retry SessionInit (pubC, nonceC)
     end
 
-    S-->>C: SessionChallenge (OpCode = 3, ServerPublicKey = pubS [32B], Proof = serverProof [32B])
-    Note over C: 1. sharedSecretEE = X25519.Agreement(privC, pubS)<br/>2. sharedSecretSE = X25519.Agreement(privC, pinnedServerStaticPub)<br/>3. masterSecret = HandshakeX25519.ComputeMasterSecret(EE, SE)<br/>4. Verify serverProof == ComputeServerProof(masterSecret, transcriptHash)<br/>5. Derive sessionKey = DeriveSessionKey(masterSecret, transcriptHash)
-    C->>S: SessionProof (OpCode = 6, Proof = ComputeClientProof(masterSecret, transcriptHash))
+    S-->>C: SessionChallenge (OpCode = 6, PublicKey = pubS [32B], Nonce = nonceS [32B], Proof = serverProof [32B])
+
+    opt Trust-On-First-Use (ServerPublicKey empty && AllowTofu == true)
+        C->>S: Control(PUBLIC_KEY_REQUEST)
+        S-->>C: SessionTofu (OpCode = 5, 32B Static X25519 ServerPublicKey)
+    end
+
+    Note over C: 1. sharedSecretEE = X25519.Agreement(privC, pubS)<br/>2. sharedSecretSE = X25519.Agreement(privC, pinnedServerStaticPub)<br/>3. masterSecret = HandshakeX25519.ComputeMasterSecret(EE, SE)<br/>4. Verify serverProof == ComputeServerProof(masterSecret, transcriptHash)<br/>5. Derive sessionKey = DeriveSessionKey(masterSecret, nonceC, nonceS, transcriptHash)
+    C->>S: SessionProof (OpCode = 3, Proof = ComputeClientProof(masterSecret, transcriptHash))
     S-->>C: SessionEstablished (OpCode = 7, Proof = serverFinishProof, SessionToken)
-    Note over C: Verify serverFinishProof -> State.Secret = sessionKey<br/>State.EncryptionEnabled = true, State.SessionToken = token<br/>Zeroize secrets + NotifyReady()
+    Note over C: Verify serverFinishProof -> State.Secret = sessionKey<br/>State.EncryptionEnabled = true, State.SessionToken = token<br/>Store the TOFU key in Options.ServerPublicKey (and persist it if PersistTofuKey)<br/>Zeroize secrets + NotifyReady()
 ```
 
 ## Chế độ bảo mật & cơ chế bảo vệ
@@ -74,21 +75,22 @@ sequenceDiagram
 | Cấu hình | Hành vi |
 | :--- | :--- |
 | **Đã cung cấp `Options.ServerPublicKey` (`string?` dạng hex)** | Phân tích khóa công khai X25519 tĩnh 32 byte đã ghim của server (`Bytes32.Parse`) và thực hiện ECDH kép (`sharedSecretEE` + `sharedSecretSE`) mà không gửi `PUBLIC_KEY_REQUEST`. |
-| **`ServerPublicKey` null/rỗng và `Options.AllowTofu == true` (mặc định)** | Gửi `Control(ControlType.PUBLIC_KEY_REQUEST)` trước, chờ `SessionTofu` (`OpCode = 8`), lưu khóa hex vào `Options.ServerPublicKey`, và ghi bền qua `ConfigurationManager.Instance.UpdateValue<TransportOptions>` + `Flush()` khi `Options.PersistTofuKey == true`. |
+| **`ServerPublicKey` null/rỗng và `Options.AllowTofu == true` (mặc định)** | Sau `SessionChallenge`, gửi `Control(ControlType.PUBLIC_KEY_REQUEST)` và chờ `SessionTofu` (`OpCode = 5`). Khi `SessionEstablished` đã được xác minh, nó lưu khóa hex vào `Options.ServerPublicKey` và, khi `Options.PersistTofuKey == true`, ghi bền khóa qua `Options.TofuKeyPersister` nếu có đặt, nếu không thì qua `ConfigurationManager.Instance.UpdateValue<TransportOptions>` + `Flush()`. Một handshake thất bại không ghim khóa nào. |
 | **`ServerPublicKey` null/rỗng và `Options.AllowTofu == false`** | Ném `NetworkException` trước khi gửi bất kỳ gói tin nào. |
 
 ### 2. Tự động giải Proof-of-Work (`POW_REQUIRED`)
 
 Khi `ConnectionGuard` yêu cầu Proof-of-Work phía server, server trả lời `SessionInit` bằng `Control(ControlType.ERROR, ProtocolReason.POW_REQUIRED)`. `HandshakeAsync` xử lý việc này một cách trong suốt:
 1. Gửi `Control(ControlType.POW_REQUEST)` và chờ `ProofOfWorkChallenge`.
-2. Giải bài toán Keccak-256 với các bit 0 đứng đầu (`ProofOfWorkSolver.SolveChallenge(nonce, difficulty, timestampTicks, ct)`). Việc tìm kiếm bị giới hạn bởi cùng token liên kết với handshake, nên `Options.ConnectTimeoutMillis` cũng giới hạn việc giải; một lần giải bị hủy sẽ ném `OperationCanceledException`.
+2. Giải bài toán Keccak-256 với các bit 0 đứng đầu (`ProofOfWorkSolver.SolveChallenge(nonce, difficulty, timestampTicks, ct)`). Việc tìm kiếm bị giới hạn bởi cùng token liên kết với handshake, nên `Options.ConnectTimeoutMillis` cũng giới hạn việc giải; một lần giải hết thời gian sẽ ném `TimeoutException`, còn việc hủy `ct` sẽ ném `OperationCanceledException`. Việc tìm kiếm chạy ngay trên luồng đang tiếp tục handshake, không phải một luồng riêng.
 3. Gửi `ProofOfWorkProof` và tự động gửi lại `SessionInit`.
 
 ### 3. Xóa khóa tạm thời & hoàn tác
 
-- `HandshakeAsync` đưa `TransportSession` vào trạng thái đang thương lượng trong khi chạy (tạm dừng ping keepalive nền) và xóa khóa riêng X25519 tạm thời cùng các bí mật ECDH trung gian (`CryptographicOperations.ZeroMemory`) trong khối `finally`.
-- Mỗi bước handshake dùng `session.Options.ConnectTimeoutMillis` (hoặc `5000` ms khi `ConnectTimeoutMillis <= 0`).
-- `HandshakeAsync` gọi `session.ResetSequenceCounters()` trước khi thương lượng và báo tiến trình qua `DiagnosticsEvents.Handshake.*` (`Started`, `ProofOfWorkRequested`, `TofuTrusted`, `TofuPersisted`, `TofuNotPersisted`, `ProofInvalid`, `Completed`, `Failed`).
+- `HandshakeAsync` đưa `TransportSession` vào trạng thái đang thương lượng trong khi chạy (tạm dừng ping keepalive nền) và xóa khóa riêng X25519 tạm thời, các bí mật ECDH trung gian cùng bản sao khóa phiên của nó khi kết thúc, dù thành công hay thất bại.
+- Mỗi bước handshake dùng `session.Options.ConnectTimeoutMillis` (`0` = không giới hạn) và ném `TimeoutException` khi hết thời gian.
+- `HandshakeAsync` gọi `session.ResetSequenceCounters()` cùng lúc cài khóa mới, sau khi bằng chứng của server đã được xác minh. Một handshake thất bại trước thời điểm đó vẫn giữ trạng thái phiên cũ để có thể resume; một handshake thất bại sau đó sẽ xóa `State.Secret`, tắt mã hóa và khôi phục `Options.Algorithm` trước đó.
+- `HandshakeAsync` báo tiến trình qua `DiagnosticsEvents.Handshake.*` (`Started`, `ProofOfWorkRequested`, `TofuTrusted`, `TofuPersisted`, `TofuNotPersisted`, `ProofInvalid`, `Completed`, `Failed`).
 
 ## Ví dụ sử dụng
 

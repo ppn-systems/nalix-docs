@@ -17,6 +17,7 @@ Các sự kiện mạng trên `IConnection` (`MessageProcessing`, `MessageProces
 - `src/Nalix.Network/Connections/Connection.cs`
 - `src/Nalix.Network/Connections/WebSocketConnection.cs`
 - `src/Nalix.Network/Connections/DatagramConnection.cs`
+- `src/Nalix.Network/Internal/Connections/ConnectionEventDispatch.cs`
 - `src/Nalix.Network/Internal/Transport/AsyncCallback.cs`
 - `src/Nalix.Network/Options/NetworkCallbackOptions.cs`
 
@@ -68,7 +69,7 @@ public sealed class ConnectionEventArgs : EventArgs, IConnectionEventArgs, IPool
 
 - **`ExchangeLease(newLease)`**: Hoán đổi nguyên tử `IBufferLease?` bên dưới (được `TcpListenerBase` / `WebSocketListenerBase` dùng sau khi `FramePipeline.ProcessInbound` giải mã hoặc giải nén khung đến tại chỗ) và trả về lease trước đó để bên gọi dispose.
 - **Các loại kết nối**: Ba sự kiện này cùng tồn tại trên `Connection` (TCP), `WebSocketConnection` và `DatagramConnection`; cả ba đều triển khai `IConnection`. `DatagramListener` đăng ký `MessageProcessing` vào `IFrameProcessor.ProcessFrame` và `MessageProcessed` vào `IProtocol.PostProcessMessage` trên mỗi `DatagramConnection` được chấp nhận.
-- **Pool hai tầng**: `Connection` và `WebSocketConnection` duy trì một `LocalPool` lock-free 8 slot cho `ConnectionEventArgs` và `PooledConnectEventContext`, và chuyển sang `ObjectPoolManager.Shared` khi pool cục bộ của kết nối đã đầy.
+- **Pool hai tầng**: `Connection`, `WebSocketConnection` và `DatagramConnection` duy trì một `LocalPool` lock-free 8 slot cho `ConnectionEventArgs` và `PooledConnectEventContext`, và chuyển sang `ObjectPoolManager.Shared` khi pool cục bộ của kết nối đã cạn hoặc đã đầy. Đối tượng sự kiện khởi tạo cho kiểu `IConnection` khác được trả về `ObjectPoolManager.Shared`.
 
 :::warning[Tuyệt đối không giữ `ConnectionEventArgs`]
 `ConnectionEventArgs` và `Lease` của nó được tự động trả về pool ngay khi cầu nối sự kiện hoàn tất (trừ khi quyền sở hữu `Lease` đã được chuyển qua `Retain()` hoặc `ExchangeLease(null)`). Không bao giờ lưu `args` sau khi handler kết thúc.

@@ -14,6 +14,7 @@ package: Nalix.Network
 
 - `src/Nalix.Network/Options/TrustedProxyOptions.cs`
 - `src/Nalix.Network/Internal/Security/NetworkAccessList.cs`
+- `src/Nalix.Network/Internal/Security/AccessListReloader.cs`
 - `src/Nalix.Network/RateLimiting/Connection.Guard.cs`
 - `src/Nalix.Network/RateLimiting/Connection.Guard.Slot.cs`
 
@@ -36,6 +37,8 @@ When an incoming connection's source IP matches `NetworkAccessList.IsTrustedProx
 
 1. **`ConnectionGuard` Admission**: Uses `MaxConnectionsPerTrustedProxy` (`5000`) and `MaxAttemptsPerTrustedProxyWindow` (`2000`) instead of the standard per-IP limits (`10`), and never applies progressive IP bans (`BanEndpoint` also ignores trusted proxy IPs).
 2. **PROXY Protocol & Forwarded Headers**: When `ProxyProtocolOptions.RequireTrustedProxy` or `ForwardedHeadersOptions.RequireTrustedProxy` is `true`, only physical peers matching `TrustedProxyOptions` are allowed to supply a real client IP header.
+
+Entries follow the same rules as the blacklist file: IPv4 clients match IPv4 entries only, and a file that cannot be read keeps the current entries until a later reload succeeds. See [Connection Blacklist Store Options](./connection-blacklist-store-options.md).
 
 ## Related APIs
 

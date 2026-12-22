@@ -17,6 +17,7 @@ Network events on `IConnection` (`MessageProcessing`, `MessageProcessed`, and `C
 - `src/Nalix.Network/Connections/Connection.cs`
 - `src/Nalix.Network/Connections/WebSocketConnection.cs`
 - `src/Nalix.Network/Connections/DatagramConnection.cs`
+- `src/Nalix.Network/Internal/Connections/ConnectionEventDispatch.cs`
 - `src/Nalix.Network/Internal/Transport/AsyncCallback.cs`
 - `src/Nalix.Network/Options/NetworkCallbackOptions.cs`
 
@@ -68,7 +69,7 @@ public sealed class ConnectionEventArgs : EventArgs, IConnectionEventArgs, IPool
 
 - **`ExchangeLease(newLease)`**: Atomically swaps the underlying `IBufferLease?` (used by `TcpListenerBase` / `WebSocketListenerBase` after `FramePipeline.ProcessInbound` decrypts or decompresses an inbound frame in place) and returns the previous lease so the caller can dispose it.
 - **Connection Types**: The same three events exist on `Connection` (TCP), `WebSocketConnection`, and `DatagramConnection`; all three implement `IConnection`. `DatagramListener` subscribes `MessageProcessing` to `IFrameProcessor.ProcessFrame` and `MessageProcessed` to `IProtocol.PostProcessMessage` on each accepted `DatagramConnection`.
-- **Two-Tier Pooling**: `Connection` and `WebSocketConnection` maintain an 8-slot lock-free `LocalPool` for `ConnectionEventArgs` and `PooledConnectEventContext`, falling back to `ObjectPoolManager.Shared` when the per-connection local pool is full.
+- **Two-Tier Pooling**: `Connection`, `WebSocketConnection` and `DatagramConnection` maintain an 8-slot lock-free `LocalPool` for `ConnectionEventArgs` and `PooledConnectEventContext`, falling back to `ObjectPoolManager.Shared` when the per-connection local pool is exhausted or full. Arguments initialized for any other `IConnection` type are returned to `ObjectPoolManager.Shared`.
 
 :::warning[Never Retain `ConnectionEventArgs`]
 `ConnectionEventArgs` and its `Lease` are automatically returned to the pool as soon as the event bridge completes (unless ownership of `Lease` was transferred via `Retain()` or `ExchangeLease(null)`). Never store `args` after the handler returns.

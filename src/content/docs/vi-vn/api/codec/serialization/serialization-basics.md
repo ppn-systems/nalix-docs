@@ -107,8 +107,8 @@ public interface IFillableFormatter<T> : IFormatter<T>
 
 | Dạng | Mã hóa trên đường truyền | Ràng buộc bảo vệ |
 |---|---|---|
-| **Giá trị không quản lý** | Byte little-endian / không căn chỉnh thô (`sizeof(T)`). | Bộ đọc yêu cầu còn ít nhất `sizeof(T)` byte. |
-| **Mảng / Collection** | Số phần tử `int` 4 byte (`SerializerBounds.Null = -1` cho `null`, `0` cho rỗng) theo sau là các phần tử. | Số phần tử không được vượt quá `SerializationOptions.MaxArrayLength`. |
+| **Giá trị không quản lý** | Byte little-endian / không căn chỉnh thô (`sizeof(T)`). | Bộ đọc yêu cầu còn ít nhất `sizeof(T)` byte. Mọi byte `bool` khác 0 đều được đọc là `true`; giá trị `decimal`, `DateTime`, `DateTimeOffset`, `DateOnly` hoặc `TimeOnly` nằm ngoài khoảng hợp lệ bị từ chối, kể cả bên trong collection. |
+| **Mảng / Collection** | Số phần tử `int` 4 byte (`SerializerBounds.Null = -1` cho `null`, `0` cho rỗng) theo sau là các phần tử. | Số phần tử không được vượt quá `SerializationOptions.MaxArrayLength`; `string[]` và buffer lease còn được kiểm tra khi ghi. |
 | **`string`** | Độ dài byte UTF-8 `int` 4 byte (`SerializerBounds.Null = -1` cho `null`, `0` cho `""`) theo sau là các byte UTF-8. | Độ dài byte không được vượt quá `SerializationOptions.MaxStringLength`. |
 | **`enum`** | Mã hóa thành kiểu số nguyên nền (`byte`, `sbyte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`) qua `EnumFormatter<T>`. | Không boxing nhờ `Unsafe.As`. |
 

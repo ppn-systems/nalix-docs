@@ -16,11 +16,13 @@ package: Nalix.Network
 - `src/Nalix.Abstractions/Security/IProofOfWorkPolicy.cs`
 - `src/Nalix.Network/RateLimiting/Connection.Guard.cs`
 - `src/Nalix.Network/RateLimiting/Connection.Guard.Slot.cs`
-- `src/Nalix.Network/RateLimiting/Connection.Guard.Subnet.cs`
 - `src/Nalix.Network/RateLimiting/Connection.Guard.Cleanup.cs`
 - `src/Nalix.Network/RateLimiting/Connection.Guard.Report.cs`
 - `src/Nalix.Network/RateLimiting/Connection.Guard.Types.cs`
 - `src/Nalix.Network/Internal/Security/NetworkAccessList.cs`
+- `src/Nalix.Network/Internal/Security/AccessListReloader.cs`
+- `src/Nalix.Network/Internal/Security/SubnetQuotaTracker.cs`
+- `src/Nalix.Network/Internal/Security/EvictionSampler.cs`
 - `src/Nalix.Network/Internal/Security/NetworkBanRepository.cs`
 
 ## Pipeline chấp nhận
@@ -89,12 +91,12 @@ public sealed partial class ConnectionGuard : IConnectionGuard, IProofOfWorkPoli
 | `TryAccept(IPEndPoint)` | Giữ chỗ slot toàn cục, theo IP và theo subnet cho `endPoint`. Trả về `false` nếu bị từ chối hoặc đang bị cấm. |
 | `IsTrustedProxy(IPEndPoint?)` | Trả về `true` khi `endPoint` khớp với một IP hoặc dải CIDR của reverse proxy đáng tin cậy đã cấu hình trong `NetworkAccessList`. |
 | `Release(IPEndPoint)` | Giảm các bộ đếm toàn cục, theo IP và theo subnet mà không cần `IConnection` (dùng khi thiết lập socket thất bại sau khi `TryAccept` đã thành công). |
-| `BanEndpoint(IPAddress, TimeSpan)` | Cấm thủ công `address` trong `duration` (trừ khi `address` là proxy đáng tin cậy) và đánh dấu `NetworkBanRepository` cần ghi xuống đĩa. |
+| `BanEndpoint(IPAddress, TimeSpan)` | Cấm thủ công `address` trong `duration` (trừ khi `address` là proxy đáng tin cậy) và đánh dấu `NetworkBanRepository` cần ghi xuống đĩa. Thời điểm kết thúc mới thay thế lệnh cấm đang có hiệu lực; thời lượng quá lớn để biểu diễn, chẳng hạn `TimeSpan.MaxValue`, được chặn ở `DateTime.MaxValue`. |
 | `OnConnectionClosed` | Handler sự kiện được đăng ký vào `connection.ConnectionClosed` để giải phóng slot theo IP, theo subnet và toàn cục, đồng thời áp dụng hình phạt ngắn hạn cho kết nối (`ShortLivedThresholdMs`). |
 
 ## Thành phần lưu trữ và kiểm soát truy cập nội bộ
 
-- **`NetworkAccessList`**: Tải danh sách đen IP/CIDR cố định (`ConnectionBlacklistStoreOptions.StoreFileName`, mặc định `"blacklist.txt"`) và IP/CIDR của proxy đáng tin cậy (`TrustedProxyOptions.StoreFileName`, mặc định `"trusted_proxies.txt"`), hỗ trợ nạp lại nóng qua `FileSystemWatcher`.
+- **`NetworkAccessList`**: Tải danh sách đen IP/CIDR cố định (`ConnectionBlacklistStoreOptions.StoreFileName`, mặc định `"blacklist.txt"`) và IP/CIDR của proxy đáng tin cậy (`TrustedProxyOptions.StoreFileName`, mặc định `"trusted_proxies.txt"`), hỗ trợ nạp lại nóng. `AccessListReloader` phản ứng với sự kiện của `FileSystemWatcher` và còn kiểm tra định kỳ khoảng 60 giây một lần; nó nạp lại mỗi khi thời điểm ghi của một trong hai tệp thay đổi, nên việc xóa tệp hoặc thay bằng tệp cũ hơn cũng có hiệu lực (tệp bị thiếu được tạo lại mà không có mục nào). Tệp không đọc được thì giữ nguyên các mục hiện tại, và lần kiểm tra kế tiếp sẽ thử lại.
 - **`NetworkBanRepository`**: Định kỳ ghi các lệnh cấm lũy tiến đang hoạt động xuống đĩa (`ConnectionBanStoreOptions.StoreFileName`, mặc định `"banned_ips.bin"`, mỗi `AutoSaveInterval = 5m`) và khôi phục khi máy chủ khởi động, đồng thời giảm dần số lần cấm theo `BanCountDecayWindow` (`7d`).
 
 ## API liên quan

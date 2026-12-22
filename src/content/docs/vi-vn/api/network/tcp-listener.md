@@ -21,6 +21,8 @@ package: Nalix.Network
 - `src/Nalix.Network/Listeners/TcpListener/TcpListener.SocketConfig.cs`
 - `src/Nalix.Network/Listeners/TcpListener/TcpListener.Synchronization.cs`
 - `src/Nalix.Network/Listeners/TcpListener/TcpListener.Metrics.cs`
+- `src/Nalix.Network/Internal/Tcp/ConnectionProcessQueue.cs`
+- `src/Nalix.Network/Internal/Protocol/ProxyHeaderReader.cs`
 - `src/Nalix.Network/Options/NetworkSocketOptions.cs`
 - `src/Nalix.Network/Options/ProxyProtocolOptions.cs`
 
@@ -35,13 +37,14 @@ flowchart TD
     ProxyGate -->|Valid Header| GuardReal["ConnectionGuard.TryAccept(realEndPoint)"]
     ProxyGate -->|Timeout / Invalid| Close["Close Socket"]
     Guard -->|Rejected| Close
-    Guard -->|Accepted| Enq["Bounded ProcessChannel.Writer.TryWrite"]
-    GuardReal -->|Accepted| Enq
+    Guard -->|Accepted| Init["Create Connection (Events + TimingWheel)"]
+    GuardReal -->|Accepted| Init
     GuardReal -->|Rejected| Close
-    Enq -->|Channel Full| Release["Limiter.Release + Close Socket"]
+    Init --> Enq["Bounded ProcessChannel.Writer.TryWrite"]
+    Enq -->|Channel Full| Release["Disconnect (Releases Limiter Slot)"]
     Enq -->|Queued| Drain["ProcessChannel Consumer Worker"]
-    Drain --> Init["InitializeAcceptedSocket (Connection + FramePipeline + TimingWheel)"]
-    Init --> Proto["IProtocol.OnAccept(connection, ct)"]
+    Drain --> Reg["IConnectionHub.RegisterConnection"]
+    Reg --> Proto["IProtocol.OnAccept(connection, ct)"]
 ```
 
 ## Hàm dựng và API công khai
@@ -82,11 +85,11 @@ public abstract partial class TcpListenerBase : IListener
 
 | Thành phần protected | Nguồn | Hành vi |
 | :--- | :--- | :--- |
-| `ProcessConnection(IConnection)` | `TcpListener.Handle.cs` | Chuyển một kết nối đã khởi tạo đầy đủ cho protocol; ngoại lệ do `IProtocol.OnAccept` ném ra sẽ được bắt, ghi log và kết nối bị đóng, nên vòng lặp của listener vẫn tiếp tục. |
+| `ProcessConnection(IConnection)` | `TcpListener.Handle.cs` | Đăng ký một kết nối đã khởi tạo đầy đủ vào hub rồi chuyển nó cho protocol; ngoại lệ do `IProtocol.OnAccept` ném ra sẽ được bắt, ghi log và kết nối bị đóng, nên vòng lặp của listener vẫn tiếp tục. |
 | `HandleConnectionClose(object?, IConnectionEventArgs)` | `TcpListener.Handle.cs` | Trình xử lý `ConnectionClosed`; trả về ngay khi `args` hoặc `Connection` của nó là `null`. |
 | `SafeCloseSocket(Socket)` | `TcpListener.Handle.cs` | Đóng một socket có thể đang ở trạng thái không xác định; ngoại lệ được ghi log ở mức `Debug` và không ném lại. |
-| `AcceptConnectionsAsync(IWorkerContext, CancellationToken)` | `TcpListener.Handle.cs` | Vòng lặp worker accept; chuyển từng kết nối đã accept đi xử lý. |
-| `DoAccept(IConnection)` | `TcpListener.Handle.cs` | Gọi `IProtocol.OnAccept(connection, ct)`. |
+| `AcceptConnectionsAsync(IWorkerContext, CancellationToken)` | `TcpListener.Handle.cs` | Vòng lặp worker accept; chuyển từng kết nối đã accept đi xử lý. Vòng lặp tạm dừng 10 ms khi process channel đầy, nhưng không dừng sau khi bộ giới hạn từ chối kết nối. |
+| `DoAccept(IConnection)` | `TcpListener.Handle.cs` | Đăng ký kết nối vào hub, rồi gọi `IProtocol.OnAccept(connection, ct)`. Kết nối bị `OnAccept` đóng hoặc làm phát sinh ngoại lệ sẽ được hủy đăng ký. |
 | `DISPATCH_CONNECTION(IConnection)` | `TcpListener.ProcessChannel.cs` | `protected internal`. Ghi một kết nối đã accept vào process channel có giới hạn bằng `TryWrite`. Nếu channel không khả dụng thì kết nối bị dispose; nếu channel đầy thì kết nối mới bị loại bỏ, số liệu từ chối do hàng đợi đầy được ghi nhận và kết nối bị ngắt. |
 | `InitializeOptions(Socket)` | `TcpListener.SocketConfig.cs` | `protected`. Đặt `Blocking = true` và `NoDelay` theo `NetworkSocketOptions.NoDelay` trên socket đã accept; trả về `false` (thay vì ném ngoại lệ) khi socket đã bị hủy, reset hoặc dispose. Ném `ArgumentNullException` nếu socket là `null`. |
 | `HandleAccept(SocketAsyncEventArgs)`, `OnSyncAcceptCompleted(...)`, `AcceptNext(...)` | `TcpListener.Synchronization.cs` | Xử lý hoàn tất accept SAEA và vòng lặp accept; `AcceptNext` tạm dừng 50 ms sau một ngoại lệ không mong đợi trước khi thử lại. |
@@ -115,14 +118,14 @@ public abstract partial class TcpListenerBase : IListener
 
 Khi `ProxyProtocolOptions.Enabled` là `true`:
 
-- Nếu `ProxyProtocolOptions.RequireTrustedProxy` là `true`, chỉ những peer vật lý khớp với `TrustedProxyOptions` mới được phép gửi header PROXY.
-- Giới hạn số lần đọc header PROXY đang xử lý đồng thời ở `ProxyProtocolOptions.MaxPendingProxyConnections` (`1024`), với thời gian chờ `HeaderTimeoutMs` (`2000` ms).
+- `ProxyProtocolOptions.RequireTrustedProxy` cũng phải là `true` (constructor kiểm tra các tùy chọn và ném `ArgumentException` nếu không), nên chỉ những peer vật lý khớp với `TrustedProxyOptions` mới được phép gửi header PROXY.
+- Giới hạn số lần đọc header PROXY đang xử lý đồng thời ở `ProxyProtocolOptions.MaxPendingProxyConnections` (`1024`), với thời gian chờ `HeaderTimeoutMs` (`2000` ms). Header đã đủ byte nhưng không hợp lệ sẽ khiến socket bị đóng ngay.
 - Phân tích header PROXY v1 hoặc v2 qua `ProxyProtocolParser`, lấy `EndPoint` client thật, truyền vào `ConnectionGuard.TryAccept`, và chèn các byte còn thừa vào `Connection` qua `InjectPreReadBytes`.
 
 ### 3. Kênh xử lý accept có giới hạn (`TcpListener.ProcessChannel.cs`)
 
-- Các kết nối đã accept được ghi vào một `Channel.CreateBounded<AcceptConnectionResult>` có kích thước `NetworkSocketOptions.ProcessChannelCapacity` (`256`).
-- Nếu luồng tiêu thụ bị quá tải và `TryWrite` trả về `false`, listener gọi `_limiter.Release(remoteEndPoint)` và đóng socket ngay.
+- Các kết nối đã accept được ghi vào một `Channel.CreateBounded<IConnection>` có kích thước `NetworkSocketOptions.ProcessChannelCapacity` (`256`).
+- Khi channel đầy, các socket mới accept bị đóng trước khi hỏi bộ giới hạn. Nếu `TryWrite` vẫn trả về `false`, kết nối bị ngắt, và việc này giải phóng slot của nó trong bộ giới hạn.
 - Trong `Deactivate`, listener chờ tối đa `NetworkSocketOptions.ProcessChannelDrainTimeout` (`5000` ms) để các accept trong hàng đợi được xử lý nốt một cách nhẹ nhàng.
 - Hỗ trợ ghim CPU tùy chọn cho luồng tiêu thụ dispatch qua `NetworkSocketOptions.DispatchProcessorAffinity` (mặc định `-1`).
 

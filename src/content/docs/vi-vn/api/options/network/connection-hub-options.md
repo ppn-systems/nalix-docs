@@ -8,7 +8,7 @@ package: Nalix.Network
 **Không gian tên:** `Nalix.Network.Options`  
 **Assembly:** `Nalix.Network`
 
-`ConnectionHubOptions` (`public sealed partial class ConnectionHubOptions : ConfigurationLoader, IValidatableConfiguration`) cấu hình số shard của `ConnectionRegistry`, mức song song khi ngắt kết nối hàng loạt, gom lô broadcast kiểu cũ, và đo độ trễ cho [ConnectionHub](../../network/connection/connection-hub.md).
+`ConnectionHubOptions` (`public sealed partial class ConnectionHubOptions : ConfigurationLoader, IValidatableConfiguration`) cấu hình số shard của `ConnectionRegistry`, mức song song khi ngắt kết nối hàng loạt, gom lô broadcast, và đo độ trễ cho [ConnectionHub](../../network/connection/connection-hub.md).
 
 ## Ánh xạ mã nguồn
 
@@ -24,7 +24,7 @@ package: Nalix.Network
 | Thuộc tính | Kiểu | Mặc định | Kiểm tra hợp lệ | Thành phần lúc chạy sử dụng |
 | :--- | :--- | ---: | :--- | :--- |
 | `ParallelDisconnectDegree` | `int` | `-1` | `[ValueRange(-1, int.MaxValue)]`; `0` ném `ArgumentOutOfRangeException` | Truyền vào `ParallelOptions.MaxDegreeOfParallelism` khi `ConnectionHub.Dispose()` ngắt tất cả kết nối đang hoạt động (`-1` dùng mức song song mặc định của `ThreadPool`). |
-| `BroadcastBatchSize` | `int` | `0` | `[ValueRange(0, int.MaxValue)]` | Điều khiển kích thước lô cho `BroadcastAsync(ReadOnlyMemory<byte>, ...)` kiểu cũ dựa trên buffer (`0` chờ tất cả lượt gửi trong một lô duy nhất). |
+| `BroadcastBatchSize` | `int` | `0` | `[ValueRange(0, int.MaxValue)]` | Số lượt gửi tối đa được chờ cùng lúc trong `BroadcastAsync`, gồm cả `BroadcastAsync<TState, TSender>` (được `BroadcastAsync` theo gói tin sử dụng) và `BroadcastAsync(ReadOnlyMemory<byte>, ...)` kiểu cũ (`0` chờ tất cả lượt gửi trong một lô duy nhất). |
 | `ShardCount` | `int` | `Math.Max(1, Environment.ProcessorCount)` | `[ValueRange(1, int.MaxValue)]` | Số shard `ConcurrentDictionary<ulong, IConnection>` nội bộ trong `ConnectionRegistry`. |
 | `IsEnableLatency` | `bool` | `true` | — | Bật log đo thời gian `TimingScope` (`PERF.NW.*`) khi gọi `RegisterConnection` và `UnregisterConnection`, và khi `BroadcastAsync`, nếu chẩn đoán mức `Information` được bật. |
 

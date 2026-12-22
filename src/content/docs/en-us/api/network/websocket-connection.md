@@ -34,8 +34,11 @@ public sealed partial class WebSocketConnection :
     IConnection,
     IConnectionErrorTracked,
     IConnectionTrafficMetrics,
+    IConnectionPendingPackets,
     IPooledConnectContextPool,
-    TimingWheel.ITimeoutTrackedConnection
+    IPooledEventArgsOwner,
+    TimingWheel.ITimeoutTrackedConnection,
+    ICloseSignaledConnection
 ```
 
 #### Constructors
@@ -70,7 +73,7 @@ public sealed partial class WebSocketConnection :
   Per-route/per-directive cache used by rate limiting middlewares.
 
 * `public int ErrorCount { get; }`, `public long PacketsDropped { get; }`, `public int PendingPackets { get; }`
-  Error, dropped-packet and pending-callback counters.
+  Error, dropped-packet and pending-callback counters. `PendingPackets` implements `IConnectionPendingPackets`.
 
 * `public long UpTime { get; }`
   Uptime of the connection in milliseconds.
@@ -79,7 +82,7 @@ public sealed partial class WebSocketConnection :
   Wire bytes counted for the connection.
 
 * `public long LastPingTime { get; }`
-  Timestamp of the last received frame in milliseconds.
+  Timestamp in milliseconds of the last received data; each chunk of a message that spans several reads counts.
 
 * `public PermissionLevel Level { get; set; }` (default `NONE`), `public CipherSuiteType Algorithm { get; set; }` (default `Chacha20Poly1305`), `public Bytes32 Secret { get; set; }`
   Authorization level, negotiated cipher suite and session secret.
@@ -110,7 +113,7 @@ public sealed partial class WebSocketConnection :
   Traffic counters.
 
 * `public void UpdateIdleTimeout(int newTimeoutMs)`
-  Updates `IdleTimeoutMs` (`> 0`, otherwise `ArgumentOutOfRangeException`) and re-registers the connection in the `TimingWheel`.
+  Updates `IdleTimeoutMs` (`> 0`, otherwise `ArgumentOutOfRangeException`) and reschedules the connection if the `TimingWheel` is tracking it. `IConnection.ResetIdleTimeout()` restores the configured `TimingWheelOptions.IdleTimeoutMs`.
 
 * `public void Dispose()`
   Disposes underlying streams, locks, and returns pooled argument context classes.
@@ -130,7 +133,10 @@ When the connection is disposed and the `WebSocket` is `Open` or `CloseReceived`
 | :--- | :--- |
 | Default close | `NormalClosure` (1000), reason `"Connection closed"` |
 | A message larger than `NetworkWebSocketOptions.MaxMessageSize` | `MessageTooBig` (1009), reason `"Message exceeds the maximum size"`; the connection then reads and discards until the peer's close frame arrives so unread bytes do not turn the close into a reset |
+| A Text message | `InvalidMessageType` (1003), reason `"Text frames are not supported."`, followed by the same read-and-discard |
 | `WebSocketListenerBase.Deactivate` | `EndpointUnavailable` (1001) for every live connection, before the listener's cancellation aborts the sockets |
+
+A message refused with 1009 or 1003 increments `PacketsDropped`.
 
 ## See Also
 

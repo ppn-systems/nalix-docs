@@ -52,18 +52,18 @@ Thứ tự và việc đánh số thứ tự áp dụng theo từng kênh. Với
 
 ## `IDatagramTransport`
 
-`public interface IDatagramTransport : IConnection.ITransport` (`IDatagramTransport.cs:192`) là transport của một phiên datagram; đây là giá trị `IConnection.Transport` trả về trên kết nối datagram (xem [Connection Contracts](./connection-contracts.md)).
+`public interface IDatagramTransport : IConnection.ITransport` (`IDatagramTransport.cs:18`) là transport của một phiên datagram; đây là giá trị `IConnection.Transport` trả về trên kết nối datagram (xem [Connection Contracts](./connection-contracts.md)).
 
-Các lần gửi qua các thành viên `IConnection.ITransport` thông thường dùng `DeliveryMethod.ReliableOrdered` trên kênh `0` (`IDatagramTransport.cs:184-187`). Mọi datagram đều được bảo vệ bởi AEAD của phiên và cửa sổ chống phát lại, nên các frame nhận được trên transport này được coi là đã mã hóa trên đường truyền và số thứ tự bên trong chúng không được kiểm tra lại (`IDatagramTransport.cs:188-191`).
+Các lần gửi qua các thành viên `IConnection.ITransport` thông thường dùng `DeliveryMethod.ReliableOrdered` trên kênh `0` (`IDatagramTransport.cs:10-13`). Mọi datagram đều được bảo vệ bởi AEAD của phiên và cửa sổ chống phát lại, nên các frame nhận được trên transport này được coi là đã mã hóa trên đường truyền và số thứ tự bên trong chúng không được kiểm tra lại (`IDatagramTransport.cs:14-17`).
 
 | Thành viên | Chữ ký | Mô tả |
 | --- | --- | --- |
-| `SendAsync` | `ValueTask SendAsync(ReadOnlyMemory<byte> message, DeliveryMethod method, byte channel, CancellationToken cancellationToken = default)` | Gửi một frame Nalix với một phương thức phân phối trên một kênh. Thông điệp được sao chép trước khi lệnh gọi trả về; task trả về hoàn tất khi thông điệp đã được đưa vào hàng đợi (`IDatagramTransport.cs:194-202`). |
-| `WithDelivery` | `IConnection.ITransport WithDelivery(DeliveryMethod method, byte channel)` | Trả về một view của transport này mà các lần gửi dùng `method` trên `channel`. Các view được lưu đệm, nên gọi lặp lại không cấp phát. Ném `ArgumentOutOfRangeException` nếu phương thức không hợp lệ hoặc kênh không nhỏ hơn số kênh của phiên (`IDatagramTransport.cs:204-212`). |
+| `SendAsync` | `ValueTask SendAsync(ReadOnlyMemory<byte> message, DeliveryMethod method, byte channel, CancellationToken cancellationToken = default)` | Gửi một frame Nalix với một phương thức phân phối trên một kênh. Thông điệp được sao chép trước khi lệnh gọi trả về; task trả về hoàn tất khi thông điệp đã được đưa vào hàng đợi (`IDatagramTransport.cs:20-28`). |
+| `WithDelivery` | `IConnection.ITransport WithDelivery(DeliveryMethod method, byte channel)` | Trả về một view của transport này mà các lần gửi dùng `method` trên `channel`. Các view được lưu đệm, nên gọi lặp lại không cấp phát. Ném `ArgumentOutOfRangeException` nếu phương thức không hợp lệ hoặc kênh không nhỏ hơn số kênh của phiên (`IDatagramTransport.cs:30-38`). |
 
 ## `IDatagramTicketIssuer`
 
-`public interface IDatagramTicketIssuer` (`IDatagramTicketIssuer.cs:138`) được datagram listener triển khai và cấp ticket phiên cho các kết nối stream đã thiết lập (`IDatagramTicketIssuer.cs:135-137`).
+`public interface IDatagramTicketIssuer` (`IDatagramTicketIssuer.cs:11`) được datagram listener triển khai và cấp ticket phiên cho các kết nối stream đã thiết lập (`IDatagramTicketIssuer.cs:8-10`).
 
 ```csharp
 DatagramTicketInfo IssueTicket(IConnection streamConnection, Action<IConnection>? onAccepted = null);
@@ -73,11 +73,11 @@ DatagramTicketInfo IssueTicket(IConnection streamConnection, Action<IConnection>
 - `onAccepted`: chạy trên kết nối datagram mới sau khi datagram đầu tiên của nó được xác thực, trước khi nó được đăng ký và điều phối (ví dụ để sao chép trạng thái runtime).
 - Trả về ticket để gửi cho client.
 
-Ticket chỉ dùng được một lần. Secret, danh tính và mức quyền của kết nối stream được chụp lại khi ticket được cấp; các thay đổi sau đó của kết nối stream không ảnh hưởng đến phiên datagram (`IDatagramTicketIssuer.cs:140-150`).
+Ticket chỉ dùng được một lần. Secret, danh tính và mức quyền của kết nối stream được chụp lại khi ticket được cấp; các thay đổi sau đó của kết nối stream không ảnh hưởng đến phiên datagram (`IDatagramTicketIssuer.cs:13-23`).
 
 ## `DatagramTicketInfo`
 
-`public readonly record struct DatagramTicketInfo(...)` (`IDatagramTicketIssuer.cs:165-174`) chứa các giá trị của một ticket:
+`public readonly record struct DatagramTicketInfo(...)` (`IDatagramTicketIssuer.cs:38-47`) chứa các giá trị của một ticket:
 
 | Trường | Kiểu | Mô tả |
 | --- | --- | --- |
@@ -91,22 +91,22 @@ Ticket chỉ dùng được một lần. Secret, danh tính và mức quyền c�
 | `ReceiveBufferBytes` | `long` | Tổng số byte máy chủ đệm cho việc sắp xếp thứ tự và ghép lại. |
 | `ChannelReceiveBufferBytes` | `long` | Số byte máy chủ đệm cho mỗi kênh. |
 
-Ý nghĩa của các trường lấy từ tài liệu `<param>` tại `IDatagramTicketIssuer.cs:156-164`.
+Ý nghĩa của các trường lấy từ tài liệu `<param>` tại `IDatagramTicketIssuer.cs:29-37`.
 
 ## `IDatagramProtection`
 
-`public interface IDatagramProtection : IDisposable` (`IDatagramProtection.cs:54`) niêm phong và mở các datagram của một phiên bằng AEAD. Khóa của mỗi chiều là độc lập; mỗi chiều tự cập nhật khóa của mình và báo hiệu bằng bit key phase (`IDatagramProtection.cs:46-49`).
+`public interface IDatagramProtection : IDisposable` (`IDatagramProtection.cs:16`) niêm phong và mở các datagram của một phiên bằng AEAD. Khóa của mỗi chiều là độc lập; mỗi chiều tự cập nhật khóa của mình và báo hiệu bằng bit key phase (`IDatagramProtection.cs:8-11`).
 
-Các bản triển khai không an toàn đa luồng; phiên datagram tuần tự hóa các lệnh gọi. Một số gói tin được niêm phong tối đa một lần cho mỗi khóa: bên gọi không bao giờ dùng lại số đó (`IDatagramProtection.cs:50-53`).
+Các bản triển khai không an toàn đa luồng; phiên datagram tuần tự hóa các lệnh gọi. Một số gói tin được niêm phong tối đa một lần cho mỗi khóa: bên gọi không bao giờ dùng lại số đó (`IDatagramProtection.cs:12-15`).
 
 | Thành viên | Chữ ký | Mô tả |
 | --- | --- | --- |
-| `TagSize` | `int TagSize { get; }` | Kích thước tính bằng byte của thẻ xác thực nối vào mọi payload đã niêm phong (`:59`). |
-| `SendKeyPhase` | `bool SendKeyPhase { get; }` | Key phase của khóa gửi hiện tại; đảo giá trị mỗi lần `UpdateSendKey()` (`:64`). |
-| `Seal` | `void Seal(ulong packetNumber, ReadOnlySpan<byte> header, ReadOnlySpan<byte> plaintext, Span<byte> destination)` | Mã hóa `plaintext` và xác thực nó cùng với `header` (dữ liệu liên kết). `packetNumber` chọn nonce. `destination` nhận bản mã theo sau là thẻ xác thực, cần ít nhất `plaintext.Length + TagSize` byte, và không được chồng lấn với `plaintext` (`:66-76`). |
-| `TryOpen` | `bool TryOpen(ulong packetNumber, bool keyPhase, ReadOnlySpan<byte> header, ReadOnlySpan<byte> ciphertextAndTag, Span<byte> plaintext)` | Xác thực và giải mã một payload nhận được; trả về `true` khi payload là xác thực. Payload có key phase khác được mở bằng khóa trước đó nếu nó cũ hơn phase hiện tại, ngược lại dùng khóa kế tiếp; khi khóa kế tiếp thành công, nó trở thành khóa nhận hiện tại. `plaintext` cần ít nhất `ciphertextAndTag.Length - TagSize` byte và không được chồng lấn với `ciphertextAndTag` (`:78-92`). |
-| `UpdateSendKey` | `void UpdateSendKey()` | Thay khóa gửi bằng khóa kế tiếp trong lịch khóa và đảo `SendKeyPhase` (`:94-97`). |
-| `DiscardPreviousReceiveKey` | `void DiscardPreviousReceiveKey()` | Xóa sạch khóa nhận trước đó, sau khi các gói tin đến muộn của phase cũ không thể đến nữa (`:99-102`). |
+| `TagSize` | `int TagSize { get; }` | Kích thước tính bằng byte của thẻ xác thực nối vào mọi payload đã niêm phong (`:21`). |
+| `SendKeyPhase` | `bool SendKeyPhase { get; }` | Key phase của khóa gửi hiện tại; đảo giá trị mỗi lần `UpdateSendKey()` (`:26`). |
+| `Seal` | `void Seal(ulong packetNumber, ReadOnlySpan<byte> header, ReadOnlySpan<byte> plaintext, Span<byte> destination)` | Mã hóa `plaintext` và xác thực nó cùng với `header` (dữ liệu liên kết). `packetNumber` chọn nonce. `destination` nhận bản mã theo sau là thẻ xác thực, cần ít nhất `plaintext.Length + TagSize` byte, và không được chồng lấn với `plaintext` (`:28-38`). |
+| `TryOpen` | `bool TryOpen(ulong packetNumber, bool keyPhase, ReadOnlySpan<byte> header, ReadOnlySpan<byte> ciphertextAndTag, Span<byte> plaintext)` | Xác thực và giải mã một payload nhận được; trả về `true` khi payload là xác thực. Payload có key phase khác được mở bằng khóa trước đó nếu nó cũ hơn phase hiện tại, ngược lại dùng khóa kế tiếp; khi khóa kế tiếp thành công, nó trở thành khóa nhận hiện tại. `plaintext` cần ít nhất `ciphertextAndTag.Length - TagSize` byte và không được chồng lấn với `ciphertextAndTag` (`:40-54`). |
+| `UpdateSendKey` | `void UpdateSendKey()` | Thay khóa gửi bằng khóa kế tiếp trong lịch khóa và đảo `SendKeyPhase` (`:56-59`). |
+| `DiscardPreviousReceiveKey` | `void DiscardPreviousReceiveKey()` | Xóa sạch khóa nhận trước đó, sau khi các gói tin đến muộn của phase cũ không thể đến nữa (`:61-64`). |
 
 (Số dòng trong bảng thuộc về `IDatagramProtection.cs`.)
 
@@ -124,7 +124,7 @@ IDatagramProtection Create(Bytes32 sessionSecret, ulong connectionId, ReadOnlySp
 - `isServer`: `true` cho phía máy chủ, phía này gửi bằng khóa máy chủ-tới-client.
 - Bên gọi giải phóng (dispose) protection được trả về (`IDatagramProtectionFactory.cs:15-23`).
 
-Bản triển khai mặc định là `ChaCha20Poly1305DatagramProtectionFactory` trong `Nalix.Codec` (`src/Nalix.Codec/Security/Datagram/ChaCha20Poly1305DatagramProtectionFactory.cs`, L13); hosting builder truyền `Instance` của nó cho datagram listener (`src/Nalix.Hosting/NetworkApplicationBuilder.cs`, L427). Xem [Nalix.Codec](../../packages/nalix-codec.md).
+Bản triển khai mặc định là `ChaCha20Poly1305DatagramProtectionFactory` trong `Nalix.Codec` (`src/Nalix.Codec/Security/Datagram/ChaCha20Poly1305DatagramProtectionFactory.cs`, L13); hosting builder truyền `Instance` của nó cho datagram listener (`src/Nalix.Hosting/Internal/DatagramProtocolBinding.cs`, L32). Xem [Nalix.Codec](../../packages/nalix-codec.md).
 
 ## `PacketDeliveryAttribute`
 
@@ -137,7 +137,7 @@ Bản triển khai mặc định là `ChaCha20Poly1305DatagramProtectionFactory`
 
 Khi không có attribute, các lần gửi datagram dùng `DeliveryMethod.ReliableOrdered` trên kênh `0`. Các kết nối stream bỏ qua nó và luôn phân phối tin cậy và theo đúng thứ tự (`PacketDeliveryAttribute.cs:10-13`).
 
-Sơ đồ cho thấy attribute trên handler đi tới transport datagram như thế nào (`PacketSender.cs:254-265`, `DatagramConnection.Transport.cs:103-122`).
+Sơ đồ cho thấy attribute trên handler đi tới transport datagram như thế nào (`PacketSender.cs:259-270`, `DatagramConnection.Transport.cs:103-122`).
 
 ```mermaid
 flowchart LR
@@ -155,7 +155,7 @@ flowchart LR
 
 `WithDelivery` từ chối phương thức chưa định nghĩa hoặc kênh không nhỏ hơn số kênh của phiên bằng `ArgumentOutOfRangeException`; `ReliableOrdered` trên kênh `0` trả về chính transport, còn mọi cặp khác trả về một view được cache.
 
-Khi gửi, `PacketSender` đọc attribute từ metadata của handler: trên một `IDatagramTransport` nó gọi `WithDelivery(delivery.Method, delivery.Channel)`, còn không thì dùng nguyên transport của kết nối (`src/Nalix.Runtime/Dispatching/PacketSender.cs`, L254-265). Các frame gửi trên transport datagram không được tầng gói tin mã hóa lại, vì AEAD của phiên đã bảo vệ chúng (`PacketSender.cs:248-251`).
+Khi gửi, `PacketSender` đọc attribute từ metadata của handler: trên một `IDatagramTransport` nó gọi `WithDelivery(delivery.Method, delivery.Channel)`, còn không thì dùng nguyên transport của kết nối (`src/Nalix.Runtime/Dispatching/PacketSender.cs`, L259-270). Các frame gửi trên transport datagram không được tầng gói tin mã hóa lại, vì AEAD của phiên đã bảo vệ chúng (`PacketSender.cs:253-257`).
 
 ## Ví dụ
 

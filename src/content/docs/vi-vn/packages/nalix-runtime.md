@@ -96,13 +96,13 @@ dispatch.Activate();
 | `RateLimitMiddleware` | `50` | `Inbound` | Áp dụng chính sách `[PacketRateLimit]` theo opcode (`PolicyRateLimiter`) hoặc quay về `TokenBucketLimiter` toàn cục. |
 | `TimeoutMiddleware` | `75` | `Inbound` | Bọc việc thực thi handler trong một `CancellationTokenSource` liên kết, do `[PacketTimeout]` điều khiển. |
 
-:::note[Hành vi mặc định cho phép của `[PacketPermission]`]
-Nếu một method handler không khai báo `[PacketPermission]` (`context.Attributes.Permission is null`), `PermissionMiddleware` cho phép gói tin đi tiếp sang giai đoạn kế. Luôn trang trí các handler yêu cầu xác thực hoặc có đặc quyền bằng `[PacketPermission(PermissionLevel.USER)]` (hoặc đặt `[PacketPermission]` trên lớp controller).
+:::note[Hành vi mặc định từ chối của `[PacketPermission]`]
+Nếu một method handler không khai báo `[PacketPermission]` (`context.Attributes.Permission is null`), `PermissionMiddleware` từ chối gói tin với `ProtocolReason.UNAUTHORIZED`. Hãy gắn cho mọi handler mức quyền nó cần, ví dụ `[PacketPermission(PermissionLevel.USER)]`.
 :::
 
 ### 3. Nguyên thủy bảo vệ & giới hạn tốc độ
 
-- **`TokenBucketLimiter`**: Bộ định hình lưu lượng token bucket theo endpoint (`TokenBucketOptions`).
+- **`TokenBucketLimiter`**: Bộ định hình lưu lượng token bucket theo endpoint, hoặc theo kết nối với `RateLimitPartition.Connection` (`TokenBucketOptions`).
 - **`PolicyRateLimiter`**: Áp dụng hạn ngạch `[PacketRateLimit]` ở mức method.
 - **`DirectiveGuard`**: Ngăn khuếch đại `Directive` đi ra trong điều kiện bị flood (`DirectiveGuardOptions`).
 

@@ -14,6 +14,8 @@ package: Nalix.Network
 
 - `src/Nalix.Network/Options/ConnectionBlacklistStoreOptions.cs`
 - `src/Nalix.Network/Internal/Security/NetworkAccessList.cs`
+- `src/Nalix.Network/Internal/Security/NetworkStore.cs`
+- `src/Nalix.Network/Internal/Security/AccessListReloader.cs`
 - `src/Nalix.Network/RateLimiting/Connection.Guard.cs`
 
 ## Giá trị mặc định và kiểm tra hợp lệ
@@ -55,7 +57,7 @@ MaxBlacklistedIps = 100000
 
 ### Định dạng tệp danh sách chặn (`blacklist.txt`)
 
-Đặt `blacklist.txt` trong `Directories.ConfigurationDirectory`, mỗi dòng một địa chỉ IPv4/IPv6 hoặc dải subnet CIDR (các dòng bắt đầu bằng `#` sẽ bị bỏ qua):
+Đặt `blacklist.txt` trong `Directories.ConfigurationDirectory`, mỗi dòng một địa chỉ IPv4/IPv6 hoặc dải subnet CIDR (`#` mở đầu chú thích ở bất kỳ vị trí nào trên dòng):
 
 ```text
 # Block a single IPv4 address
@@ -65,6 +67,10 @@ MaxBlacklistedIps = 100000
 198.51.100.0/24
 2001:db8:dead::/48
 ```
+
+- Mục IPv4 phải gồm bốn octet thập phân không có số 0 ở đầu. Các dòng không phân tích được, chẳng hạn `010.0.0.1` hoặc `127.1`, sẽ bị bỏ qua.
+- Client IPv4 chỉ khớp với các mục IPv4, kể cả khi nó tới một socket dual-stack dưới dạng `::ffff:a.b.c.d`. Mục IPv4-mapped (`::ffff:192.0.2.44`) được nạp dưới dạng IPv4. Để chặn mọi địa chỉ, hãy liệt kê cả `0.0.0.0/0` và `::/0`.
+- Thay đổi trong tệp được nhận ngay khi máy chủ đang chạy. Nếu không đọc được tệp, các mục hiện tại vẫn có hiệu lực và việc nạp lại sẽ được thử lại; nếu tệp bị xóa, nó được tạo lại mà không có mục nào.
 
 ## API liên quan
 

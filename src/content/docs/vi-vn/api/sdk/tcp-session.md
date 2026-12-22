@@ -32,7 +32,7 @@ sequenceDiagram
     S->>Sock: ConnectAsync + Record State.LocalPort
     S-->>App: OnConnected
     S->>R: Start ReceiveLoopAsync (LongRunning Task)
-    S->>S: StartKeepAliveIfEnabled()
+    S->>S: KeepAlive.StartIfEnabled()
     App->>S: SendAsync(packet, encrypt, ct)
     S->>S: StampSequenceId(packet) + Serialize
     S->>W: SendAsync(lease, encrypt, ct)
@@ -88,7 +88,7 @@ public class TcpSession : TransportSession
 | **`Send(ReadOnlySpan<byte>, bool)` đồng bộ** | Hàm gửi đồng bộ không cấp phát bộ nhớ cho các span đã được tuần tự hóa trước. |
 | **Điều phối trực tiếp cho yêu cầu đang chờ** | `HasDirectPendingDispatch = true` chuyển khung đến cho các observer `RequestAsync` / `PacketAwaiter` đang hoạt động qua bảng slot có khóa, trước khi gọi `OnMessageReceived`, tránh cấp phát delegate multicast cho mỗi yêu cầu. |
 | **`DisposeAsync`** | `await using TcpSession` ngắt kết nối êm thấm và chờ vòng nhận kết thúc (override `DisposeAsyncCore`), điều mà `Dispose()` không làm. |
-| **`OnMessageAsync`** | Khi có đăng ký, `TcpSession` gọi `lease.Retain()`, gọi `OnMessageAsync(lease.Memory)`, và tự động dispose lease đã giữ khi `Task` trả về hoàn tất. |
+| **`OnMessageAsync`** | Khi có đăng ký, `TcpSession` gọi `lease.Retain()`, gọi mọi handler `OnMessageAsync` với `lease.Memory`, và giải phóng lease khi `Task` trả về cuối cùng hoàn tất. Handler ném ngoại lệ hoặc có task lỗi được báo qua `OnError` và không làm dừng các handler khác. |
 
 ## Ví dụ sử dụng
 

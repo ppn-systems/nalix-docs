@@ -96,13 +96,13 @@ dispatch.Activate();
 | `RateLimitMiddleware` | `50` | `Inbound` | Enforces per-opcode `[PacketRateLimit]` policies (`PolicyRateLimiter`) or falls back to global `TokenBucketLimiter`. |
 | `TimeoutMiddleware` | `75` | `Inbound` | Wraps handler execution in a linked `CancellationTokenSource` governed by `[PacketTimeout]`. |
 
-:::note[`[PacketPermission]` default-allow behavior]
-If a handler method does not declare `[PacketPermission]` (`context.Attributes.Permission is null`), `PermissionMiddleware` allows the packet to proceed to the next stage. Always decorate authenticated or privileged handlers with `[PacketPermission(PermissionLevel.USER)]` (or place `[PacketPermission]` on the controller class).
+:::note[`[PacketPermission]` default-deny behavior]
+If a handler method does not declare `[PacketPermission]` (`context.Attributes.Permission is null`), `PermissionMiddleware` denies the packet with `ProtocolReason.UNAUTHORIZED`. Decorate every handler with the level it needs, for example `[PacketPermission(PermissionLevel.USER)]`.
 :::
 
 ### 3. Protection & Throttling Primitives
 
-- **`TokenBucketLimiter`**: Per-endpoint token bucket traffic shaper (`TokenBucketOptions`).
+- **`TokenBucketLimiter`**: Token bucket traffic shaper keyed per endpoint, or per connection with `RateLimitPartition.Connection` (`TokenBucketOptions`).
 - **`PolicyRateLimiter`**: Enforces method-level `[PacketRateLimit]` quotas.
 - **`DirectiveGuard`**: Prevents outbound `Directive` amplification under flood conditions (`DirectiveGuardOptions`).
 

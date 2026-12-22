@@ -320,7 +320,7 @@ public class ProtocolBenchmarks
 
 - [x] Dùng `struct` hoặc `class` có pool cho gói tin.
 - [x] Dùng `IPacketContext<T>` để tận dụng pooling ở mức frame.
-- [x] Gắn `[PacketController]` cho các controller.
+- [x] Gắn `[PacketHandler]` cho các controller.
 - [x] Dùng `[PacketOpcode]` để định tuyến không dùng reflection.
 - [x] Dùng nguyên thủy SIMD (`Bytes32`) cho các kiểm tra bảo mật.
 - [x] Trả về `ValueTask` từ handler.

@@ -43,7 +43,7 @@ Sau mỗi lần `Receive`, `TrySend`, `Close` và `OnTimer`, hãy gọi `Poll` l
 
 ### Đường gửi
 
-Cách một message trở thành datagram. `TrySend` sao chép message vào hàng đợi ưu tiên, tách thành fragment khi vượt `MaxUnfragmentedMessageSize` (`ReliableSender.cs` L80); `Poll` (`DatagramEngine.cs` L241) ghi bản truyền lại trước, rồi các message trong hàng đợi theo ưu tiên khi cửa sổ tắc nghẽn và pacer cho phép, rồi niêm phong bằng protection. ACK đang chờ được gắn vào datagram có dữ liệu, nhưng ACK đã ghi cho một lượt gửi rốt cuộc không có gì để gửi sẽ bị bỏ trừ khi đã đến hạn (`MaxAckDelayMs` hoặc độ trễ gộp bên dưới), nên một trao đổi request/response không tạo ra datagram chỉ chứa ACK; datagram kế tiếp, thường là phản hồi, mang ACK đó. PATH_RESPONSE là ngoại lệ: nó được ghi ngay, bỏ qua cửa sổ tắc nghẽn và pacer (RFC 9000 mục 8.2.2), để phiên bị kẹt sau NAT rebinding hoặc handover xác thực được đường truyền mới. Các message trong hàng đợi được nối qua `OutMessage.Previous`/`Next` (`OutMessageList`) thay vì `LinkedList`, và các chunk của một message bị phân mảnh dùng chung một bản sao pooled của message, nên việc xếp hàng không cấp phát gì cho mỗi message hay chunk (`ReliableSender.cs`, `OutMessage.cs`). ACK đang chờ được gắn vào datagram có dữ liệu, nhưng ACK đã ghi cho một lượt gửi rốt cuộc không có gì để gửi sẽ bị bỏ trừ khi đã đến hạn (`MaxAckDelayMs` hoặc độ trễ gộp bên dưới), nên một trao đổi request/response không tạo ra datagram chỉ chứa ACK; datagram kế tiếp, thường là phản hồi, mang ACK đó. PATH_RESPONSE là ngoại lệ: nó được ghi ngay, bỏ qua cửa sổ tắc nghẽn và pacer (RFC 9000 mục 8.2.2), để phiên bị kẹt sau NAT rebinding hoặc handover xác thực được đường truyền mới. Các message trong hàng đợi được nối qua `OutMessage.Previous`/`Next` (`OutMessageList`) thay vì `LinkedList`, và các chunk của một message bị phân mảnh dùng chung một bản sao pooled của message, nên việc xếp hàng không cấp phát gì cho mỗi message hay chunk (`ReliableSender.cs`, `OutMessage.cs`).
+Cách một message trở thành datagram. `TrySend` sao chép message vào hàng đợi ưu tiên, tách thành fragment khi vượt `MaxUnfragmentedMessageSize` (`ReliableSender.cs` L98); `Poll` (`DatagramEngine.cs` L249) ghi bản truyền lại trước, rồi các message trong hàng đợi theo ưu tiên khi cửa sổ tắc nghẽn và pacer cho phép, rồi niêm phong bằng protection. ACK đang chờ được gắn vào datagram có dữ liệu, nhưng ACK đã ghi cho một lượt gửi rốt cuộc không có gì để gửi sẽ bị bỏ trừ khi đã đến hạn (`MaxAckDelayMs` hoặc độ trễ gộp bên dưới), nên một trao đổi request/response không tạo ra datagram chỉ chứa ACK; datagram kế tiếp, thường là phản hồi, mang ACK đó. PATH_RESPONSE là ngoại lệ: nó được ghi ngay, bỏ qua cửa sổ tắc nghẽn và pacer (RFC 9000 mục 8.2.2), để phiên bị kẹt sau NAT rebinding hoặc handover xác thực được đường truyền mới. Các message trong hàng đợi được nối qua `OutMessage.Previous`/`Next` (`OutMessageList`) thay vì `LinkedList`, và các chunk của một message bị phân mảnh dùng chung một bản sao pooled của message, nên việc xếp hàng không cấp phát gì cho mỗi message hay chunk (`ReliableSender.cs`, `OutMessage.cs`). ACK đang chờ được gắn vào datagram có dữ liệu, nhưng ACK đã ghi cho một lượt gửi rốt cuộc không có gì để gửi sẽ bị bỏ trừ khi đã đến hạn (`MaxAckDelayMs` hoặc độ trễ gộp bên dưới), nên một trao đổi request/response không tạo ra datagram chỉ chứa ACK; datagram kế tiếp, thường là phản hồi, mang ACK đó. PATH_RESPONSE là ngoại lệ: nó được ghi ngay, bỏ qua cửa sổ tắc nghẽn và pacer (RFC 9000 mục 8.2.2), để phiên bị kẹt sau NAT rebinding hoặc handover xác thực được đường truyền mới. Các message trong hàng đợi được nối qua `OutMessage.Previous`/`Next` (`OutMessageList`) thay vì `LinkedList`, và các chunk của một message bị phân mảnh dùng chung một bản sao pooled của message, nên việc xếp hàng không cấp phát gì cho mỗi message hay chunk (`ReliableSender.cs`, `OutMessage.cs`).
 
 ```mermaid
 flowchart LR
@@ -61,7 +61,7 @@ flowchart LR
 
 ### Đường nhận
 
-Cách một datagram trở thành message. `Receive` (`DatagramEngine.cs` L441) loại bỏ datagram sai định dạng, trùng hoặc không xác thực, sau đó `ProcessFrames` định tuyến từng khung; message đi qua `ReliableReceiver` theo phương thức giao và tới handler sau khi xử lý xong cả datagram (`DispatchDeliveries`).
+Cách một datagram trở thành message. `Receive` (`DatagramEngine.cs` L451) loại bỏ datagram sai định dạng, trùng hoặc không xác thực, sau đó `ProcessFrames` định tuyến từng khung; message đi qua `ReliableReceiver` theo phương thức giao và tới handler sau khi xử lý xong cả datagram (`DispatchDeliveries`).
 
 ```mermaid
 flowchart LR
@@ -97,7 +97,7 @@ flowchart TD
 
 ## `DatagramEngine`
 
-`public sealed partial class DatagramEngine : IDisposable` (`DatagramEngine.cs` L34).
+`public sealed partial class DatagramEngine : IReportable, IDisposable` (`DatagramEngine.cs` L35).
 
 ### Constructor
 
@@ -107,40 +107,40 @@ public DatagramEngine(
     ulong connectionId, bool isServer, IDatagramEngineHandler handler, long now);
 ```
 
-(`DatagramEngine.cs` L108.) `options`, `protection` và `handler` ném `ArgumentNullException` khi là `null`; sau đó constructor gọi `options.Validate()` (xem [Quy tắc Validate()](#quy-tắc-validate)). Số kênh và thời gian chờ không hoạt động phải khớp với bên kia. `peerLimits` là các ngân sách nhận mà bên kia đã quảng bá trong ticket. Client mở phiên bằng một PING; máy chủ chỉ trả lời các datagram đã xác thực (`DatagramEngine.cs` L134-L135).
+(`DatagramEngine.cs` L109.) `options`, `protection` và `handler` ném `ArgumentNullException` khi là `null`; sau đó constructor gọi `options.Validate()` (xem [Quy tắc Validate()](#quy-tắc-validate)). Số kênh và thời gian chờ không hoạt động phải khớp với bên kia. `peerLimits` là các ngân sách nhận mà bên kia đã quảng bá trong ticket. Client mở phiên bằng một PING; máy chủ chỉ trả lời các datagram đã xác thực (`DatagramEngine.cs` L135-L136).
 
 ### Hằng số
 
 | Thành viên | Chữ ký | Mô tả |
 | :--- | :--- | :--- |
-| `MinimumDatagramSize` | `public const int MinimumDatagramSize` | Datagram hợp lệ nhỏ nhất: header 13 byte, một byte frame, tag 16 byte (`DatagramEngine.cs` L37). |
-| `MaxDatagramSize` | `public const int MaxDatagramSize = 1472` | Datagram lớn nhất mà `Poll` tạo ra, cũng là MTU probe lớn nhất (`DatagramEngine.cs` L228). |
+| `MinimumDatagramSize` | `public const int MinimumDatagramSize` | Datagram hợp lệ nhỏ nhất: header 13 byte, một byte frame, tag 16 byte (`DatagramEngine.cs` L38). |
+| `MaxDatagramSize` | `public const int MaxDatagramSize = 1472` | Datagram lớn nhất mà `Poll` tạo ra, cũng là MTU probe lớn nhất (`DatagramEngine.cs` L236). |
 | `MaxUnfragmentedMessageSize` | `public const int MaxUnfragmentedMessageSize` | Thông điệp lớn nhất được gửi trong một frame MESSAGE: `DatagramEngineOptions.MinimumMtu` trừ header datagram (13), giới hạn tag (16) và header frame MESSAGE lớn nhất (23), tức 1148 byte (`DatagramEngine.Types.cs` L20-L21). |
 
 ### Vòng đời và định tuyến
 
 | Thành viên | Chữ ký | Mô tả |
 | :--- | :--- | :--- |
-| `State` | `public DatagramEngineState State { get; }` | Trạng thái vòng đời hiện tại (L139). |
-| `ConnectionId` | `public ulong ConnectionId { get; }` | Định danh kết nối được truyền cho constructor (L142). |
-| `TryReadConnectionId` | `public static bool TryReadConnectionId(ReadOnlySpan<byte> datagram, out ulong connectionId)` | Đọc connection id từ header dạng cleartext mà không xác thực, để định tuyến datagram tới phiên của nó. Trả về `false` với datagram ngắn hơn `MinimumDatagramSize` hoặc có phiên bản không xác định hoặc có bit dành riêng được đặt (L151). |
-| `NowMicros` | `public static long NowMicros()` | Thời gian đơn điệu tính bằng micro giây, dùng cho các đối số `now` (L166). |
+| `State` | `public DatagramEngineState State { get; }` | Trạng thái vòng đời hiện tại (L140). |
+| `ConnectionId` | `public ulong ConnectionId { get; }` | Định danh kết nối được truyền cho constructor (L143). |
+| `TryReadConnectionId` | `public static bool TryReadConnectionId(ReadOnlySpan<byte> datagram, out ulong connectionId)` | Đọc connection id từ header dạng cleartext mà không xác thực, để định tuyến datagram tới phiên của nó. Trả về `false` với datagram ngắn hơn `MinimumDatagramSize` hoặc có phiên bản không xác định hoặc có bit dành riêng được đặt (L152). |
+| `NowMicros` | `public static long NowMicros()` | Thời gian đơn điệu tính bằng micro giây, dùng cho các đối số `now` (L167). |
 | `Dispose` | `public void Dispose()` | Giải phóng mọi bộ đệm, đánh dấu thất bại các ACK receipt đang chờ và giải phóng phần bảo vệ. Phát sự kiện đóng với `NoError` nếu phiên chưa đóng (`DatagramEngine.Cleanup.cs` L23). |
 
 ### Gửi
 
 | Thành viên | Chữ ký | Mô tả |
 | :--- | :--- | :--- |
-| `TrySend` | `public bool TrySend(ReadOnlySpan<byte> message, DeliveryMethod method, byte channel, byte priority, long now)` | Đưa một thông điệp vào hàng đợi (có sao chép). Thông điệp lớn hơn `MaxUnfragmentedMessageSize` được phân mảnh và cần phương thức tin cậy có thứ tự hoặc không thứ tự. Trả về `false` khi phiên đang đóng, thông điệp quá lớn so với phương thức của nó, hoặc hàng đợi gửi của kênh đã đầy. `priority` cao hơn được gửi trước; mức trên 7 được coi là 7. Ném `ArgumentOutOfRangeException` với `method` không hợp lệ hoặc `channel` lớn hơn hoặc bằng `ChannelCount` (L183, L740-L747). |
-| `TrySendWithReceipt` | `public Task<bool>? TrySendWithReceipt(ReadOnlySpan<byte> message, DeliveryMethod method, byte channel, byte priority, long now)` | Đưa một thông điệp tin cậy vào hàng đợi và trả về một task hoàn tất với `true` khi mọi mảnh đã được xác nhận, hoặc `false` khi phiên đóng trước hoặc một thông điệp `ReliableSequenced` mới hơn đã thay thế nó. Trả về `null` khi không được đưa vào hàng đợi. Ném `ArgumentException` khi `method` không phải phương thức tin cậy (L196). |
-| `RaiseReceiveLimits` | `public void RaiseReceiveLimits(DatagramPeerLimits limits)` | Nâng các ngân sách nhận mà phía này quảng bá; một frame LIMITS báo cho bên kia. Ngân sách không bao giờ giảm: mỗi giá trị là giá trị lớn hơn giữa giá trị hiện tại và giá trị được truyền vào (L213). |
+| `TrySend` | `public bool TrySend(ReadOnlySpan<byte> message, DeliveryMethod method, byte channel, byte priority, long now)` | Đưa một thông điệp vào hàng đợi (có sao chép). Thông điệp lớn hơn `MaxUnfragmentedMessageSize` được phân mảnh và cần phương thức tin cậy có thứ tự hoặc không thứ tự. Trả về `false` khi phiên đang đóng, thông điệp quá lớn so với phương thức của nó, hoặc hàng đợi gửi của kênh đã đầy. `priority` cao hơn được gửi trước; mức trên 7 được coi là 7. Một thông điệp có thứ tự vẫn chờ các thông điệp có thứ tự trước đó trong kênh của nó, bất kể mức ưu tiên của chúng. Ném `ArgumentOutOfRangeException` với `method` không hợp lệ hoặc `channel` lớn hơn hoặc bằng `ChannelCount` (L187, L774-L782). |
+| `TrySendWithReceipt` | `public Task<bool>? TrySendWithReceipt(ReadOnlySpan<byte> message, DeliveryMethod method, byte channel, byte priority, long now)` | Đưa một thông điệp tin cậy vào hàng đợi và trả về một task hoàn tất với `true` khi mọi mảnh đã được xác nhận, hoặc `false` khi phiên đóng trước hoặc một thông điệp `ReliableSequenced` mới hơn đã thay thế nó. Trả về `null` khi không được đưa vào hàng đợi. Ném `ArgumentException` khi `method` không phải phương thức tin cậy (L200). |
+| `RaiseReceiveLimits` | `public void RaiseReceiveLimits(DatagramPeerLimits limits)` | Nâng các ngân sách nhận mà phía này quảng bá và áp dụng; một frame LIMITS báo cho bên kia. Ngân sách không bao giờ giảm: mỗi giá trị là giá trị lớn hơn giữa giá trị hiện tại và giá trị được truyền vào (L217). |
 
 ### Poll, nhận và bộ đếm thời gian
 
 | Thành viên | Chữ ký | Mô tả |
 | :--- | :--- | :--- |
-| `Poll` | `public int Poll(Span<byte> destination, long now, out SocketAddress? path)` | Tạo datagram tiếp theo, hoặc trả về `0` khi chưa có gì đến hạn. `destination` phải dài ít nhất `MaxDatagramSize` byte (nếu không sẽ ném `ArgumentOutOfRangeException`). `path` chỉ khác `null` với path challenge gửi tới một địa chỉ không phải đường truyền đang hoạt động (L241). |
-| `Receive` | `public bool Receive(ReadOnlySpan<byte> datagram, SocketAddress? from, long now)` | Xử lý một datagram nhận được; trả về `true` khi nó đã xác thực và được xử lý. `from` là địa chỉ người gửi trên máy chủ (được sao chép khi giữ lại) và là `null` trên client. Datagram sai định dạng, quá dài, thuộc connection id khác, trùng lặp hoặc không xác thực được sẽ tăng `DatagramsDropped` và trả về `false` (L441-L449). |
+| `Poll` | `public int Poll(Span<byte> destination, long now, out SocketAddress? path)` | Tạo datagram tiếp theo, hoặc trả về `0` khi chưa có gì đến hạn. `destination` phải dài ít nhất `MaxDatagramSize` byte (nếu không sẽ ném `ArgumentOutOfRangeException`). `path` chỉ khác `null` với path challenge gửi tới một địa chỉ không phải đường truyền đang hoạt động (L249). |
+| `Receive` | `public bool Receive(ReadOnlySpan<byte> datagram, SocketAddress? from, long now)` | Xử lý một datagram nhận được; trả về `true` khi nó đã xác thực và được xử lý. `from` là địa chỉ người gửi trên máy chủ (được sao chép khi giữ lại) và là `null` trên client. Datagram sai định dạng, quá dài, thuộc connection id khác, trùng lặp hoặc không xác thực được sẽ tăng `DatagramsDropped` và trả về `false` (L451-L458). |
 | `OnTimer` | `public void OnTimer(long now)` | Chạy các bộ đếm thời gian đã đến hạn: thời gian chờ không hoạt động, draining, phát hiện mất gói, probe timeout, keepalive, thử lại xác thực đường truyền, hủy khóa và hết hạn mảnh (`DatagramEngine.Cleanup.cs` L182). |
 | `NextTimer` | `public long NextTimer { get; }` | Thời điểm của lần gọi `OnTimer` tiếp theo, hoặc `long.MaxValue` khi không cần (`DatagramEngine.Report.cs` L51). |
 | `Close` | `public void Close(DatagramCloseCode code, string? reason, long now, ulong applicationCode = 0)` | Đưa một frame CLOSE vào hàng đợi cho lần `Poll` kế tiếp, rồi draining trong ba probe timeout. `IdleTimeout` ném `ArgumentException` (chỉ cục bộ). Tối đa 256 byte UTF-8 của `reason` được gửi. `applicationCode` được dùng với `ApplicationError` (`DatagramEngine.Cleanup.cs` L65). |
@@ -169,7 +169,7 @@ Tất cả nằm trong `DatagramEngine.Report.cs`.
 | Giá trị | Ý nghĩa |
 | :--- | :--- |
 | `Pending = 0` | Đã tạo; chưa có datagram nào xác thực. |
-| `Established = 1` | Một datagram từ bên kia đã xác thực; dữ liệu được truyền (được đặt trong `Receive`, `DatagramEngine.cs` L486). |
+| `Established = 1` | Một datagram từ bên kia đã xác thực; dữ liệu được truyền (được đặt trong `Receive`, `DatagramEngine.cs` L496). |
 | `Draining = 2` | Một frame CLOSE đang nằm trong hàng đợi hoặc đã được gửi hay nhận; phiên bỏ qua các datagram tiếp theo. |
 | `Closed = 3` | Đã đóng; không gửi hay nhận gì nữa. |
 
@@ -248,7 +248,7 @@ stateDiagram-v2
 | `ChannelReceiveBufferBytes` | `long` | `2097152` (2 MiB) | 1..`long.MaxValue` | Số byte phía này đệm cho mỗi kênh; được quảng bá cho bên kia (L57). |
 | `SendQueueBytesPerChannel` | `long` | `4194304` (4 MiB) | 1..`long.MaxValue` | Số byte được phép chờ trong hàng đợi gửi của một kênh (L62). |
 | `MaxOpenFragmentStreams` | `int` | `64` | 1..65,535 | Số thông điệp phân mảnh lớn nhất được ghép lại cùng lúc (L67). |
-| `FragmentTimeoutMs` | `int` | `10_000` | 100..3,600,000 | Thời gian giữ một thông điệp phân mảnh chưa hoàn chỉnh (L72). |
+| `FragmentTimeoutMs` | `int` | `10_000` | 100..3,600,000 | Thời gian giữ một thông điệp phân mảnh chưa hoàn chỉnh, tính từ mảnh nhận được gần nhất (L72). |
 | `EnableMtuProbing` | `bool` | `true` | n/a | Dò MTU của đường truyền trên `MinimumMtu` (L76). |
 | `KeyUpdatePacketInterval` | `long` | `8388608` (2^23) | 16..2^40 | Số gói tin được gửi với một khóa trước khi cập nhật khóa (L81). |
 | `KeyUpdateIntervalMs` | `long` | `3_600_000` (1 giờ) | 1,000..604,800,000 (7 ngày) | Thời gian một khóa được dùng trước khi cập nhật khóa (L86). |

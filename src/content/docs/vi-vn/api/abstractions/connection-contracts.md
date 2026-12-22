@@ -15,6 +15,7 @@ package: Nalix.Abstractions
 - `src/Nalix.Abstractions/Networking/IConnection.cs`
 - `src/Nalix.Abstractions/Networking/IConnection.ErrorTracked.cs`
 - `src/Nalix.Abstractions/Networking/IConnection.Hub.cs`
+- `src/Nalix.Abstractions/Networking/IConnection.PendingPackets.cs`
 - `src/Nalix.Abstractions/Networking/IConnection.Transmission.cs`
 - `src/Nalix.Abstractions/Networking/IConnection.TrafficMetrics.cs`
 - `src/Nalix.Abstractions/Networking/IConnectionEventArgs.cs`
@@ -55,6 +56,7 @@ package: Nalix.Abstractions
 | `OnPostProcessEvent` | `event EventHandler<IConnectionEventArgs>` | Được kích hoạt sau khi `IProtocol.PostProcessMessage` hoàn tất. |
 | `Disconnect(string? reason = null)` | `void` | Đóng ngay lập tức và hủy đăng ký kết nối. |
 | `UpdateIdleTimeout(int newTimeoutMs)` | `void` | Cập nhật động ngân sách idle timeout của kết nối này trong `TimingWheel`. |
+| `ResetIdleTimeout()` | `void` | Khôi phục idle timeout đã cấu hình sau khi `UpdateIdleTimeout(int)` thay đổi nó cho một giai đoạn của protocol, ví dụ khi một handshake có thử thách proof-of-work đã được thiết lập. Triển khai mặc định của interface không làm gì. |
 
 ### Hợp đồng transport lồng nhau (`IConnection.ITransport` & `IConnection.ISocketTransport`)
 
@@ -85,6 +87,16 @@ package: Nalix.Abstractions
 | `IncrementBytesSent(int bytes)` | `void` | Cộng nguyên tử `bytes` vào `BytesSent`. |
 | `IncrementBytesReceived(int bytes)` | `void` | Cộng nguyên tử `bytes` vào `BytesReceived`. |
 | `IncrementPacketsDropped()` | `void` | Tăng nguyên tử `PacketsDropped`. |
+
+## `IConnectionPendingPackets`
+
+`public interface IConnectionPendingPackets` được `Connection`, `WebSocketConnection` và `DatagramConnection` triển khai:
+
+| Thành phần | Kiểu | Mô tả |
+| --- | --- | --- |
+| `PendingPackets` | `int` | Số gói tin đã nhận mà callback xử lý chưa hoàn tất, đang chờ hoặc đang chạy. Triển khai phải cho phép đọc từ mọi luồng, kể cả sau khi kết nối đã bị dispose. |
+
+Quá trình tắt êm chờ các gói tin này trước khi đóng kết nối. Kiểu kết nối không triển khai interface này được coi là không có gì đang chờ.
 
 ## `ConnectionSequenceState`
 

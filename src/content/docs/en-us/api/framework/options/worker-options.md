@@ -14,7 +14,7 @@ package: Nalix.Framework
 
 - `src/Nalix.Abstractions/Concurrency/IWorkerOptions.cs`
 - `src/Nalix.Framework/Options/WorkerOptions.cs`
-- `src/Nalix.Framework/Tasks/TaskManager.Affinity.cs`
+- `src/Nalix.Framework/Tasks/ThreadAffinity.cs`
 
 ## Public Properties
 
@@ -24,7 +24,7 @@ package: Nalix.Framework
 | `MachineId` | `ushort` | `get; set;` | `1` | 10-bit machine ID embedded in the worker's `ISnowflake` identifier. |
 | `IdType` | `SnowflakeType` | `get; set;` | `SnowflakeType.System` | `SnowflakeType` embedded in the worker's `ISnowflake` identifier. |
 | `Priority` | `WorkerPriority` | `get; set;` | `WorkerPriority.NORMAL` | Queue priority (`LOW`, `NORMAL`, `HIGH`, `URGENT`) when waiting for a concurrency slot. |
-| `ExecutionTimeout` | `TimeSpan?` | `get;` | `null` | Optional execution timeout budget (read via `IWorkerOptions.ExecutionTimeout`). |
+| `ExecutionTimeout` | `TimeSpan?` | `get; set;` | `null` | Optional maximum run time; when it elapses, both the `CancellationToken` passed to the work and `IWorkerContext.IsCancellationRequested` report cancellation. |
 | `RetainFor` | `TimeSpan?` | `get; set;` | `2 min` (`TimeSpan.FromMinutes(2)`) | Duration finished workers remain in `TaskManager` for diagnostic inspection (`null` or `TimeSpan.Zero` removes immediately on completion). |
 | `GroupConcurrencyLimit` | `int?` | `get; set;` | `null` | Optional maximum concurrent workers allowed in the worker's `group`. |
 | `TryAcquireSlotImmediately` | `bool` | `get; set;` | `false` | When `true`, cancels the worker immediately if a group/global slot is not available instead of queuing. |

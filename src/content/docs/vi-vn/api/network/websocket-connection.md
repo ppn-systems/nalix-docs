@@ -34,8 +34,11 @@ public sealed partial class WebSocketConnection :
     IConnection,
     IConnectionErrorTracked,
     IConnectionTrafficMetrics,
+    IConnectionPendingPackets,
     IPooledConnectContextPool,
-    TimingWheel.ITimeoutTrackedConnection
+    IPooledEventArgsOwner,
+    TimingWheel.ITimeoutTrackedConnection,
+    ICloseSignaledConnection
 ```
 
 #### Constructor
@@ -70,7 +73,7 @@ public sealed partial class WebSocketConnection :
   Cache theo route/theo directive được các middleware giới hạn tốc độ sử dụng.
 
 * `public int ErrorCount { get; }`, `public long PacketsDropped { get; }`, `public int PendingPackets { get; }`
-  Bộ đếm lỗi, gói tin bị loại và callback đang chờ.
+  Bộ đếm lỗi, gói tin bị loại và callback đang chờ. `PendingPackets` triển khai `IConnectionPendingPackets`.
 
 * `public long UpTime { get; }`
   Thời gian hoạt động của kết nối tính bằng mili giây.
@@ -79,7 +82,7 @@ public sealed partial class WebSocketConnection :
   Số byte trên đường truyền được đếm cho kết nối.
 
 * `public long LastPingTime { get; }`
-  Dấu thời gian của khung nhận được gần nhất, tính bằng mili giây.
+  Dấu thời gian của dữ liệu nhận được gần nhất, tính bằng mili giây; mỗi phần của một thông điệp trải qua nhiều lần đọc đều được tính.
 
 * `public PermissionLevel Level { get; set; }` (mặc định `NONE`), `public CipherSuiteType Algorithm { get; set; }` (mặc định `Chacha20Poly1305`), `public Bytes32 Secret { get; set; }`
   Mức phân quyền, bộ mật mã đã thỏa thuận và khóa bí mật của phiên.
@@ -110,7 +113,7 @@ public sealed partial class WebSocketConnection :
   Các bộ đếm lưu lượng.
 
 * `public void UpdateIdleTimeout(int newTimeoutMs)`
-  Cập nhật `IdleTimeoutMs` (`> 0`, nếu không sẽ ném `ArgumentOutOfRangeException`) và đăng ký lại kết nối vào `TimingWheel`.
+  Cập nhật `IdleTimeoutMs` (`> 0`, nếu không sẽ ném `ArgumentOutOfRangeException`) và lên lịch lại kết nối nếu `TimingWheel` đang theo dõi nó. `IConnection.ResetIdleTimeout()` khôi phục giá trị `TimingWheelOptions.IdleTimeoutMs` đã cấu hình.
 
 * `public void Dispose()`
   Giải phóng các stream bên dưới, các lock và trả các lớp ngữ cảnh tham số đã pool về pool.
@@ -130,7 +133,10 @@ Khi kết nối bị dispose và `WebSocket` đang ở trạng thái `Open` ho�
 | :--- | :--- |
 | Đóng mặc định | `NormalClosure` (1000), lý do `"Connection closed"` |
 | Thông điệp lớn hơn `NetworkWebSocketOptions.MaxMessageSize` | `MessageTooBig` (1009), lý do `"Message exceeds the maximum size"`; sau đó kết nối đọc và bỏ qua dữ liệu cho tới khi nhận được khung đóng của phía bên kia, để các byte chưa đọc không biến việc đóng thành reset |
+| Thông điệp dạng Text | `InvalidMessageType` (1003), lý do `"Text frames are not supported."`, sau đó cũng đọc và bỏ qua dữ liệu như trên |
 | `WebSocketListenerBase.Deactivate` | `EndpointUnavailable` (1001) cho mọi kết nối đang sống, trước khi việc hủy của listener ngắt các socket |
+
+Thông điệp bị từ chối với mã 1009 hoặc 1003 làm tăng `PacketsDropped`.
 
 ## Xem thêm
 

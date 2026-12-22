@@ -25,7 +25,8 @@ Khi `SendAsync` hoặc `ReplyAsync` được gọi:
    - Khi `connection.Transport` là một `IDatagramTransport` (phiên datagram), attribute `[PacketDelivery(DeliveryMethod, channel)]` tùy chọn của handler được áp dụng qua `datagram.WithDelivery(method, channel)`. Nếu không có, việc gửi datagram dùng `DeliveryMethod.ReliableOrdered` trên kênh `0`. Các kết nối dạng stream (TCP, WebSocket) bỏ qua `[PacketDelivery]`.
 2. **Quyết định mã hóa**:
    - `SendAsync(packet, ct)` dùng `[PacketEncryption]` (`context.Attributes.Encryption?.IsEncrypted ?? false`), nhưng không bao giờ mã hóa trên `IDatagramTransport` vì các phiên datagram vốn đã được niêm phong (`PacketSender.NeedsEncryption`).
-   - `SendAsync(packet, forceEncrypt, ct)` ghi đè chính sách của attribute bằng `forceEncrypt`.
+   - `SendAsync(packet, forceEncrypt, ct)` ghi đè chính sách của attribute bằng `forceEncrypt`, nhưng cũng như các đường gửi khác, không bao giờ mã hóa trên `IDatagramTransport`.
+   - Gửi mã hóa trên kết nối chưa có khóa phiên sẽ ném `CipherException`.
 3. **Tuần tự hóa & biến đổi khung**:
    - Tuần tự hóa `packet` vào một `BufferLease` có pool qua `PacketPipeline.Serialize(packet, zeroOnDispose: needEncrypt)`.
    - Gọi `PacketPipeline.ProcessAndSendAsync` với `CompressionOptions.Enabled` và `CompressionOptions.MinSizeToCompress`, áp dụng nén LZ4 (khi có lợi) và mã hóa AEAD/đối xứng trước khi gửi trên transport đã chọn.

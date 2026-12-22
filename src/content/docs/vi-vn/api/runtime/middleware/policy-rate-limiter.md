@@ -38,17 +38,18 @@ public sealed class PacketRateLimitAttribute(
 | :--- | :--- | :---: | :--- |
 | `RequestsPerSecond` | `int` | — | Tốc độ nạp duy trì tính bằng yêu cầu/giây (`<= 0` bỏ qua giới hạn chính sách). |
 | `Burst` | `double` | `1.0` | Dung lượng bucket tính bằng token (`<= 0` được xử lý như một lần từ chối khóa cứng không hợp lệ). |
-| `HardLockoutSeconds` | `int` | `-1` | Thời lượng khóa cứng tính bằng giây khi các vi phạm mềm leo thang (`<= 0` quay về `TokenBucketOptions.HardLockoutSeconds`). |
+| `HardLockoutSeconds` | `int` | `-1` | Thời lượng khóa cứng tính bằng giây khi các vi phạm mềm leo thang (giá trị âm quay về `TokenBucketOptions.HardLockoutSeconds`; `0` tắt khóa cứng cho handler này). |
 | `MaxSoftViolations` | `int` | `-1` | Số vi phạm mềm trước khi leo thang lên khóa cứng (`<= 0` quay về `TokenBucketOptions.MaxSoftViolations`). |
-| `PolicyId` | `string?` | `null` | Định danh nhóm chính sách dùng chung tùy chọn. Các handler có cùng `PolicyId` chia sẻ cùng một bucket token theo IP qua nhiều opcode. |
+| `PolicyId` | `string?` | `null` | Định danh nhóm chính sách dùng chung tùy chọn. Các handler có cùng `PolicyId` chia sẻ cùng một bucket token qua nhiều opcode, theo IP hoặc theo kết nối tùy `TokenBucketOptions.Partition`. |
 
 ## Cách `RateLimitMiddleware` và `PolicyRateLimiter` phối hợp
 
 `RateLimitMiddleware` (`[MiddlewareOrder(50)] [MiddlewareStage(MiddlewareStage.Inbound)]`) kiểm tra `context.Attributes.RateLimit`:
 
 - **Khi có `[PacketRateLimit]`**: Gọi `_policy.Evaluate(context)`.
-- **Khi không có `[PacketRateLimit]`**: Gọi `_global.Evaluate(context.Connection.NetworkEndpoint)` bằng `TokenBucketLimiter` endpoint toàn cục.
-- **Khi bị từ chối (`!decision.Allowed`)**: Nếu `DirectiveGuard.TryAcquire` cho phép (dựa trên `RuntimeConnectionState.InboundDirectiveRateLimitedLastSentAtMs`), gửi `Directive(ControlType.FAIL, ProtocolReason.RATE_LIMITED, ProtocolAdvice.RETRY, sequenceId, ControlFlags.IS_TRANSIENT, arg0: OpCode, arg1: (uint)decision.RetryAfterMs, arg2: decision.Credit)`.
+- **Khi không có `[PacketRateLimit]`**: Gọi `_global.Evaluate(context.Connection.NetworkEndpoint)` bằng `TokenBucketLimiter` endpoint toàn cục. Kết nối không có endpoint bị từ chối với `SoftThrottle` (`RetryAfterMs = 1000`).
+- **Khi `TokenBucketOptions.Partition = RateLimitPartition.Connection`**: Cả hai nhánh đánh giá một bucket thuộc riêng kết nối, rồi đến một bucket tổng hợp tùy chọn theo IP (`EndpointAggregateMultiplier`). Xem [Tùy chọn Token Bucket](../../options/network/token-bucket-options.md).
+- **Khi bị từ chối (`!decision.Allowed`)**: Nếu `DirectiveGuard.TryAcquire` cho phép (dựa trên `RuntimeConnectionState.InboundDirectiveRateLimitedLastSentAtMs`), gửi `Directive(ControlType.FAIL, ProtocolReason.RATE_LIMITED, ProtocolAdvice.RETRY, sequenceId, ControlFlags.IS_TRANSIENT, arg0: OpCode, arg1: (uint)decision.RetryAfterMs, arg2: decision.Credit)`. Directive chỉ được mã hóa khi handler yêu cầu mã hóa và kết nối đã có khóa phiên.
 
 ## Quản lý trạng thái trực tiếp và `ScopedEndpoint` không cấp phát
 
@@ -65,7 +66,7 @@ flowchart TD
 
 Để tránh cấp phát bộ nhớ và tra cứu bảng băm trên đường nóng xử lý gói tin:
 
-1. **Khóa hợp thành (`ScopedEndpoint`)**: Cô lập bucket theo `(PolicyId ?? OpCode, Remote IP Address)` (bỏ qua cổng từ xa để tránh lách bằng cách đổi cổng).
+1. **Khóa hợp thành (`ScopedEndpoint`)**: Cô lập bucket theo `(PolicyId ?? OpCode, Remote IP Address)` (bỏ qua cổng từ xa để tránh lách bằng cách đổi cổng), cộng thêm `ConnectionId` khi dùng `RateLimitPartition.Connection`.
 2. **Cache theo kết nối (`connection.RateLimitCache`)**: `ScopedEndpoint` của một `OpCode` được cấp phát một lần cho mỗi kết nối và lưu trong `connection.RateLimitCache`.
 3. **Tham chiếu `EndpointState` trực tiếp (`ScopedEndpoint.CachedState`)**: Ở lần đánh giá đầu tiên, `TokenBucketLimiter` cache tham chiếu `EndpointState` đã phân giải và `Generation` trực tiếp trên `ScopedEndpoint`. Các gói tin sau trên kết nối đó bỏ qua hoàn toàn tra cứu `ConcurrentDictionary` của shard!
 

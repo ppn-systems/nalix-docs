@@ -41,8 +41,8 @@ flowchart TD
     D --> E{"DirectiveGuard.TryAcquire(InboundDirectiveUnauthorizedLastSentAtMs)?"}
     E -->|"No (Suppressed)"| F["Return without sending duplicate Directive"]
     E -->|Yes| G["Rent Directive via PacketFactory<Directive>.Acquire()"]
-    G --> H["Initialize(FAIL, UNAUTHORIZED, NONE, seqId, NONE, 0, 0, arg2: OpCode)"]
-    H --> I["await context.Sender.SendAsync(directive)"]
+    G --> H["Initialize(FAIL, UNAUTHORIZED, NONE, seqId, NONE, arg0: OpCode, 0, 0)"]
+    H --> I["await context.Sender.SendAsync(directive, encrypt)"]
 ```
 
 ## Denial Directive Format
@@ -56,8 +56,10 @@ When a packet is denied and `DirectiveGuard` permits sending (based on `RuntimeC
 | `Action` | `ProtocolAdvice.NONE` |
 | `SequenceId` | `context.Packet.Header.SequenceId` |
 | `Control` | `ControlFlags.NONE` |
-| `Arg0` / `Arg1` | `0` |
-| `Arg2` | `context.Packet.Header.OpCode` |
+| `Arg0` | `context.Packet.Header.OpCode` |
+| `Arg1` / `Arg2` | `0` |
+
+The directive is encrypted when the handler requires encryption (`[PacketEncryption(true)]`) and the connection has a session key; before the handshake it is sent in plain text so the client still gets a reply.
 
 ## Usage Example
 
@@ -67,7 +69,7 @@ using Nalix.Abstractions.Security;
 using Nalix.Runtime.Middleware.Standard;
 
 // 1. Register PermissionMiddleware in PacketDispatchOptions
-builder.ConfigureDispatch(options =>
+builder.ConfigureDispatchOptions(options =>
 {
     options.WithMiddleware(new PermissionMiddleware());
 });

@@ -13,6 +13,7 @@ package: Nalix.Runtime
 ## Source Mapping
 
 - `src/Nalix.Runtime/Options/TokenBucketOptions.cs`
+- `src/Nalix.Runtime/Options/RateLimitPartition.cs`
 - `src/Nalix.Runtime/Throttling/TokenBucketLimiter.cs`
 - `src/Nalix.Runtime/Throttling/PolicyRateLimiter.cs`
 
@@ -37,6 +38,25 @@ Loaded from the `[TokenBucket]` section of `default.ini` via `ConfigurationManag
 | `InitialTokens` | `int` | `-1` | `<= CapacityTokens` | Starting token balance for newly seen endpoints (`< 0` = full `CapacityTokens`, `0` = empty cold-start, `> 0` = explicit token count). |
 | `MaxEvictionCapacity` | `int` | `8192` | `[ValueRange(64, 65536)]` | Initial candidate-list capacity used during over-limit cleanup sweeps. |
 | `MinReportCapacity` | `int` | `256` | `[ValueRange(64, 8192)]` | Minimum initial list capacity used when generating `IReportable` snapshots. |
+| `Partition` | `RateLimitPartition` | `RateLimitPartition.Endpoint` | defined enum value | Key that `RateLimitMiddleware` and `PolicyRateLimiter` partition buckets by (see [RateLimitPartition](#ratelimitpartition)). |
+| `EndpointAggregateMultiplier` | `int` | `0` | `[ValueRange(0, 1_000_000)]` | Only with `Partition = RateLimitPartition.Connection`: sizes an additional per-IP aggregate bucket at this multiple of each limit (`0` = no aggregate check). |
+
+## `RateLimitPartition`
+
+`RateLimitPartition` (`public enum RateLimitPartition : byte`, `src/Nalix.Runtime/Options/RateLimitPartition.cs`) selects who shares a bucket:
+
+| Value | Number | Description |
+| :--- | :---: | :--- |
+| `Endpoint` | `0` | Buckets are keyed by the remote IP address, so every connection behind the same address shares one bucket and one lockout. |
+| `Connection` | `1` | Buckets are keyed by connection, so a misbehaving connection only throttles and locks out itself. Use it when many clients share an address (NAT). |
+
+With `Connection`, each connection's bucket is released when the connection closes. Because one address can then open many connections, set `EndpointAggregateMultiplier` to cap what the address can send in total: the aggregate bucket only soft-throttles and never locks out, and a packet it denies does not use up the connection's own token.
+
+```ini
+[TokenBucket]
+Partition=Connection
+EndpointAggregateMultiplier=8
+```
 
 ## Validation Rules (`Validate()`)
 
@@ -45,6 +65,8 @@ Loaded from the `[TokenBucket]` section of `default.ini` via `ConfigurationManag
 1. `ShardCount > 0` and `(ShardCount & (ShardCount - 1)) == 0` (must be a power of two).
 2. `CapacityTokens * (long)TokenScale <= long.MaxValue`.
 3. `InitialTokens <= CapacityTokens`.
+4. `Enum.IsDefined(Partition)`.
+5. `CapacityTokens * EndpointAggregateMultiplier * TokenScale <= long.MaxValue / 2`.
 
 ## Related APIs
 

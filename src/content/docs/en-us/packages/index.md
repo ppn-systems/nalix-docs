@@ -69,9 +69,9 @@ Nalix ships three compile-time Roslyn packages bundled directly inside the `Nali
 
 | Package | Role | Key Components |
 | :--- | :--- | :--- |
-| **Nalix.Analyzers** | Enforces 70 compile-time analyzer rules (`NALIX001`–`NALIX078`, `NALIX100`–`NALIX110`) across packets, handlers, serialization, RPC contracts, security, and buffer ownership | `NalixUsageAnalyzer`, `DiagnosticDescriptors` |
-| **Nalix.Analyzers.CodeFixes** | Provides 16 IDE quick-fix providers for 20 active analyzer diagnostics | `PacketOpcodeCodeFixProvider`, `SerializeOrderMissingCodeFixProvider`, `ResetForPoolCodeFixProvider`, etc. |
-| **Nalix.Analyzers.Generators** | Emits zero-reflection C# source at compile time via 7 source generators (plus 8 generator diagnostics `NALIX059`–`NALIX068`) | `PacketHandlerGenerator`, `InstanceGenerator`, `SerializeFormatterGenerator`, `PacketRegistryGenerator`, `PacketSchemaGenerator`, `ConfigurationGenerator`, `RpcClientGenerator` |
+| **Nalix.Analyzers** | Enforces 78 compile-time analyzer rules (`NALIX001`–`NALIX078`, `NALIX100`–`NALIX121`) across packets, handlers, serialization, RPC contracts, security, and buffer ownership | `NalixUsageAnalyzer`, `DiagnosticDescriptors` |
+| **Nalix.Analyzers.CodeFixes** | Provides 17 IDE quick-fix providers for 21 active analyzer diagnostics | `PacketOpcodeCodeFixProvider`, `SerializeOrderMissingCodeFixProvider`, `ResetForPoolCodeFixProvider`, etc. |
+| **Nalix.Analyzers.Generators** | Emits zero-reflection C# source at compile time via 7 source generators (plus 9 generator diagnostics `NALIX059`–`NALIX069`) | `PacketHandlerGenerator`, `InstanceGenerator`, `SerializeFormatterGenerator`, `PacketRegistryGenerator`, `PacketSchemaGenerator`, `ConfigurationGenerator`, `RpcClientGenerator` |
 
 ## Minimum Package Sets by Project Type
 

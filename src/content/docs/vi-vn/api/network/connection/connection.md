@@ -8,7 +8,7 @@ package: Nalix.Network
 **Namespace:** `Nalix.Network.Connections`  
 **Assembly:** `Nalix.Network`
 
-`Connection` (`public sealed partial class Connection : IConnection, IConnectionErrorTracked, IConnectionTrafficMetrics, IPooledConnectContextPool, TimingWheel.ITimeoutTrackedConnection`) là đại diện phía máy chủ cho một phiên client đã kết nối. Nó sở hữu `SocketConnection` bên dưới, đóng vai trò transport TCP của chính nó (`IConnection.ITransport`, `IConnection.ISocketTransport`), trạng thái mật mã (`Secret`, `Algorithm`, `Level`), `Attributes` lấy từ pool, và các cầu nối sự kiện `AsyncCallback` hai làn.
+`Connection` (`public sealed partial class Connection : IConnection, IConnectionErrorTracked, IConnectionTrafficMetrics, IConnectionPendingPackets, IPooledConnectContextPool, IPooledEventArgsOwner, TimingWheel.ITimeoutTrackedConnection, ICloseSignaledConnection`) là đại diện phía máy chủ cho một phiên client đã kết nối. Nó sở hữu `SocketConnection` bên dưới, đóng vai trò transport TCP của chính nó (`IConnection.ITransport`, `IConnection.ISocketTransport`), trạng thái mật mã (`Secret`, `Algorithm`, `Level`), `Attributes` lấy từ pool, và các cầu nối sự kiện `AsyncCallback` hai làn.
 
 ## Nguồn mã
 
@@ -16,6 +16,7 @@ package: Nalix.Network
 - `src/Nalix.Abstractions/Networking/IConnection.Transmission.cs`
 - `src/Nalix.Abstractions/Networking/IConnection.ErrorTracked.cs`
 - `src/Nalix.Abstractions/Networking/IConnection.TrafficMetrics.cs`
+- `src/Nalix.Abstractions/Networking/IConnection.PendingPackets.cs`
 - `src/Nalix.Network/Connections/Connection.cs`
 - `src/Nalix.Network/Internal/Connections/ConnectionBacking.cs`
 
@@ -72,11 +73,11 @@ flowchart TD
 | `Algorithm` | `CipherSuiteType` | Bộ mã hóa đối xứng đã thương lượng (mặc định là `CipherSuiteType.Chacha20Poly1305`). |
 | `Secret` | `Bytes32` | Khóa phiên 32 byte được dẫn xuất trong handshake X25519 (bị xóa về 0 khi dispose). |
 | `UpTime` | `long` | Thời gian sống đã trôi qua của kết nối, tính bằng mili-giây. |
-| `LastPingTime` | `long` | Timestamp Unix đơn điệu (ms) của khung hoặc ping nhận gần nhất. |
+| `LastPingTime` | `long` | Timestamp Unix đơn điệu (ms) của dữ liệu nhận gần nhất; mỗi phần của một thông điệp phân mảnh đều được tính. |
 | `IdleTimeoutMs` | `int` | Ngưỡng timeout nhàn rỗi của kết nối tính bằng mili-giây (mặc định là `TimingWheelOptions.IdleTimeoutMs`). |
 | `ExcludeFromIdleTimeout` | `bool` | Khi là `true`, miễn kết nối này khỏi việc thu hồi nhàn rỗi của `TimingWheel`. |
-| `PendingPackets` | `int` | Số gói đang chờ trong `CallbackLane.Process`. |
-| `ErrorCount` | `int` | Tổng số lỗi protocol/transport được ghi nhận qua `IncrementErrorCount()`. |
+| `PendingPackets` | `int` | Số gói đang chờ trong `CallbackLane.Process` (`IConnectionPendingPackets`). |
+| `ErrorCount` | `int` | Số lỗi protocol/transport được ghi nhận qua `IncrementErrorCount()` trong `ConnectionGuardOptions.ErrorWindow` hiện tại. |
 | `BytesSent` / `BytesReceived` | `long` | Byte thô trên dây: bộ đếm của `SocketConnection` TCP cộng với byte được thêm qua `IncrementBytesSent` / `IncrementBytesReceived`. |
 | `PacketsDropped` | `long` | Tổng số gói bị loại của kết nối do backpressure hoặc kiểm tra hợp lệ thất bại. |
 | `IsDisposed` | `bool` | `true` khi backing của kết nối đã được dispose và trả về pool. |
@@ -89,11 +90,18 @@ flowchart TD
 | Phương thức | Chữ ký | Hành vi |
 | :--- | :--- | :--- |
 | `Disconnect` | `public void Disconnect(string? reason = null)` | Ghi log lý do ngắt kết nối (nếu có) và bắt đầu dispose kết nối một cách idempotent (`Dispose()`). |
-| `UpdateIdleTimeout` | `public void UpdateIdleTimeout(int newTimeoutMs)` | Cập nhật `IdleTimeoutMs` (phải `> 0`, nếu không sẽ ném `ArgumentOutOfRangeException`) và đăng ký lại kết nối trong `TimingWheel`. |
+| `UpdateIdleTimeout` | `public void UpdateIdleTimeout(int newTimeoutMs)` | Cập nhật `IdleTimeoutMs` (phải `> 0`, nếu không sẽ ném `ArgumentOutOfRangeException`) và lên lịch lại kết nối nếu `TimingWheel` đang theo dõi nó. |
+| `ResetIdleTimeout` | `void IConnection.ResetIdleTimeout()` | Triển khai interface tường minh: khôi phục `TimingWheelOptions.IdleTimeoutMs` đã cấu hình, ví dụ sau khi handshake có proof-of-work đã rút ngắn thời gian chờ. |
 | `IncrementErrorCount` | `public void IncrementErrorCount()` | Tăng `ErrorCount` một cách nguyên tử; tự động gọi `Disconnect("Exceeded maximum error threshold.")` khi `ErrorCount >= ConnectionGuardOptions.MaxErrorThreshold` (`50`). |
 | `IncrementBytesSent` / `IncrementBytesReceived` | `public void IncrementBytesSent(int bytes)` / `IncrementBytesReceived(int bytes)` | Cộng nguyên tử vào bộ đếm lưu lượng của kết nối. |
 | `IncrementPacketsDropped` | `public void IncrementPacketsDropped()` | Tăng nguyên tử `PacketsDropped`. |
 | `Dispose` | `public void Dispose()` | Phát `ConnectionClosed` khi `Attributes` vẫn còn đọc được, xóa `Secret` về 0, trả `backing.Attributes?.Return()` về pool, bỏ tham chiếu `TimingWheel.TimeoutTask` để GC thu hồi ngay, dispose các socket, và trả `ConnectionBacking` về `ObjectPoolManager.Shared`. |
+
+### `IConnectionPendingPackets`
+
+`IConnectionPendingPackets` (`Nalix.Abstractions.Networking`) là interface công khai có một thành viên, `int PendingPackets { get; }`: số gói tin đã nhận mà callback xử lý chưa hoàn tất. `Connection`, `WebSocketConnection` và `DatagramConnection` đều triển khai interface này. Khi tắt êm, host chờ, tối đa `HostingOptions.GracefulDrainTimeoutMs`, cho tới khi mọi kết nối trong hub báo về `0`.
+
+Kiểu `IConnection` tùy chỉnh có xếp hàng gói tin đã nhận nên triển khai interface này; kết nối không triển khai được coi là không có gì đang chờ. Phần triển khai phải cho phép đọc từ mọi luồng, kể cả sau khi kết nối đã bị dispose.
 
 ## API liên quan
 

@@ -34,8 +34,8 @@ The `Nalix.Environment` configuration system binds `.ini` files to strongly-type
 | `Get<TClass>(string, bool)` | `public TClass Get<TClass>(string configFilePath, bool autoReload = true) where TClass : ConfigurationLoader, new()` | Switches the active `.ini` file to `configFilePath` and resolves `TClass`. |
 | `MarkManuallyConfigured<TClass>()` | `public void MarkManuallyConfigured<TClass>() where TClass : ConfigurationLoader` | Marks `TClass` as configured in code so `.ini` reloads emit a warning when overwriting programmatic changes. |
 | `SetConfigFilePath` | `public void SetConfigFilePath(string newConfigFilePath, bool autoReload = true)` | Switches the active `.ini` file path (must reside under `Directories.ConfigurationDirectory`; throws `TimeoutException` if a reload is already in progress). |
-| `UpdateValue<TClass>` | `public void UpdateValue<TClass>(string key, object value) where TClass : ConfigurationLoader, new()` | Updates a single key in `TClass`'s `.ini` section, persists it to disk, and reloads `TClass`. |
-| `ReloadAll` | `public void ReloadAll()` | Re-reads the active `.ini` file and updates all cached instances in-place (throws `TimeoutException` if another reload is concurrently running). |
+| `UpdateValue<TClass>` | `public void UpdateValue<TClass>(string key, object value) where TClass : ConfigurationLoader` | Sets a single key in `TClass`'s `.ini` section in memory, loading the file first if needed. Call `Flush` to write it to disk; a cached `TClass` instance keeps its value until the next reload. |
+| `ReloadAll` | `public void ReloadAll()` | Re-reads the active `.ini` file and updates all cached instances in-place; an instance whose values fail to bind or validate keeps its previous values, and a key removed from the file returns to its declared default (throws `TimeoutException` if another reload is concurrently running). |
 | `Flush` | `public void Flush()` | Writes any buffered `.ini` defaults/comments to disk. |
 | `IsLoaded<TClass>()` | `public bool IsLoaded<TClass>() where TClass : ConfigurationLoader` | Returns `true` if `TClass` is currently cached. |
 | `Remove<TClass>()` | `public bool Remove<TClass>() where TClass : ConfigurationLoader` | Removes `TClass` from the active cache. |
@@ -47,7 +47,7 @@ All option classes inherit from `ConfigurationLoader` (`Clone<T>() where T : Con
 
 ### Section Naming Convention
 
-The `.ini` section name is derived by stripping standard suffixes (`Options`, `Config`, `Settings`, `Option`, `Configs`, `Setting`, `Configuration`, `Configurations`) from the class name:
+The `.ini` section name is derived by stripping standard suffixes (`Options`, `Config`, `Settings`, `Option`, `Configs`, `Setting`, `Configuration`, `Configurations`) from the class name. A suffix that is the whole class name (a class called `Settings`) is kept:
 
 - `NetworkSocketOptions` $\rightarrow$ `[NetworkSocket]`
 - `TransportOptions` $\rightarrow$ `[Transport]`
@@ -57,7 +57,7 @@ The `.ini` section name is derived by stripping standard suffixes (`Options`, `C
 `IniConfig` and `ConfigurationGenerator` support:
 - **Integers & Bytes:** `byte`, `sbyte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong` (`GetByte`, `GetSByte`, `GetInt16`, `GetUInt16`, `GetInt32`, `GetUInt32`, `GetInt64`, `GetUInt64`)
 - **Floating-Point & Decimal:** `float` (`GetSingle`), `double` (`GetDouble`), `decimal` (`GetDecimal`)
-- **Primitives & Value Types:** `bool` (`GetBool`), `char` (`GetChar`), `string` (`GetString`), `TimeSpan` (`GetTimeSpan`), `DateTime` (`GetDateTime`), `Guid` (`GetGuid`), and `enum` (`GetEnum<TEnum>`).
+- **Primitives & Value Types:** `bool` (`GetBool`), `char` (`GetChar`), `string` (`GetString`), `TimeSpan` (`GetTimeSpan`), `DateTime` (`GetDateTime`), `Guid` (`GetGuid`), and `enum` or nullable `enum` (`GetEnum<TEnum>`).
 
 ```csharp
 using Nalix.Abstractions;
@@ -89,13 +89,13 @@ public sealed partial class ServerRoomOptions : ConfigurationLoader, IValidatabl
 | `FilePath` | `public string FilePath { get; }` | Absolute path to the `.ini` file. |
 | `Reload` | `public void Reload()` | Reloads the file from disk, discarding unsaved changes. |
 | `WriteValue` | `public void WriteValue(string section, string key, object value)` | Sets the value for `[section]` / `key` in memory (written to disk by `Flush`). `section` must not contain newline, `[` or `]`; `key` must not contain newline or `=`. |
-| `WriteComment` | `public void WriteComment(string section, string? key, string? comment)` | Registers a comment above a section (`key` is `null` or empty) or a key. Comments are kept in memory and written on the next flush. On load, `;` comment lines directly above a `[section]` header are read back as that section's comment (`IniConfig.cs:1160-1182`); see [IniConfig](./ini-config.md). A `null` or whitespace `comment` is a no-op. |
+| `WriteComment` | `public void WriteComment(string section, string? key, string? comment)` | Registers a comment above a section (`key` is `null` or empty) or a key. Comments are kept in memory and written on the next flush. On load, `;` comment lines directly above a `[section]` header are read back as that section's comment (`IniFormat.cs:75-105`); see [IniConfig](./ini-config.md). A `null` or whitespace `comment` is a no-op. |
 | `Flush` | `public void Flush()` | Writes pending changes to disk when the instance is dirty. |
 | `Dispose` | `public void Dispose()` | Disposes the internal file lock. |
 
 Typed getters (`GetString`, `GetInt32`, ... see [Supported Property Types](#supported-property-types-iniconfig)) return the empty string (`GetString`) or `null` (nullable getters) when the key is missing or cannot be parsed. `GetString` also honors a `NALIX_<SECTION>_<KEY>` environment-variable override.
 
-Source: `src/Nalix.Environment/Configuration/Binding/IniConfig.cs` (class at L26, `ExistsFile` L75, `FilePath` L80, `Reload` L151, `WriteValue` L162, `WriteComment` L279, `Flush` L995).
+Source: `src/Nalix.Environment/Configuration/Binding/IniConfig.cs` (class at L24, `ExistsFile` L61, `FilePath` L66, `Reload` L140, `WriteValue` L151, `WriteComment` L268, `Flush` L588).
 
 ## Related APIs
 

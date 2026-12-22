@@ -8,7 +8,7 @@ package: Nalix.Network
 **Namespace:** `Nalix.Network.Connections`  
 **Assembly:** `Nalix.Network`
 
-`Connection` (`public sealed partial class Connection : IConnection, IConnectionErrorTracked, IConnectionTrafficMetrics, IPooledConnectContextPool, TimingWheel.ITimeoutTrackedConnection`) is the server-side representation of a connected client session. It owns the underlying `SocketConnection`, acts as its own TCP transport (`IConnection.ITransport`, `IConnection.ISocketTransport`), and holds cryptographic state (`Secret`, `Algorithm`, `Level`), pooled `Attributes`, and dual-lane `AsyncCallback` event bridges.
+`Connection` (`public sealed partial class Connection : IConnection, IConnectionErrorTracked, IConnectionTrafficMetrics, IConnectionPendingPackets, IPooledConnectContextPool, IPooledEventArgsOwner, TimingWheel.ITimeoutTrackedConnection, ICloseSignaledConnection`) is the server-side representation of a connected client session. It owns the underlying `SocketConnection`, acts as its own TCP transport (`IConnection.ITransport`, `IConnection.ISocketTransport`), and holds cryptographic state (`Secret`, `Algorithm`, `Level`), pooled `Attributes`, and dual-lane `AsyncCallback` event bridges.
 
 ## Source Mapping
 
@@ -16,6 +16,7 @@ package: Nalix.Network
 - `src/Nalix.Abstractions/Networking/IConnection.Transmission.cs`
 - `src/Nalix.Abstractions/Networking/IConnection.ErrorTracked.cs`
 - `src/Nalix.Abstractions/Networking/IConnection.TrafficMetrics.cs`
+- `src/Nalix.Abstractions/Networking/IConnection.PendingPackets.cs`
 - `src/Nalix.Network/Connections/Connection.cs`
 - `src/Nalix.Network/Internal/Connections/ConnectionBacking.cs`
 
@@ -72,11 +73,11 @@ flowchart TD
 | `Algorithm` | `CipherSuiteType` | Negotiated symmetric cipher suite (defaults to `CipherSuiteType.Chacha20Poly1305`). |
 | `Secret` | `Bytes32` | 32-byte session key derived during the X25519 handshake (zeroed on disposal). |
 | `UpTime` | `long` | Elapsed connection lifetime in milliseconds. |
-| `LastPingTime` | `long` | Monotonic Unix timestamp (ms) of the last received frame/ping. |
+| `LastPingTime` | `long` | Monotonic Unix timestamp (ms) of the last received data; each chunk of a fragmented message counts. |
 | `IdleTimeoutMs` | `int` | Per-connection idle timeout threshold in milliseconds (defaults to `TimingWheelOptions.IdleTimeoutMs`). |
 | `ExcludeFromIdleTimeout` | `bool` | When `true`, exempts this connection from `TimingWheel` idle reaping. |
-| `PendingPackets` | `int` | Number of packets currently pending in `CallbackLane.Process`. |
-| `ErrorCount` | `int` | Cumulative protocol/transport errors recorded via `IncrementErrorCount()`. |
+| `PendingPackets` | `int` | Number of packets currently pending in `CallbackLane.Process` (`IConnectionPendingPackets`). |
+| `ErrorCount` | `int` | Protocol/transport errors recorded via `IncrementErrorCount()` in the current `ConnectionGuardOptions.ErrorWindow`. |
 | `BytesSent` / `BytesReceived` | `long` | Raw wire bytes: the TCP `SocketConnection` counters plus bytes added through `IncrementBytesSent` / `IncrementBytesReceived`. |
 | `PacketsDropped` | `long` | Total packets dropped for this connection due to backpressure or validation failures. |
 | `IsDisposed` | `bool` | `true` once the connection backing has been disposed and returned to the pool. |
@@ -89,11 +90,18 @@ flowchart TD
 | Method | Signature | Behavior |
 | :--- | :--- | :--- |
 | `Disconnect` | `public void Disconnect(string? reason = null)` | Logs the optional disconnect reason and initiates idempotent connection disposal (`Dispose()`). |
-| `UpdateIdleTimeout` | `public void UpdateIdleTimeout(int newTimeoutMs)` | Updates `IdleTimeoutMs` (`> 0`, otherwise throws `ArgumentOutOfRangeException`) and re-registers the connection in `TimingWheel`. |
+| `UpdateIdleTimeout` | `public void UpdateIdleTimeout(int newTimeoutMs)` | Updates `IdleTimeoutMs` (`> 0`, otherwise throws `ArgumentOutOfRangeException`) and reschedules the connection if `TimingWheel` is tracking it. |
+| `ResetIdleTimeout` | `void IConnection.ResetIdleTimeout()` | Explicit interface implementation: restores the configured `TimingWheelOptions.IdleTimeoutMs`, for example after a proof-of-work handshake shortened the timeout. |
 | `IncrementErrorCount` | `public void IncrementErrorCount()` | Atomically increments `ErrorCount`; automatically calls `Disconnect("Exceeded maximum error threshold.")` when `ErrorCount >= ConnectionGuardOptions.MaxErrorThreshold` (`50`). |
 | `IncrementBytesSent` / `IncrementBytesReceived` | `public void IncrementBytesSent(int bytes)` / `IncrementBytesReceived(int bytes)` | Atomically adds to connection traffic counters. |
 | `IncrementPacketsDropped` | `public void IncrementPacketsDropped()` | Atomically increments `PacketsDropped`. |
 | `Dispose` | `public void Dispose()` | Fires `ConnectionClosed` while `Attributes` are still readable, zeroes `Secret`, returns `backing.Attributes?.Return()` to its pool, breaks the `TimingWheel.TimeoutTask` reference for instant GC, disposes sockets, and returns `ConnectionBacking` to `ObjectPoolManager.Shared`. |
+
+### `IConnectionPendingPackets`
+
+`IConnectionPendingPackets` (`Nalix.Abstractions.Networking`) is a public interface with one member, `int PendingPackets { get; }`: the number of received packets whose processing callback has not completed yet. `Connection`, `WebSocketConnection` and `DatagramConnection` implement it. During a graceful shutdown, the host waits, up to `HostingOptions.GracefulDrainTimeoutMs`, for every connection in the hub to report `0`.
+
+A custom `IConnection` type that queues received packets should implement it; a connection that does not is treated as having nothing pending. Implementations must allow reads from any thread, also after the connection was disposed.
 
 ## Related APIs
 

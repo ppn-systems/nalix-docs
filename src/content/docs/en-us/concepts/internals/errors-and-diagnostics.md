@@ -47,7 +47,7 @@ Middlewares can intercept packets and return failure directives before the handl
 If a client attempts to send an opcode they are not authorized for:
 
 - **Reason:** `UNAUTHORIZED`
-- **Metadata:** `arg2` contains the denied opcode value.
+- **Metadata:** `arg0` contains the denied opcode value.
 
 ### RateLimitMiddleware
 
@@ -79,16 +79,14 @@ Some errors occur during the initial connection setup (Handshake) or session rec
 
 ### Handshake Rejection
 
-Failures during the handshake process use the `Handshake` packet with `Stage = ERROR`.
+The server rejects a handshake with a `Control` packet of type `ERROR` that carries the reason, then closes the connection (except for `POW_REQUIRED`).
 
 | Reason | Meaning |
 | :--- | :--- |
-| `STATE_VIOLATION` | Client attempted a handshake on an already authenticated connection. |
-| `UNEXPECTED_MESSAGE` | Received a handshake packet out of order for the current stage. |
-| `MALFORMED_PACKET` | The handshake packet could not be parsed (binary corruption). |
-| `DECRYPTION_FAILED` | Failed to decrypt the proof or cryptographic payload. |
-| `SIGNATURE_INVALID` | Handshake signature verification failed. |
-| `CHECKSUM_FAILED` | Integrity check failed for the handshake frame. |
+| `STATE_VIOLATION` | The connection already completed a handshake, or a handshake packet arrived out of order. |
+| `DECRYPTION_FAILED` | The key material in `SessionInit` was rejected or the key agreement failed. |
+| `SIGNATURE_INVALID` | The proof in `SessionProof` did not verify. |
+| `POW_REQUIRED` | The server demands a [Proof-of-Work](../../api/security/proof-of-work.md) before it continues; the connection stays open. |
 
 ### Session Resume Rejection
 
@@ -96,10 +94,10 @@ Failures during session resumption use the `SessionResume` packet with `Stage = 
 
 | Reason | Meaning |
 | :--- | :--- |
-| `SERVICE_UNAVAILABLE` | Session resumption is disabled or the state store is unavailable. |
-| `STATE_VIOLATION` | Invalid state transition for resumption (e.g., resuming a non-existent session). |
-| `TOKEN_REVOKED` | The provided resumption token has been explicitly revoked. |
-| `SESSION_EXPIRED` | The session state has expired and cannot be recovered. |
+| `SERVICE_UNAVAILABLE` | Session resumption is not enabled on the server. |
+| `STATE_VIOLATION` | The connection already completed a handshake or a resume. |
+| `MALFORMED_PACKET` | The resume request failed validation. |
+| `SESSION_EXPIRED` | The session is unknown, expired or already resumed, or the proof did not verify. |
 
 ---
 

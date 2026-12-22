@@ -56,7 +56,7 @@ When `SessionFactory.CreateSession(IConnection connection)` snapshots a closing 
 
 ## Automatic Persistence Policy (`DefaultSessionPersistencePolicy`)
 
-`SessionPersistenceObserver` subscribes to `IConnectionHub.ConnectionUnregistered` and invokes `SessionService.SaveSessionAsync(snapshot)` asynchronously. `DefaultSessionPersistencePolicy.ShouldPersist(IConnection)` evaluates three rules in order:
+`SessionPersistenceObserver` subscribes to `IConnectionHub.ConnectionUnregistered` and invokes `SessionService.SaveSessionAsync(snapshot)` asynchronously, except for datagram sessions, which are never persisted. `DefaultSessionPersistencePolicy.ShouldPersist(IConnection)` evaluates three rules in order:
 1. **Policy 1 (Handshake Gate)**: If `!connection.GetRuntimeState().HandshakeEstablished`, returns `false`.
 2. **Policy 2 (Active Cryptographic Session)**: If `!connection.Secret.IsZero` (active 32-byte encryption key established), returns `true` immediately.
 3. **Policy 3 (Attribute Count Fallback)**: Otherwise returns `connection.Attributes.Count > _options.MinAttributesForPersistence` (default `10`).

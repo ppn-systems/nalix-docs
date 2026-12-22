@@ -14,6 +14,7 @@ package: Nalix.Network
 
 - `src/Nalix.Network/Options/TrustedProxyOptions.cs`
 - `src/Nalix.Network/Internal/Security/NetworkAccessList.cs`
+- `src/Nalix.Network/Internal/Security/AccessListReloader.cs`
 - `src/Nalix.Network/RateLimiting/Connection.Guard.cs`
 - `src/Nalix.Network/RateLimiting/Connection.Guard.Slot.cs`
 
@@ -36,6 +37,8 @@ Khi IP nguồn của kết nối đến khớp với `NetworkAccessList.IsTruste
 
 1. **Tiếp nhận kết nối của `ConnectionGuard`**: Dùng `MaxConnectionsPerTrustedProxy` (`5000`) và `MaxAttemptsPerTrustedProxyWindow` (`2000`) thay cho giới hạn theo IP tiêu chuẩn (`10`), và không bao giờ áp dụng cấm IP lũy tiến (`BanEndpoint` cũng bỏ qua IP proxy đáng tin cậy).
 2. **PROXY Protocol & Forwarded Headers**: Khi `ProxyProtocolOptions.RequireTrustedProxy` hoặc `ForwardedHeadersOptions.RequireTrustedProxy` là `true`, chỉ các peer vật lý khớp với `TrustedProxyOptions` mới được phép cung cấp header IP client thật.
+
+Các mục tuân theo cùng quy tắc với tệp danh sách chặn: client IPv4 chỉ khớp với mục IPv4, và tệp không đọc được sẽ giữ nguyên các mục hiện tại cho tới khi một lần nạp lại sau đó thành công. Xem [Tùy chọn kho danh sách chặn kết nối](./connection-blacklist-store-options.md).
 
 ## API liên quan
 

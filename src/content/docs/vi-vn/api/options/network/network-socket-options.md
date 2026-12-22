@@ -16,6 +16,7 @@ package: Nalix.Network
 - `src/Nalix.Network/Listeners/TcpListener/TcpListener.Core.cs`
 - `src/Nalix.Network/Listeners/TcpListener/TcpListener.SocketConfig.cs`
 - `src/Nalix.Network/Listeners/TcpListener/TcpListener.ProcessChannel.cs`
+- `src/Nalix.Network/Internal/Tcp/ConnectionProcessQueue.cs`
 - `src/Nalix.Network/Listeners/Datagram/DatagramListener.SocketConfig.cs`
 
 ## Giá trị mặc định và kiểm tra hợp lệ
@@ -39,7 +40,7 @@ package: Nalix.Network
 | `MaxPendingSends` | `int` | `1024` | `[ValueRange(0, int.MaxValue)]` | Số lượng gửi đồng thời đang chờ tối đa trên mỗi kết nối TCP (`0` = không giới hạn). |
 | `SendTimeoutMs` | `int` | `30000` | `[ValueRange(0, 300_000)]` | Thời gian tối đa (mili giây) chờ một lần gửi TCP giành được khóa và hoàn tất (`0` = vô hạn). |
 | `DispatchProcessorAffinity` | `int` | `-1` | — | Chỉ số nhân CPU bắt đầu từ 0, dùng để ghim luồng consumer của kênh chấp nhận TCP (`-1` để hệ điều hành tự lập lịch). |
-| `ProcessChannelCapacity` | `int` | `256` | `[ValueRange(1, int.MaxValue)]` | Dung lượng của `Channel<AcceptConnectionResult>` có giới hạn giữa các worker chấp nhận TCP và consumer khởi tạo. |
+| `ProcessChannelCapacity` | `int` | `256` | `[ValueRange(1, int.MaxValue)]` | Dung lượng của `Channel<IConnection>` có giới hạn giữa các worker chấp nhận TCP và consumer chuyển kết nối cho protocol. |
 | `ProcessChannelDrainTimeout` | `int` | `5000` | `[ValueRange(0, 60000)]` | Thời gian tối đa tính bằng mili giây để chờ kênh xử lý chấp nhận TCP được xả hết một cách êm thuận trong `Deactivate`. |
 
 `Validate()` thực thi `this.ValidateDataAnnotations()` và ném `ValidationException` khi bất kỳ ràng buộc `[ValueRange]` nào không thỏa.

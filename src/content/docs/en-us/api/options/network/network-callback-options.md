@@ -101,7 +101,7 @@ flowchart TD
 | `Dropped` | `long` | Cumulative callbacks rejected by global, per-IP, or ThreadPool backpressure. |
 | `SlowCallbacks` | `long` | Cumulative callbacks whose execution time exceeded `MaxCallbackExecutionMs`. |
 | `FairnessCollisions` | `long` | Cumulative hash-bucket collisions detected in the per-IP fairness maps. |
-| `FairnessEvictions` | `long` | Cumulative fairness bucket evictions when idle slots are reclaimed. |
+| `FairnessEvictions` | `long` | Cumulative callbacks refused because no slot was free for their endpoint within the 12 probed in the per-IP fairness map. |
 
 ## INI Configuration Example
 

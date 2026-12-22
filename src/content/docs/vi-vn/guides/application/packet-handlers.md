@@ -10,7 +10,7 @@ Packet handler là nơi chứa logic ứng dụng của bạn — mỗi opcode m
 
 ```csharp
 // samples/HelloWorld/HelloWorld.Server/HelloHandlers.cs
-[PacketController("HelloWorld.Greetings")]
+[PacketHandler("HelloWorld.Greetings")]
 public static class HelloHandlers
 {
     [PacketOpcode(0x7001)]
@@ -25,7 +25,7 @@ public static class HelloHandlers
 }
 ```
 
-`[PacketController("...")]` đánh dấu lớp (`[PacketHandler]` đã lỗi thời); `[PacketOpcode(0x7001)]` ánh xạ một method với một opcode. `IPacketContext<TPacket>` cung cấp gói tin đã giải tuần tự hóa và một `Sender` để phản hồi. Dùng `PacketFactory<T>.Acquire()` để lấy một instance có pool thay vì cấp phát mới — luôn bọc nó trong khối `using` để nó được trả về pool.
+`[PacketHandler("...")]` đánh dấu lớp; `[PacketOpcode(0x7001)]` ánh xạ một method với một opcode. `IPacketContext<TPacket>` cung cấp gói tin đã giải tuần tự hóa và một `Sender` để phản hồi. Dùng `PacketFactory<T>.Acquire()` để lấy một instance có pool thay vì cấp phát mới — luôn bọc nó trong khối `using` để nó được trả về pool.
 
 Mã nguồn đầy đủ: `samples/HelloWorld/HelloWorld.Server/HelloHandlers.cs`
 
@@ -33,7 +33,7 @@ Mã nguồn đầy đủ: `samples/HelloWorld/HelloWorld.Server/HelloHandlers.cs
 
 ```csharp
 // samples/ChatRoom/ChatRoom.Server/ChatHandlers.cs
-[PacketController("ChatRoom.Chat")]
+[PacketHandler("ChatRoom.Chat")]
 public static class ChatHandlers
 {
     [PacketOpcode(0x7101)]

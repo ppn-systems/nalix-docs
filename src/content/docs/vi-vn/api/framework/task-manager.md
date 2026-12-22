@@ -15,10 +15,11 @@ package: Nalix.Framework
 - `src/Nalix.Abstractions/Concurrency/ITaskManager.cs`
 - `src/Nalix.Framework/Tasks/TaskManager.cs`
 - `src/Nalix.Framework/Tasks/TaskManager.PrivateMethods.cs`
-- `src/Nalix.Framework/Tasks/TaskManager.Affinity.cs`
+- `src/Nalix.Framework/Tasks/RecurringJobScheduler.cs`
+- `src/Nalix.Framework/Tasks/ThreadAffinity.cs`
 - `src/Nalix.Framework/Tasks/TaskManager.Cleanup.cs`
 - `src/Nalix.Framework/Tasks/TaskManager.Names.cs`
-- `src/Nalix.Framework/Tasks/TaskManager.Report.cs`
+- `src/Nalix.Framework/Tasks/TaskManagerReport.cs`
 - `src/Nalix.Framework/Options/TaskManagerOptions.cs`
 
 ## Kiến trúc lập lịch & đồng thời
@@ -38,7 +39,7 @@ flowchart TD
     Affinity -->|Yes| DedicatedThread["Launch on Dedicated Thread (+ Optional ProcessorAffinity)"]
     Affinity -->|No| ThreadPoolRun["Launch on ThreadPool"]
 
-    DedicatedThread --> GroupGate["Acquire Group Gate (if GroupConcurrencyLimit set)"]
+    DedicatedThread --> GroupGate["Acquire Group Gate (if the group has a limit; the global slot is handed back while waiting)"]
     ThreadPoolRun --> GroupGate
     GroupGate --> Exec["Execute Worker (Linked CancellationToken + ExecutionTimeout)"]
     Exec --> Release["Release Group & Global Gates"]
@@ -78,7 +79,7 @@ flowchart TD
 
 | Phương thức | Chữ ký | Mô tả |
 | :--- | :--- | :--- |
-| `SetGroupConcurrencyLimit` | `public void SetGroupConcurrencyLimit(string group, int limit)` | Cập nhật số worker đồng thời tối đa cho `group` ngay khi chạy. |
+| `SetGroupConcurrencyLimit` | `public void SetGroupConcurrencyLimit(string group, int limit)` | Cập nhật số worker đồng thời tối đa cho `group` ngay khi chạy. Giới hạn này áp dụng cho mọi worker của nhóm, kể cả worker không đặt `GroupConcurrencyLimit`, và vẫn có hiệu lực sau khi nhóm rảnh. |
 | `PauseRecurring` | `public void PauseRecurring(string name)` | Tạm dừng các lần thực thi của tác vụ định kỳ `name` cho đến khi gọi `ResumeRecurring`. |
 | `ResumeRecurring` | `public void ResumeRecurring(string name)` | Tiếp tục một tác vụ định kỳ đã tạm dừng. |
 | `CancelWorker` | `public void CancelWorker(ISnowflake id)` | Hủy một worker cụ thể theo định danh `ISnowflake`. |

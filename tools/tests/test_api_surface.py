@@ -63,6 +63,15 @@ public enum Kind : byte
         self.assertEqual(index["enums"]["Kind"]["members"], ["NONE", "Other"])
         self.assertIn("Nalix.X.Options", index["namespaces"])
 
+    def test_properties_of_nested_types_are_not_options(self):
+        index = build_api_index([SourceFile("src/Nalix.X/FooOptions.cs", """namespace N;
+public sealed partial class FooOptions
+{
+    public int Max { get; set; } = 1;
+    private sealed class Batch { public List<int> Handlers { get; } = []; }
+}""")])
+        self.assertEqual([p["name"] for p in index["options"]["FooOptions"]["properties"]], ["Max"])
+
     def test_every_repository_path_is_listed_even_when_not_tracked(self):
         index = build_api_index([SourceFile("src/A.cs", "class A {}")], ["README.md", "src/A.cs"])
         self.assertEqual(index["files"], ["README.md", "src/A.cs"])

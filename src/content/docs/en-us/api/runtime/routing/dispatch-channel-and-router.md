@@ -55,8 +55,8 @@ public abstract class PacketDispatcherBase<TPacket> where TPacket : IPacket
 ### Architectural Highlights
 
 1. **Sharded Lock-Free State Lookup**: Connection mailboxes (`ConnectionState`) are stored in power-of-two hash buckets (`_stateBuckets`, sized from `Environment.ProcessorCount * BucketCountMultiplier` clamped to `[MinBucketCount, MaxBucketCount]`). Looking up an existing connection's mailbox on the packet hot path is lock-free; tombstone slots are recycled in place when connections disconnect.
-2. **5 Priority Levels with Weighted Round-Robin (`PriorityWeights`)**: Each connection state maintains 5 priority queues (`PacketPriority.NONE = 0` through `PacketPriority.URGENT = 4`). Ready connections are dequeued across priorities using configurable weights (default `"1,2,4,8,16"`), ensuring `URGENT` packets are served $16\times$ more frequently than `NONE` without starving lower priorities.
-3. **Per-Connection Queue Bounds (`MaxPerConnectionQueue`)**: Bounds each connection's backlog (default `4096`) and applies `DropPolicy.DropNewest`, `DropOldest`, `Coalesce`, or `Block`.
+2. **5 Priority Levels with Weighted Round-Robin (`PriorityWeights`)**: Each connection state maintains 5 priority queues (`PacketPriority.NONE = 0` through `PacketPriority.URGENT = 4`). Ready connections are dequeued across priorities using configurable weights (default `"1,2,4,8,16"`), ensuring `URGENT` packets are served $16\times$ more frequently than `NONE` without starving lower priorities. Packets from connections below `PermissionLevel.USER` always go to the lowest queue, whatever priority they declare.
+3. **Per-Connection Queue Bounds (`MaxPerConnectionQueue`)**: Bounds each connection's backlog (default `1024`) and applies `DropPolicy.DropNewest`, `DropOldest`, `Coalesce`, or `Block`.
 4. **Automatic Disconnect Cleanup**: Subscribes to `IConnectionHub.ConnectionUnregistered` so queued `IBufferLease` instances for a disconnected client are drained and disposed automatically.
 
 ## Related APIs

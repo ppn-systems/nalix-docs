@@ -80,7 +80,7 @@ Yêu cầu bảo mật được khai báo trực tiếp trên method handler b�
 using System.Threading.Tasks;
 using Nalix.Abstractions.Networking.Packets;
 
-[PacketController("AccountHandlers")]
+[PacketHandler("AccountHandlers")]
 public sealed class AccountHandlers
 {
     [PacketOpcode(0x2001)]
@@ -122,19 +122,19 @@ Trạng thái handshake được lưu trên đối tượng `Connection`. Sau kh
 
 ### Chống DDoS bằng Proof-of-Work
 
-Khi bật PoW thích ứng (`ConnectionQuotaOptions.EnableAdaptiveMode`), server tự động tăng độ khó PoW khi tốc độ kết nối tăng. Client phải giải một bài toán Keccak-256 với số bit không đầu bằng 0 trước khi handshake tiếp tục. Điều này trong suốt với client hợp lệ dưới tải bình thường (độ khó = 0), nhưng làm cho các đợt flood kết nối tự động trở nên tốn kém về tính toán trong thời gian bị tấn công.
+Khi bật PoW thích ứng (`ConnectionQuotaOptions.EnableAdaptiveMode`), server tự động tăng độ khó PoW khi tốc độ kết nối tăng. Client phải giải một bài toán Keccak-256 với số bit không đầu bằng 0 trước khi handshake tiếp tục. Điều này trong suốt với client hợp lệ dưới tải bình thường (không cần giải bài toán nào khi độ khó còn ở mức tối thiểu), nhưng làm cho các đợt flood kết nối tự động trở nên tốn kém về tính toán trong thời gian bị tấn công.
 
 ### Rekey phiên
 
-Các phiên sống lâu có thể đổi khóa đối xứng giữa chừng qua giao thức Session Rekey. Thao tác này đặt lại bộ đếm sequence 16-bit (tránh tràn sau 65,535 frame) và giới hạn cửa sổ phơi lộ mật mã. Cả client và server đều dẫn xuất khóa mới bằng HKDF-Expand với nhãn tĩnh `nalix-session/rekey` từ secret hiện tại, mà không truyền bất kỳ khóa nào qua đường truyền. Quá trình này được khởi tạo bằng gói điều khiển kiểu `SESSION_REKEY` và được xác nhận bằng `SESSION_REKEY_ACK`.
+Các phiên sống lâu có thể đổi khóa đối xứng giữa chừng qua giao thức Session Rekey. Thao tác này đặt lại các bộ đếm sequence 32-bit dùng trong nonce (trước khi chúng cạn) và giới hạn cửa sổ phơi lộ mật mã. Cả client và server đều dẫn xuất khóa mới bằng HKDF-Expand với nhãn tĩnh `nalix-session/rekey` từ secret hiện tại, mà không truyền bất kỳ khóa nào qua đường truyền. Quá trình này được khởi tạo bằng gói điều khiển kiểu `SESSION_REKEY` và được xác nhận bằng `SESSION_REKEY_ACK`.
 
 ## Session Resume
 
 Giao thức session resume cho phép client kết nối lại mà không phải thực hiện lại toàn bộ handshake. Nó dùng gói `SessionResume` thống nhất với `SessionResumeStage`:
 
-1. Client gửi `SessionResume` với `Stage = REQUEST` và một session token
-2. Server xác minh token qua `ISessionStore`
-3. Nếu hợp lệ, server khôi phục trạng thái kết nối (quyền, cipher, attribute) và phản hồi với `Stage = RESPONSE`
+1. Client gửi `SessionResume` với `Stage = REQUEST`, một session token và bằng chứng rằng nó giữ session secret
+2. Server xác minh bằng chứng và tiêu thụ token từ `ISessionStore`
+3. Nếu hợp lệ, server khôi phục trạng thái kết nối (quyền, cipher, attribute, bộ đếm sequence), đóng kết nối ban đầu nếu nó còn mở, và gửi phản hồi đã mã hóa với `Stage = RESPONSE`
 4. Nếu không hợp lệ, server phản hồi với một `ProtocolReason` cho biết lỗi
 
 ## Xác thực UDP

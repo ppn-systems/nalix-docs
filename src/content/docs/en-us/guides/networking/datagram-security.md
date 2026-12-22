@@ -41,7 +41,7 @@ Replay protection is part of the session engine (a replay window inside `Datagra
 
 ## Defence layers
 
-The diagram shows the defence layers in the order a datagram is checked (`DatagramListener.Receive.cs:102-189`, `DatagramEngine.cs:425-452`); the ticket flow lives on [UDP Listener](../../api/network/datagram-listener.md).
+The diagram shows the defence layers in the order a datagram is checked (`DatagramListener.Receive.cs:125-216`, `DatagramEngine.cs:451-478`); the ticket flow lives on [UDP Listener](../../api/network/datagram-listener.md).
 
 ```mermaid
 flowchart TD

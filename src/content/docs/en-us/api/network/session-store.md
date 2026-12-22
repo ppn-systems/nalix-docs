@@ -115,7 +115,8 @@ public sealed class InMemorySessionStore : ISessionStore, IWorker, IReportable
 
 ### 3. `DefaultSessionPersistencePolicy` & `SessionPersistenceObserver`
 
-- `SessionPersistenceObserver` subscribes to `IConnectionHub.ConnectionUnregistered`, captures a `SnapshotConnection` (cloning `Attributes`, `Secret`, `Level`, `Algorithm`, and the transport send/receive sequence counters before `Connection.Dispose()` zeroes them), and invokes `SaveSessionAsync` in the background.
+- `SessionPersistenceObserver` subscribes to `IConnectionHub.ConnectionUnregistered`, captures a `SnapshotConnection` (cloning `Attributes`, `Secret`, `Level`, `Algorithm`, and the transport send/receive sequence counters before `Connection.Dispose()` zeroes them), and invokes `SaveSessionAsync` in the background. Datagram sessions are skipped, because resume runs on the stream connection only.
+- The built-in handlers also call `SaveSessionAsync` on the live connection after a handshake, a resume, a rekey and a cipher update. A non-fatal store failure there is reported as a `session-save-failed` warning and does not withhold the reply.
 - `DefaultSessionPersistencePolicy.ShouldPersist(IConnection)` evaluates three rules in order:
   1. **Policy 1 (Handshake Gate)**: If `!connection.GetRuntimeState().HandshakeEstablished`, returns `false`.
   2. **Policy 2 (Active Cryptographic Session)**: If `!connection.Secret.IsZero` (active 32-byte encryption key established), returns `true` immediately.

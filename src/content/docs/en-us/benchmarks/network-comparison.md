@@ -64,7 +64,7 @@ MessagePack protocol is built against v2. Both executables share the same harnes
 |:--|:--|
 | `raw-tcp` | Baseline: hand-written `Socket` echo with a 4-byte length prefix. No framework. |
 | `kestrel-ws` | Baseline: ASP.NET Core `UseWebSockets` binary echo, `ClientWebSocket` client. |
-| `nalix-tcp` | Nalix `MapTcp<DefaultProtocol>` with a `[PacketController]` that echoes via a pooled response (`PacketFactory<T>.Acquire()` + `context.Sender.SendAsync`). The client uses `TcpSession.RequestAsync<T>`. **Default options**. |
+| `nalix-tcp` | Nalix `MapTcp<DefaultProtocol>` with a `[PacketHandler]` that echoes via a pooled response (`PacketFactory<T>.Acquire()` + `context.Sender.SendAsync`). The client uses `TcpSession.RequestAsync<T>`. **Default options**. |
 | `nalix-ws` | Same as above over `MapWebSocket`, with a `WebSocketSession` client. |
 | `nalix-tcp-aead` | `UseSecureConnections()` + `UseSystemControl()`. The client runs `HandshakeAsync()` (X25519), then requests go out with `WithEncrypt()` and the handler has `[PacketEncryption(true)]`, so both directions are ChaCha20-Poly1305. |
 | `signalr-ws-msgpack` | SignalR hub `byte[] Echo(byte[])`, WebSockets transport only, `SkipNegotiation`, MessagePack protocol, `InvokeAsync<byte[]>`. |

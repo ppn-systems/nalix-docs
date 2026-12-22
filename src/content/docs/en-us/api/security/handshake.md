@@ -16,7 +16,9 @@ Nalix implements an authenticated Noise-inspired X25519 handshake using built-in
 - `src/Nalix.Codec/ProtocolFrames/Session/SessionTofu.cs`
 - `src/Nalix.Codec/Security/HandshakeX25519.cs`
 - `src/Nalix.Runtime/Handlers/HandshakeHandlers.cs`
+- `src/Nalix.Runtime/Internal/Sessions/SecureSession.cs`
 - `src/Nalix.SDK/Transport/Extensions/HandshakeExtensions.cs`
+- `src/Nalix.SDK/Transport/Internal/ClientHandshake.cs`
 
 ## 1. 4-Message Handshake Flow
 
@@ -31,12 +33,12 @@ Nalix implements an authenticated Noise-inspired X25519 handshake using built-in
 sequenceDiagram
     participant C as Client (Nalix.SDK)
     participant S as Server (HandshakeHandlers)
+    C->>S: SessionInit (Client Ephemeral PublicKey, Client Nonce, 0x0000)
+    S->>C: SessionChallenge (Server Ephemeral PublicKey, Server Nonce, Server Proof, 0x0006)
     opt ServerPublicKey is null and AllowTofu is true
         C->>S: Control (PUBLIC_KEY_REQUEST, 0x0001)
         S->>C: SessionTofu (Server Static PublicKey, 0x0005)
     end
-    C->>S: SessionInit (Client Ephemeral PublicKey, Client Nonce, 0x0000)
-    S->>C: SessionChallenge (Server Ephemeral PublicKey, Server Nonce, Server Proof, 0x0006)
     C->>S: SessionProof (Client Proof, 0x0003)
     S->>C: SessionEstablished (Server Finish Proof, 8-byte SessionToken, 0x0007)
 ```
@@ -47,9 +49,9 @@ sequenceDiagram
 
 If `TransportOptions.ServerPublicKey` is `null` or empty and `TransportOptions.AllowTofu` is `true` (default):
 
-1. The client sends a `Control` frame with `ControlType.PUBLIC_KEY_REQUEST` (`0x0001`).
+1. After receiving `SessionChallenge`, the client sends a `Control` frame with `ControlType.PUBLIC_KEY_REQUEST` (`0x0001`).
 2. `SystemControlHandlers` responds with `SessionTofu` (`0x0005`, 38 bytes) containing `HandshakeHandlers.ServerPublicKey`.
-3. The client pins the received key on `options.ServerPublicKey` (and saves it to disk if `PersistTofuKey = true`), then proceeds with `SessionInit`.
+3. The client uses the received key to verify the proof in `SessionChallenge` and continues with `SessionProof`. It pins the key on `options.ServerPublicKey` (and saves it if `PersistTofuKey = true`) only after `SessionEstablished` is verified.
 
 ---
 
@@ -88,9 +90,9 @@ Enabled on the server via `builder.UseSecureConnections(string? certificatePath 
 - Stores per-connection negotiation state via `HandshakeState` / `HandshakeContext` on `connection.GetRuntimeState()`.
 - If `IProofOfWorkPolicy.IsUnderAttack` is `true` and `connection.Level < PermissionLevel.POW_VERIFIED`, `HandleSessionInitAsync` replies with `Control(ControlType.ERROR, reasonCode: ProtocolReason.POW_REQUIRED)` before allowing key agreement.
 - Upon verifying `SessionProof`:
-  1. Derives the 32-byte session secret via `HandshakeX25519.DeriveSessionKey` and assigns `connection.Secret`.
+  1. Derives the 32-byte session secret via `HandshakeX25519.DeriveSessionKey`, assigns `connection.Secret`, sets the cipher to `Chacha20Poly1305`, and resets both sequence counters to `0`.
   2. Sets `connection.Level = PermissionLevel.ESTABLISHED` (if `< ESTABLISHED`) and marks the handshake state as established.
-  3. Uses `connection.ConnectionId.ToUInt64()` as the 64-bit `SessionToken`, persists the session via `ISessionService.SaveSessionAsync(connection)` (when `.UseSessions()` is enabled), and sends `SessionEstablished`.
+  3. Uses `connection.ConnectionId` as the 64-bit `SessionToken`, persists the session via `ISessionService.SaveSessionAsync(connection)` (when `.UseSessions()` is enabled), and sends `SessionEstablished`. A store failure does not withhold `SessionEstablished`.
 
 ## 5. Client SDK Usage (`HandshakeExtensions`)
 
@@ -103,7 +105,7 @@ using TcpSession session = new(new TransportOptions { Address = "127.0.0.1", Por
 await session.ConnectAsync(ct);
 
 // Executes TOFU (if needed), PoW (if challenged), and the 4-step X25519 handshake
-await session.HandshakeAsync(timeoutMs: 10_000, ct: ct);
+await session.HandshakeAsync(ct);
 
 // session.State.EncryptionEnabled is now true, and session.State.SessionToken is populated
 ```

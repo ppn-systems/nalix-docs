@@ -15,10 +15,11 @@ package: Nalix.Framework
 - `src/Nalix.Abstractions/Concurrency/ITaskManager.cs`
 - `src/Nalix.Framework/Tasks/TaskManager.cs`
 - `src/Nalix.Framework/Tasks/TaskManager.PrivateMethods.cs`
-- `src/Nalix.Framework/Tasks/TaskManager.Affinity.cs`
+- `src/Nalix.Framework/Tasks/RecurringJobScheduler.cs`
+- `src/Nalix.Framework/Tasks/ThreadAffinity.cs`
 - `src/Nalix.Framework/Tasks/TaskManager.Cleanup.cs`
 - `src/Nalix.Framework/Tasks/TaskManager.Names.cs`
-- `src/Nalix.Framework/Tasks/TaskManager.Report.cs`
+- `src/Nalix.Framework/Tasks/TaskManagerReport.cs`
 - `src/Nalix.Framework/Options/TaskManagerOptions.cs`
 
 ## Scheduling & Concurrency Architecture
@@ -38,7 +39,7 @@ flowchart TD
     Affinity -->|Yes| DedicatedThread["Launch on Dedicated Thread (+ Optional ProcessorAffinity)"]
     Affinity -->|No| ThreadPoolRun["Launch on ThreadPool"]
 
-    DedicatedThread --> GroupGate["Acquire Group Gate (if GroupConcurrencyLimit set)"]
+    DedicatedThread --> GroupGate["Acquire Group Gate (if the group has a limit; the global slot is handed back while waiting)"]
     ThreadPoolRun --> GroupGate
     GroupGate --> Exec["Execute Worker (Linked CancellationToken + ExecutionTimeout)"]
     Exec --> Release["Release Group & Global Gates"]
@@ -78,7 +79,7 @@ flowchart TD
 
 | Method | Signature | Description |
 | :--- | :--- | :--- |
-| `SetGroupConcurrencyLimit` | `public void SetGroupConcurrencyLimit(string group, int limit)` | Dynamically updates the maximum concurrent workers allowed for `group` at runtime. |
+| `SetGroupConcurrencyLimit` | `public void SetGroupConcurrencyLimit(string group, int limit)` | Dynamically updates the maximum concurrent workers allowed for `group` at runtime. The limit applies to every worker of the group, including workers that set no `GroupConcurrencyLimit`, and stays in force after the group goes idle. |
 | `PauseRecurring` | `public void PauseRecurring(string name)` | Pauses scheduled executions of the recurring job `name` until `ResumeRecurring` is called. |
 | `ResumeRecurring` | `public void ResumeRecurring(string name)` | Resumes a previously paused recurring job. |
 | `CancelWorker` | `public void CancelWorker(ISnowflake id)` | Cancels a specific worker by its `ISnowflake` identifier. |

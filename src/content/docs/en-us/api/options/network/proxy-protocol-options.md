@@ -11,6 +11,7 @@ package: Nalix.Network / Nalix.Runtime
 
 - `src/Nalix.Network/Options/ProxyProtocolOptions.cs`
 - `src/Nalix.Network/Internal/Protocol/ProxyProtocolParser.cs`
+- `src/Nalix.Network/Internal/Protocol/ProxyHeaderReader.cs`
 - `src/Nalix.Network/Listeners/TcpListener/TcpListener.ProxyProtocol.cs`
 
 ## Defaults and Validation
@@ -18,11 +19,11 @@ package: Nalix.Network / Nalix.Runtime
 | Property | Default | Valid range | Description |
 | --- | ---: | --- | --- |
 | `Enabled` | `false` | Boolean | Enable Proxy Protocol v1/v2 header parsing to obtain the real client IP. |
-| `RequireTrustedProxy` | `false` | Boolean | Only accept PROXY headers from IPs in the Trusted Proxies list; drop all others. |
+| `RequireTrustedProxy` | `false` | Boolean | Only accept PROXY headers from IPs in the Trusted Proxies list; drop all others. Must be `true` when `Enabled` is `true`. |
 | `HeaderTimeoutMs` | `2000` | `100..30000` | Maximum milliseconds to wait for the PROXY header after TCP accept. |
 | `MaxPendingProxyConnections` | `1024` | `1..100_000` | Maximum concurrent connections waiting for a PROXY header (anti-DDoS). |
 
-`Validate()` runs DataAnnotation validation.
+`Validate()` runs DataAnnotation validation and throws `ArgumentException` when `Enabled` is `true` while `RequireTrustedProxy` is `false`. It runs when the options are loaded from the INI file and again in the `TcpListenerBase` constructor, so options set in code are checked too.
 
 ## When to Enable
 
@@ -37,21 +38,22 @@ Common scenarios:
 
 ## How It Works
 
-1. After TCP accept, the listener reads the first bytes of the connection.
-2. If the bytes match a PROXY v1 (`PROXY TCP4 ...`) or v2 (binary magic `\x0D\x0A\x0D\x0A\x00\x0D\x0A\x51\x55\x49\x54\x0A`) header, the parser extracts the real client IP and port.
-3. If `RequireTrustedProxy` is `true`, the connection's remote IP is checked against the Trusted Proxies list before the PROXY header is accepted.
-4. If no PROXY header arrives within `HeaderTimeoutMs`, the connection is dropped.
+1. After TCP accept, the listener checks the connection's remote IP against the Trusted Proxies list and drops it if it is not listed.
+2. The listener reads the first bytes of the connection.
+3. If the bytes match a PROXY v1 (`PROXY TCP4 ...`) or v2 (binary magic `\x0D\x0A\x0D\x0A\x00\x0D\x0A\x51\x55\x49\x54\x0A`) header, the parser extracts the real client IP and port.
+4. If no complete PROXY header arrives within `HeaderTimeoutMs`, the connection is dropped. A header that is complete but invalid is dropped at once.
 5. The extracted IP replaces the socket's remote endpoint for all downstream admission control, rate limiting, and connection tracking.
 
 ## Security Notes
 
 - `MaxPendingProxyConnections` prevents memory exhaustion from slow-loris attacks that hold connections open without sending a PROXY header.
-- The parser validates v2 header lengths and rejects malformed or oversized headers.
+- The parser validates v2 header lengths and rejects malformed or oversized headers, including v2 headers whose transport is neither STREAM nor DGRAM.
+- A header whose source address is unspecified (`0.0.0.0` or `::`) is refused by `ConnectionGuard`; it is not treated as the proxy itself.
 
-:::caution[`RequireTrustedProxy` defaults to `false`]
-With `Enabled = true` and the default `RequireTrustedProxy = false`, any client that connects directly can send its own `PROXY TCP4 <any-ip> ...` header. The forged address then replaces the real one everywhere downstream: `ConnectionGuard` bans and per-IP limits, rate limiting, and connection tracking all count the fake IP, so a banned client can reconnect as someone else or frame another IP for a ban.
+:::caution[Set `RequireTrustedProxy` together with `Enabled`]
+`RequireTrustedProxy` defaults to `false`, and `Enabled = true` without it fails validation. Otherwise any client that connects directly could send its own `PROXY TCP4 <any-ip> ...` header, and `ConnectionGuard` bans, per-IP limits, rate limiting, and connection tracking would all count the forged address.
 
-Whenever you enable PROXY protocol, also set `RequireTrustedProxy = true` and list your load balancer's addresses in `TrustedProxyOptions`. Leave it `false` only if no client can reach the listener except through that load balancer (for example, a private subnet or a firewall that allows only the load balancer).
+Whenever you enable PROXY protocol, set `RequireTrustedProxy = true` and list your load balancer's addresses in `TrustedProxyOptions`. An empty list rejects every connection.
 :::
 
 ## Related APIs

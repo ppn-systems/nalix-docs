@@ -16,7 +16,9 @@ Nalix triển khai một handshake X25519 có xác thực, lấy cảm hứng t�
 - `src/Nalix.Codec/ProtocolFrames/Session/SessionTofu.cs`
 - `src/Nalix.Codec/Security/HandshakeX25519.cs`
 - `src/Nalix.Runtime/Handlers/HandshakeHandlers.cs`
+- `src/Nalix.Runtime/Internal/Sessions/SecureSession.cs`
 - `src/Nalix.SDK/Transport/Extensions/HandshakeExtensions.cs`
+- `src/Nalix.SDK/Transport/Internal/ClientHandshake.cs`
 
 ## 1. Luồng handshake 4 thông điệp
 
@@ -31,12 +33,12 @@ Nalix triển khai một handshake X25519 có xác thực, lấy cảm hứng t�
 sequenceDiagram
     participant C as Client (Nalix.SDK)
     participant S as Server (HandshakeHandlers)
+    C->>S: SessionInit (Client Ephemeral PublicKey, Client Nonce, 0x0000)
+    S->>C: SessionChallenge (Server Ephemeral PublicKey, Server Nonce, Server Proof, 0x0006)
     opt ServerPublicKey is null and AllowTofu is true
         C->>S: Control (PUBLIC_KEY_REQUEST, 0x0001)
         S->>C: SessionTofu (Server Static PublicKey, 0x0005)
     end
-    C->>S: SessionInit (Client Ephemeral PublicKey, Client Nonce, 0x0000)
-    S->>C: SessionChallenge (Server Ephemeral PublicKey, Server Nonce, Server Proof, 0x0006)
     C->>S: SessionProof (Client Proof, 0x0003)
     S->>C: SessionEstablished (Server Finish Proof, 8-byte SessionToken, 0x0007)
 ```
@@ -47,9 +49,9 @@ sequenceDiagram
 
 Nếu `TransportOptions.ServerPublicKey` là `null` hoặc rỗng và `TransportOptions.AllowTofu` là `true` (mặc định):
 
-1. Client gửi một khung `Control` với `ControlType.PUBLIC_KEY_REQUEST` (`0x0001`).
+1. Sau khi nhận `SessionChallenge`, client gửi một khung `Control` với `ControlType.PUBLIC_KEY_REQUEST` (`0x0001`).
 2. `SystemControlHandlers` phản hồi bằng `SessionTofu` (`0x0005`, 38 byte) chứa `HandshakeHandlers.ServerPublicKey`.
-3. Client ghim khóa nhận được vào `options.ServerPublicKey` (và lưu xuống đĩa nếu `PersistTofuKey = true`), sau đó tiếp tục với `SessionInit`.
+3. Client dùng khóa nhận được để xác minh bằng chứng trong `SessionChallenge` và tiếp tục với `SessionProof`. Nó chỉ ghim khóa vào `options.ServerPublicKey` (và lưu lại nếu `PersistTofuKey = true`) sau khi `SessionEstablished` đã được xác minh.
 
 ---
 
@@ -88,9 +90,9 @@ Nếu `TransportOptions.ServerPublicKey` là `null` hoặc rỗng và `Transport
 - Lưu trạng thái thương lượng theo từng kết nối qua `HandshakeState` / `HandshakeContext` trên `connection.GetRuntimeState()`.
 - Nếu `IProofOfWorkPolicy.IsUnderAttack` là `true` và `connection.Level < PermissionLevel.POW_VERIFIED`, `HandleSessionInitAsync` phản hồi bằng `Control(ControlType.ERROR, reasonCode: ProtocolReason.POW_REQUIRED)` trước khi cho phép thỏa thuận khóa.
 - Khi xác minh `SessionProof`:
-  1. Dẫn xuất khóa phiên 32 byte qua `HandshakeX25519.DeriveSessionKey` và gán cho `connection.Secret`.
+  1. Dẫn xuất khóa phiên 32 byte qua `HandshakeX25519.DeriveSessionKey`, gán cho `connection.Secret`, đặt cipher thành `Chacha20Poly1305` và đặt lại cả hai bộ đếm sequence về `0`.
   2. Đặt `connection.Level = PermissionLevel.ESTABLISHED` (nếu `< ESTABLISHED`) và đánh dấu trạng thái handshake là đã thiết lập.
-  3. Dùng `connection.ConnectionId.ToUInt64()` làm `SessionToken` 64-bit, lưu phiên qua `ISessionService.SaveSessionAsync(connection)` (khi đã bật `.UseSessions()`), và gửi `SessionEstablished`.
+  3. Dùng `connection.ConnectionId` làm `SessionToken` 64-bit, lưu phiên qua `ISessionService.SaveSessionAsync(connection)` (khi đã bật `.UseSessions()`), và gửi `SessionEstablished`. Lỗi của store không ngăn việc gửi `SessionEstablished`.
 
 ## 5. Cách dùng SDK phía client (`HandshakeExtensions`)
 
@@ -103,7 +105,7 @@ using TcpSession session = new(new TransportOptions { Address = "127.0.0.1", Por
 await session.ConnectAsync(ct);
 
 // Thực hiện TOFU (nếu cần), PoW (nếu được yêu cầu) và handshake X25519 4 bước
-await session.HandshakeAsync(timeoutMs: 10_000, ct: ct);
+await session.HandshakeAsync(ct);
 
 // session.State.EncryptionEnabled lúc này là true, và session.State.SessionToken đã có giá trị
 ```

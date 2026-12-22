@@ -17,9 +17,10 @@ package: Nalix.Analyzers
 1. **Tìm các service `[Injectable]` và lớp con `SingletonBase<T>`**:
    - Quét mọi lớp cụ thể (concrete) được đánh dấu `[Injectable]` hoặc `[Injectable(typeof(TService))]`.
    - Quét mọi lớp cụ thể kế thừa `SingletonBase<T>`.
+   - Bỏ qua các kiểu mà mã được sinh không thể gọi tên, chẳng hạn lớp lồng nhau `private`.
 2. **Kiểm tra và biên dịch các constructor có thể truy cập**:
    - Với các lớp `[Injectable]`:
-     - Thu thập mọi constructor instance `public` và `internal`. Nếu không có constructor nào, báo lỗi **`NALIX063`**.
+     - Thu thập mọi constructor instance `public` và `internal`. Khi lớp có thành viên `required`, chỉ các constructor được đánh dấu `[SetsRequiredMembers]` được tính. Nếu không có constructor nào, báo lỗi **`NALIX063`**.
      - Tách các tham số constructor thành tham số `ConfigurationLoader` (được tự động lấy từ `ConfigurationManager.Instance.Get<TConfig>()`) và tham số runtime `object?[] args` do bên gọi truyền vào. Generator kiểm tra xem hai constructor có cùng số tham số không phải cấu hình (`args.Length`) và có các kiểu tham số chồng lấn hay không. Nếu có, báo lỗi **`NALIX064`**.
      - Sinh ra delegate factory `static args => switch (args.Length)` hỗ trợ mọi constructor có thể truy cập.
    - Với các lớp `SingletonBase<T>`:

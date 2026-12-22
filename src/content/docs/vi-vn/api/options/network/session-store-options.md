@@ -56,7 +56,7 @@ Khi `SessionFactory.CreateSession(IConnection connection)` chụp nhanh một k�
 
 ## Chính sách lưu trữ tự động (`DefaultSessionPersistencePolicy`)
 
-`SessionPersistenceObserver` đăng ký nhận sự kiện `IConnectionHub.ConnectionUnregistered` và gọi `SessionService.SaveSessionAsync(snapshot)` bất đồng bộ. `DefaultSessionPersistencePolicy.ShouldPersist(IConnection)` đánh giá ba quy tắc theo thứ tự:
+`SessionPersistenceObserver` đăng ký nhận sự kiện `IConnectionHub.ConnectionUnregistered` và gọi `SessionService.SaveSessionAsync(snapshot)` bất đồng bộ, trừ các phiên datagram, vốn không bao giờ được lưu. `DefaultSessionPersistencePolicy.ShouldPersist(IConnection)` đánh giá ba quy tắc theo thứ tự:
 1. **Chính sách 1 (Cổng bắt tay)**: Nếu `!connection.GetRuntimeState().HandshakeEstablished`, trả về `false`.
 2. **Chính sách 2 (Phiên mật mã đang hoạt động)**: Nếu `!connection.Secret.IsZero` (đã thiết lập khóa mã hóa 32 byte đang hoạt động), trả về `true` ngay lập tức.
 3. **Chính sách 3 (Dự phòng theo số lượng thuộc tính)**: Ngược lại, trả về `connection.Attributes.Count > _options.MinAttributesForPersistence` (mặc định `10`).
