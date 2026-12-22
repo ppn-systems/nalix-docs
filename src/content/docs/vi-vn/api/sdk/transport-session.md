@@ -130,7 +130,7 @@ public class SessionState
 ### 1. Tự động kết nối lại (`ReconnectSupervisor`)
 Khi `Options.AutoReconnectEnabled = true` và xảy ra ngắt kết nối bất ngờ (ứng dụng không gọi `DisconnectAsync()`):
 1. `ReconnectSupervisor` giãn cách lũy thừa bắt đầu từ `Options.ReconnectBaseDelayMillis` (`500` ms) và tối đa đến `Options.ReconnectMaxDelayMillis` (`30,000` ms), thử lại tối đa `Options.ReconnectMaxAttempts` lần (`0` = không giới hạn).
-2. Gọi `ConnectWithResumeDetailedAsync` để thử tiếp tục phiên 0-RTT trước, quay về `HandshakeAsync` khi cần.
+2. Gọi `ConnectWithResumeDetailedAsync` để thử tiếp tục phiên 0-RTT trước, quay về `HandshakeAsync` khi cần. Nó gọi lại endpoint mà phiên đã kết nối gần nhất, kể cả host và port truyền vào `ConnectAsync`.
 3. Gọi `OnResumedAsync` (nếu đã tiếp tục) hoặc `OnReauthenticateAsync` (nếu handshake mới) trước khi mở khóa `WaitUntilReadyAsync` và phát `OnReady`.
 
 ### 2. Thăm dò keepalive

@@ -141,6 +141,8 @@ Before production, make sure you can obtain:
 - dispatch reports
 - limiter/gate reports where relevant
 
+The [n12d dashboard](./n12d-dashboard.md) shows these reports live in the browser.
+
 If debugging requires attaching a debugger just to learn basic system state, observability is still too weak.
 
 ## 11. UDP-specific checks

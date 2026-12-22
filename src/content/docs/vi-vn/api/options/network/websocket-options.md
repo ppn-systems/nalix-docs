@@ -22,7 +22,7 @@ Các tùy chọn này ánh xạ tới mục `[NetworkWebSocket]` trong cấu hì
 | Thuộc tính | Kiểu | Giá trị mặc định | Kiểm tra hợp lệ | Mô tả |
 |----------|------|---------------|------------|-------------|
 | `Port` | `ushort` | `57207` | `[ValueRange(1, 65535)]` | Cổng cục bộ mà listener WebSocket bind vào. |
-| `Path` | `string` | `"/ws/"` | — | Tiền tố đường dẫn URL được ánh xạ tới handler nâng cấp WebSocket. |
+| `Path` | `string` | `"/ws/"` | — | Tiền tố đường dẫn URL được ánh xạ tới handler nâng cấp WebSocket. Dấu `/` ở đầu được thêm vào nếu thiếu, giá trị rỗng nghĩa là `/ws/`, và đường dẫn kết thúc bằng `/` cũng khớp với yêu cầu không có dấu đó. |
 | `Host` | `string` | `"*"` | — | Địa chỉ host để bind (ví dụ `*` cho mọi giao diện, `+`, hoặc `localhost`). |
 | `SubProtocol` | `string` | `"nalix.v1"` | — | Subprotocol phía server được thương lượng khi nâng cấp WebSocket (`Sec-WebSocket-Protocol`). |
 | `ServerVersion` | `string` | `"1.0.0"` | — | Chuỗi phiên bản server tùy chỉnh được hiển thị qua endpoint HTTP `/version` (chỉ được phục vụ khi `DevOpsBearerToken` được đặt). |

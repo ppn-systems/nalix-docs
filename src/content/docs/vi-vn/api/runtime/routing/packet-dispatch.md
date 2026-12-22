@@ -78,7 +78,7 @@ Với mỗi `IBufferLease` được rút ra khỏi hàng đợi:
 4. **Hoàn tất đồng bộ hay bất đồng bộ**:
    - Gọi `Options.ExecuteResolvedHandlerAsync(in handler, packet, connection, encryptedOnWire, ct)`.
    - Nếu `ValueTask` hoàn tất đồng bộ (`IsCompletedSuccessfully`), dispose `lease` ngay trên vòng lặp worker mà không cấp phát continuation.
-   - Nếu handler chờ I/O bất đồng bộ, thuê một `DispatchContinuation` có pool từ `ObjectPoolManager.Shared` (`workItem.Initialize(connection, lease, pending.AsTask(), ct)`) để vòng lặp worker không bị chặn, và `lease` được dispose khi task kết thúc.
+   - Nếu handler chờ I/O bất đồng bộ, thuê một `DispatchContinuation` có pool từ `ObjectPoolManager.Shared` (`workItem.Initialize(connection, lease, pending.AsTask(), opcode, ct)`) để vòng lặp worker không bị chặn, và `lease` được dispose khi task kết thúc.
 
 ## Chẩn đoán (`IReportable`)
 

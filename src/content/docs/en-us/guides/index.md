@@ -40,4 +40,5 @@ These guides walk through real, runnable samples — start with the one closest 
 
 - [Production Checklist](./deployment/production-checklist.md) — a release gate before you ship, with a worked example
 - [Reverse Proxy & TLS Termination](./deployment/reverse-proxy-tls.md) — HAProxy, Nginx, Cloudflare, and PROXY Protocol v2 configuration
+- [Monitoring with n12d](./deployment/n12d-dashboard.md) — the official dashboard for a running server
 - [Troubleshooting Guide](./deployment/troubleshooting.md) — common issues and where to look first

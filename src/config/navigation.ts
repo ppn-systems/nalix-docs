@@ -10,6 +10,8 @@ export interface NavItem {
   slug?: string;
   /** Source markdown file path relative to locale folder */
   file?: string;
+  /** Link to another site, used in place of `slug` by sidebar-only items. */
+  href?: string;
   items?: NavItem[];
 }
 
@@ -189,6 +191,12 @@ export const NAVIGATION_TREE: NavItem[] = [
             "titles": { "vi-vn": "Reverse Proxy & TLS" },
             "slug": "guides/deployment/reverse-proxy-tls",
             "file": "guides/deployment/reverse-proxy-tls.md"
+          },
+          {
+            "title": "Monitoring with n12d",
+            "titles": { "vi-vn": "Giám sát với n12d" },
+            "slug": "guides/deployment/n12d-dashboard",
+            "file": "guides/deployment/n12d-dashboard.md"
           },
           {
             "title": "Troubleshooting",
@@ -1726,6 +1734,7 @@ export function getMegaMenu(locale: LocaleCode): MegaTab[] {
         links: [
           { title: t('nav.github'), href: 'https://github.com/ppn-systems/nalix', external: true },
           { title: t('nav.nuget'), href: 'https://www.nuget.org/packages?q=Nalix', external: true },
+          { title: t('nav.n12d'), href: 'https://n12d.ppnsys.com', external: true },
           { title: t('nav.carbon'), href: 'https://github.com/ppn-systems/carbon', external: true },
         ],
       });

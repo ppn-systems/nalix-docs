@@ -193,6 +193,18 @@ const productCards: ProductCardItem[] = [
       ))}
     </div>
 
+    <!-- n12d, the dashboard for running servers -->
+    <div class="nlx-product-card nlx-home-n12d">
+      <div>
+        <h2 class="nlx-product-card__title">{t('home.n12d.title')}</h2>
+        <p class="nlx-product-card__desc">{t('home.n12d.desc')}</p>
+      </div>
+      <div class="nlx-home-n12d__links">
+        <a href="https://n12d.ppnsys.com" target="_blank" rel="noopener noreferrer" class="nlx-topic-link">{t('home.n12d.open')}</a>
+        <a href={localizePath('guides/deployment/n12d-dashboard', locale)} class="nlx-topic-link" data-astro-prefetch>{t('home.n12d.guide')}</a>
+      </div>
+    </div>
+
     <!-- Home Portal Footer -->
     <footer class="nlx-home-footer">
       <div>
@@ -201,6 +213,7 @@ const productCards: ProductCardItem[] = [
       <div class="nlx-home-footer__links">
         <a href="https://github.com/ppn-systems/nalix" target="_blank" rel="noopener noreferrer">{t('nav.github')}</a>
         <a href="https://www.nuget.org/packages?q=Nalix" target="_blank" rel="noopener noreferrer">{t('nav.nuget')}</a>
+        <a href="https://n12d.ppnsys.com" target="_blank" rel="noopener noreferrer">{t('nav.n12d')}</a>
         <a href={localizePath('quickstart', locale)} data-astro-prefetch>{t('nav.startHere')}</a>
         <a href={localizePath('api', locale)} data-astro-prefetch>{t('nav.api')}</a>
       </div>

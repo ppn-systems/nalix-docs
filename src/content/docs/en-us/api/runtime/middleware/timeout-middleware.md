@@ -35,7 +35,7 @@ sequenceDiagram
         M->>M: Rent PooledCancellationTokenSource + CancelAfter(timeoutMs)
         M->>M: UnsafeRegister caller CancellationToken -> timeoutCts.Cancel()
         M->>H: await next(timeoutCts.Token)
-        alt Handler times out (timeoutCts cancelled && !context.CancellationToken.IsCancellationRequested)
+        alt Handler times out (timeoutCts cancelled && caller token not cancelled)
             H-->>M: OperationCanceledException
             M->>M: DirectiveGuard.TryAcquire(InboundDirectiveTimeoutLastSentAtMs)
             M->>C: SendAsync(Directive: TIMEOUT, RETRY, IS_TRANSIENT, arg0 = timeoutMs / 100)
@@ -44,9 +44,11 @@ sequenceDiagram
     end
 ```
 
+The dispatcher assigns the token of the pipeline to `context.CancellationToken` before it runs the handler, so a handler that passes this token to its own calls is cancelled when the timeout expires.
+
 ## Timeout Directive Format
 
-When `timeoutCts.Token` fires while `context.CancellationToken` is **not** cancelled (distinguishing a handler timeout from a normal connection disconnect), and `DirectiveGuard` permits sending, `TimeoutMiddleware` sends a pooled `Directive` (`0x0008`, 21 bytes) using `CancellationToken.None`:
+When `timeoutCts.Token` fires while the caller's token (`context.CancellationToken` as `TimeoutMiddleware` received it) is **not** cancelled (distinguishing a handler timeout from a normal connection disconnect), and `DirectiveGuard` permits sending, `TimeoutMiddleware` sends a pooled `Directive` (`0x0008`, 21 bytes) using `CancellationToken.None`:
 
 | Field | Value |
 | :--- | :--- |
