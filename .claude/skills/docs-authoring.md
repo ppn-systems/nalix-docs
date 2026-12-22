@@ -35,6 +35,9 @@ package: Nalix.Codec          # Optional — only on package/API pages
 ### Callouts & diagrams
 - Callouts: `:::note[Title]` … `:::` (also `tip`, `warning`, `danger`; unknown kinds fall back to `note`).
 - Diagrams: ` ```mermaid ` blocks; keep them small and readable in both themes.
+  - Do not set colors (`style`, `classDef`, `%%{init}%%`): they come from the `--diagram-*` tokens in `src/styles/nalix.css`.
+  - `src/plugins/diagrams.ts` draws an unbranched flowchart of 5+ steps as numbered cards, and a `TD` flowchart whose nodes are all in subgraphs (no edge labels, edges only go down) as layers. Decisions `{…}` become hexagons.
+  - A flowchart wider than the text column is turned top-down, then shrunk to 70% at most, then it scrolls. Split a diagram that still scrolls on desktop.
 
 ### Code samples
 - C# 14 / .NET 10, file-scoped namespaces, matching current Nalix APIs.

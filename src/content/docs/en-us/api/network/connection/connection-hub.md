@@ -32,15 +32,11 @@ flowchart TD
     TrackEP --> Sub["Subscribe connection.ConnectionClosed -> OnClientDisconnected"]
 
     subgraph Registry["ConnectionRegistry (Internal Storage)"]
-        Shard0["Shard 0"]
-        Shard1["Shard 1"]
-        ShardN["Shard N - 1"]
+        Shards["Shards 0 … N - 1"]
         EPIndex["Endpoint IP Index"]
     end
 
-    ShardIdx -.-> Shard0
-    ShardIdx -.-> Shard1
-    ShardIdx -.-> ShardN
+    ShardIdx -.-> Shards
     TrackEP -.-> EPIndex
 ```
 

@@ -1,6 +1,8 @@
 import { visit } from 'unist-util-visit';
 import { DEFAULT_LOCALE, resolveLocaleCode, useTranslations, type LocaleCode } from '../i18n';
 import { resolveMarkdownHref } from '../utils/docs';
+import { splitCodeForWrapping } from '../utils/code-wrap';
+import { parseLayers, parseLinearFlow, prepareDiagram, type FlowStep, type Layer } from './diagrams';
 
 const CALLOUT_DEFAULT_TITLES: Record<string, Record<LocaleCode, string>> = {
   note: { 'en-us': 'Note', 'vi-vn': 'Ghi chú' },
@@ -51,35 +53,58 @@ function extractFileInfo(filePath: string | undefined): { locale: LocaleCode; re
   };
 }
 
-/** Longer names than this get break points in table cells; shorter ones stay on one line. */
-const MAX_UNBROKEN_CODE = 20;
-const MIN_CODE_CHUNK = 8;
-
-/** Splits a long identifier where a reader expects it: after `.`, `(`, `<`, `,`, `_`, `/` or before a capital. */
-export function splitCodeForWrapping(code: string): string[] {
-  const chunks: string[] = [];
-  for (const word of code.split(/(?<= )/)) {
-    if (word.trimEnd().length <= MAX_UNBROKEN_CODE) {
-      chunks.push(word);
-      continue;
-    }
-    let chunk = '';
-    let left = word.length;
-    for (const part of word.split(/(?<=[.(<,_/])|(?<=[a-z0-9])(?=[A-Z])/)) {
-      if (chunk.length >= MIN_CODE_CHUNK && left >= MIN_CODE_CHUNK) {
-        chunks.push(chunk);
-        chunk = '';
-      }
-      chunk += part;
-      left -= part.length;
-    }
-    chunks.push(chunk);
-  }
-  return chunks;
-}
-
 function plainText(node: any): string {
   return typeof node.value === 'string' ? node.value : (node.children ?? []).map(plainText).join('');
+}
+
+const wrappable = (text: string) => splitCodeForWrapping(text).map(escapeHtml).join('<wbr>');
+
+/** An unbranched chain of steps: numbered cards that wrap with the page width, under the title of their group. */
+function renderFlow(steps: FlowStep[]): string {
+  const sections: { title?: string; steps: FlowStep[] }[] = [];
+  for (const step of steps) {
+    if (sections.length === 0 || sections.at(-1)!.title !== step.group) sections.push({ title: step.group, steps: [] });
+    sections.at(-1)!.steps.push(step);
+  }
+  let start = 1;
+  const html = sections.map((section) => {
+    const items = section.steps
+      .map(({ text, via }) => {
+        const label = via ? `<span class="nlx-flow__via">${escapeHtml(via)}</span>` : '';
+        return `<li>${label}<span class="nlx-flow__text">${wrappable(text)}</span></li>`;
+      })
+      .join('');
+    const title = section.title ? `<p class="nlx-flow__title">${escapeHtml(section.title)}</p>` : '';
+    const list = `${title}<ol class="nlx-flow__steps" start="${start}" style="counter-set:flow ${start - 1}">${items}</ol>`;
+    start += section.steps.length;
+    return title ? `<div class="nlx-flow__group">${list}</div>` : list;
+  });
+  return `<div class="nlx-flow">${html.join('')}</div>`;
+}
+
+/** Layers of an architecture: one row per layer, each box naming the boxes it points to. */
+function renderLayers(layers: Layer[]): string {
+  const rows = layers
+    .map(({ title, nodes, leadsDown }) => {
+      const boxes = nodes
+        .map(({ text, uses }) => {
+          const targets = uses.length ? `<span class="nlx-layers__uses">→ ${uses.map(wrappable).join(', ')}</span>` : '';
+          return `<li><span class="nlx-layers__name">${wrappable(text)}</span>${targets}</li>`;
+        })
+        .join('');
+      return `<div class="nlx-layers__row"><p class="nlx-layers__title">${escapeHtml(title)}</p><ul>${boxes}</ul></div>${leadsDown ? '<div class="nlx-layers__down" aria-hidden="true">↓</div>' : ''}`;
+    })
+    .join('');
+  return `<div class="nlx-layers">${rows}</div>`;
+}
+
+function renderDiagram(source: string, locale: LocaleCode): string {
+  const steps = parseLinearFlow(source);
+  if (steps) return renderFlow(steps);
+  const layers = parseLayers(source);
+  if (layers) return renderLayers(layers);
+  const t = useTranslations(locale);
+  return `<div class="nlx-mermaid-card"><button type="button" class="nlx-diagram-zoom" aria-label="${t('diagram.enlarge')}" title="${t('diagram.enlarge')}" data-close="${t('diagram.close')}" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button><pre class="nlx-diagram">${escapeHtml(prepareDiagram(source))}</pre></div>`;
 }
 
 /**
@@ -135,13 +160,9 @@ export function remarkNalixDocs() {
         return;
       }
 
-      // 3. Transform ```mermaid fenced blocks into client-rendered Mermaid containers
+      // 3. Transform ```mermaid fenced blocks into step cards, layers or a client-rendered diagram
       if (node.type === 'code' && node.lang === 'mermaid' && parent && typeof index === 'number') {
-        const rawChart = escapeHtml(node.value || '');
-        parent.children[index] = {
-          type: 'html',
-          value: `<div class="nlx-mermaid-card"><div class="nlx-mermaid-toolbar"><span class="nlx-mermaid-badge">Architecture Diagram</span></div><pre class="mermaid">${rawChart}</pre></div>`,
-        };
+        parent.children[index] = { type: 'html', value: renderDiagram(node.value || '', locale) };
         return;
       }
 

@@ -87,6 +87,8 @@ export const viVn: TranslationDictionary = {
   'doc.backToTop': 'Lên đầu trang',
   'doc.previous': 'Trang trước',
   'doc.next': 'Trang tiếp',
+  'diagram.enlarge': 'Phóng to sơ đồ',
+  'diagram.close': 'Đóng',
   'chart.lowerIsBetter': 'thấp hơn là tốt hơn',
   'chart.higherIsBetter': 'cao hơn là tốt hơn',
   'doc.copyCode': 'Sao chép',

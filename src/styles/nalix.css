@@ -1771,34 +1771,278 @@ html[data-theme="light"] .nlx-bars {
   color: var(--alert-danger-icon);
 }
 
-/* Mermaid Diagrams */
+/* Mermaid diagrams (colors are applied in src/scripts/diagrams.ts) */
+:root {
+  --diagram-node: #1b1f27;
+  --diagram-node-border: #3a4150;
+  --diagram-group: rgba(255, 255, 255, 0.04);
+  --diagram-decision: #15263c;
+  --diagram-decision-border: #2f6db3;
+  --diagram-note: #2a2415;
+  --diagram-note-border: #6b5a25;
+  --diagram-line: #7b8496;
+}
+
+html[data-theme="light"] {
+  --diagram-node: #ffffff;
+  --diagram-node-border: #c3c9d4;
+  --diagram-group: #f5f7fa;
+  --diagram-decision: #eaf3fd;
+  --diagram-decision-border: #7fb2e5;
+  --diagram-note: #fdf8e4;
+  --diagram-note-border: #e3cf86;
+  --diagram-line: #7a8394;
+}
+
 .nlx-mermaid-card {
+  position: relative;
   margin: 1.25rem 0;
-  border-radius: 6px;
+  border-radius: 8px;
   border: 1px solid var(--border-divider);
   background-color: var(--bg-paper);
+}
+
+.nlx-mermaid-card pre.nlx-diagram {
+  margin: 0;
+  padding: 24px 16px;
+  display: flex;
+  justify-content: safe center;
+  background: transparent !important;
+  overflow-x: auto;
+}
+
+/* the source text stays hidden until it is drawn */
+.nlx-mermaid-card pre.nlx-diagram:not([data-rendered]) {
+  min-height: 160px;
+  max-height: 160px;
   overflow: hidden;
+  color: transparent;
 }
 
-.nlx-mermaid-toolbar {
-  padding: 6px 12px;
-  background-color: var(--bg-code-header);
-  border-bottom: 1px solid var(--border-divider);
-}
-
-.nlx-mermaid-badge {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
+/* a diagram that cannot be drawn shows its source */
+.nlx-mermaid-card pre.nlx-diagram[data-rendered="failed"] {
+  justify-content: flex-start;
   color: var(--text-secondary);
 }
 
-.nlx-mermaid-card pre.mermaid {
-  margin: 0;
-  padding: 20px 16px;
-  display: flex;
+.nlx-mermaid-card svg {
+  flex-shrink: 1;
+}
+
+.nlx-diagram-zoom,
+.nlx-diagram-close {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  background: transparent !important;
-  overflow-x: auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  border: 1px solid var(--border-divider);
+  background-color: var(--bg-elevated);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.nlx-diagram-zoom {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+}
+
+.nlx-diagram-zoom[hidden] {
+  display: none;
+}
+
+.nlx-diagram-zoom:hover,
+.nlx-diagram-close:hover {
+  color: var(--text-primary);
+  border-color: var(--border-hover);
+}
+
+.nlx-diagram-dialog {
+  width: fit-content;
+  max-width: 96vw;
+  max-height: 94vh;
+  padding: 0;
+  border: 1px solid var(--border-divider);
+  border-radius: 10px;
+  background-color: var(--bg-paper);
+  color: var(--text-primary);
+}
+
+.nlx-diagram-dialog::backdrop {
+  background-color: rgba(0, 0, 0, 0.6);
+}
+
+.nlx-diagram-dialog__body {
+  max-width: 96vw;
+  max-height: 94vh;
+  padding: 48px 24px 24px;
+  overflow: auto;
+}
+
+.nlx-diagram-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  font-size: 1.1rem;
+}
+
+/* A chain of steps, drawn from an unbranched flowchart */
+.nlx-flow {
+  display: grid;
+  gap: 14px;
+  margin: 1.25rem 0;
+  counter-reset: flow;
+}
+
+.nlx-flow__group {
+  padding: 12px 14px 14px;
+  border: 1px solid var(--border-divider);
+  border-radius: 10px;
+  background-color: var(--diagram-group);
+}
+
+.nlx-prose .nlx-flow__title,
+.nlx-prose .nlx-layers__title {
+  margin: 0 0 10px;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.nlx-prose .nlx-flow__steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 14px 30px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden; /* cuts the arrow after the last card of a row */
+  list-style: none;
+}
+
+.nlx-prose .nlx-flow__steps > li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 62px;
+  margin: 0;
+  padding: 10px 12px 10px 42px;
+  border: 1px solid var(--diagram-node-border);
+  border-radius: 8px;
+  background-color: var(--diagram-node);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  line-height: 1.4;
+  counter-increment: flow;
+}
+
+.nlx-prose .nlx-flow__steps > li::before {
+  content: counter(flow);
+  position: absolute;
+  top: 50%;
+  left: 11px;
+  width: 21px;
+  height: 21px;
+  margin-top: -10.5px;
+  border-radius: 50%;
+  background-color: var(--primary-selected-bg);
+  color: var(--primary-lighter);
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 21px;
+  text-align: center;
+}
+
+.nlx-prose .nlx-flow__steps > li:not(:last-child)::after {
+  content: "→";
+  position: absolute;
+  top: 50%;
+  right: -25px;
+  width: 20px;
+  color: var(--diagram-line);
+  font-size: 1rem;
+  line-height: 1;
+  text-align: center;
+  transform: translateY(-50%);
+}
+
+.nlx-flow__via {
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+}
+
+.nlx-flow__text {
+  overflow-wrap: anywhere;
+}
+
+/* Layers of an architecture, drawn from a flowchart whose nodes are all in subgraphs */
+.nlx-layers {
+  display: grid;
+  gap: 8px;
+  margin: 1.25rem 0;
+}
+
+.nlx-layers__row {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-divider);
+  border-radius: 10px;
+  background-color: var(--diagram-group);
+}
+
+.nlx-prose .nlx-layers__title {
+  margin: 0;
+}
+
+.nlx-prose .nlx-layers ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nlx-prose .nlx-layers li {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--diagram-decision-border);
+  border-radius: 8px;
+  background-color: var(--diagram-decision);
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+.nlx-layers__down {
+  color: var(--diagram-line);
+  line-height: 1;
+  text-align: center;
+}
+
+.nlx-layers__name {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.nlx-layers__uses {
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+}
+
+@media (max-width: 640px) {
+  .nlx-layers__row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
 }
 
 /* Right Table of Contents */

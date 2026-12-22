@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { remarkNalixDocs, splitCodeForWrapping } from '../src/plugins/remark-nalix-docs';
+import { parseLayers, parseLinearFlow, prepareDiagram } from '../src/plugins/diagrams';
+import { remarkNalixDocs } from '../src/plugins/remark-nalix-docs';
+import { splitCodeForWrapping } from '../src/utils/code-wrap';
 
 describe('remarkNalixDocs AST Transformations', () => {
   const plugin = remarkNalixDocs();
@@ -112,5 +114,44 @@ describe('remarkNalixDocs AST Transformations', () => {
 
   it('refuses a chart column that is not numeric', () => {
     expect(() => plugin(chartTree('fast'), { path: '/workspace/src/content/docs/en-us/index.md' })).toThrow('not a number');
+  });
+});
+
+describe('Diagram preparation', () => {
+  it('reads an unbranched flowchart as steps with their groups and arrow texts', () => {
+    const source = 'flowchart LR\n subgraph P["Phase 1"]\n  A["Start"] --> B["Run<T>()"]\n end\n B -->|"wakes"| C(["Loop"]) --> D --> E[End]';
+    expect(parseLinearFlow(source)).toEqual([
+      { text: 'Start', via: undefined, group: 'Phase 1' },
+      { text: 'Run<T>()', via: undefined, group: 'Phase 1' },
+      { text: 'Loop', via: 'wakes', group: undefined },
+      { text: 'D', via: undefined, group: undefined },
+      { text: 'End', via: undefined, group: undefined },
+    ]);
+  });
+
+  it('leaves branches, loops, decisions and short chains to Mermaid', () => {
+    for (const body of ['A --> B\n B --> C\n B --> D\n D --> E', 'A --> B --> C --> D --> E --> A', 'A --> B{ok?} --> C --> D --> E', 'A --> B --> C']) {
+      expect(parseLinearFlow(`flowchart LR\n ${body}`)).toBeNull();
+    }
+  });
+
+  it('reads layers only when every node is in a subgraph and edges go down', () => {
+    const groups = 'subgraph Top ["Top"]\n A["App"]\n end\n subgraph Low ["Low"]\n B["Base"]\n end\n';
+    expect(parseLayers(`flowchart TD\n ${groups} A --> B`)).toEqual([
+      { title: 'Top', leadsDown: false, nodes: [{ text: 'App', uses: ['Base'] }] },
+      { title: 'Low', leadsDown: false, nodes: [{ text: 'Base', uses: [] }] },
+    ]);
+    expect(parseLayers(`flowchart TD\n ${groups} Top --> Low`)?.[0].leadsDown).toBe(true);
+    expect(parseLayers(`flowchart TD\n ${groups} B --> A`)).toBeNull();
+    expect(parseLayers(`flowchart TD\n ${groups} A --> X`)).toBeNull();
+    expect(parseLayers(`flowchart TD\n ${groups} A -->|uses| B`)).toBeNull();
+  });
+
+  it('keeps type arguments, line breaks and arrows, and compacts decisions', () => {
+    const out = prepareDiagram('flowchart TD\n A["Get<Pool<T>>()<br/>x"] --> B{"ok?"}\n B -->|yes| C');
+    expect(out).toContain('Get#lt;Pool#lt;T#gt;#gt;()<br/>x');
+    expect(out).toContain('--> B{{"ok?"}}:::decision');
+    expect(out).toContain('B -->|yes| C');
+    expect(prepareDiagram('classDiagram\n A <|-- B\n class A { <<interface>> }')).toContain('<<interface>>');
   });
 });

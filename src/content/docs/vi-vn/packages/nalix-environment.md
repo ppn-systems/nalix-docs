@@ -22,6 +22,12 @@ package: Nalix.Environment
 
 ```mermaid
 flowchart TD
+    subgraph Users ["Level 2 & 3"]
+        Codec["Nalix.Codec"]
+        Framework["Nalix.Framework"]
+        Network["Nalix.Network"]
+    end
+
     subgraph Env ["Nalix.Environment (Level 1)"]
         Memory["Memory (BufferLease / DataReader / DataWriter)"]
         Config["Configuration (ConfigurationManager / IniConfig)"]
@@ -31,10 +37,14 @@ flowchart TD
         Datagrams["Datagrams (DatagramEngine)"]
     end
 
-    Codec["Nalix.Codec"] --> Env
-    Framework["Nalix.Framework"] --> Env
-    Network["Nalix.Network"] --> Env
-    Env --> Abs["Nalix.Abstractions"]
+    subgraph Contracts ["Level 0"]
+        Abs["Nalix.Abstractions"]
+    end
+
+    Codec --> Env
+    Framework --> Env
+    Network --> Env
+    Env --> Abs
 ```
 
 ## Thành phần cốt lõi
