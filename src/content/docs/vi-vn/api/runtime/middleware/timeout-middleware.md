@@ -35,7 +35,7 @@ sequenceDiagram
         M->>M: Rent PooledCancellationTokenSource + CancelAfter(timeoutMs)
         M->>M: UnsafeRegister caller CancellationToken -> timeoutCts.Cancel()
         M->>H: await next(timeoutCts.Token)
-        alt Handler times out (timeoutCts cancelled && !context.CancellationToken.IsCancellationRequested)
+        alt Handler times out (timeoutCts cancelled && caller token not cancelled)
             H-->>M: OperationCanceledException
             M->>M: DirectiveGuard.TryAcquire(InboundDirectiveTimeoutLastSentAtMs)
             M->>C: SendAsync(Directive: TIMEOUT, RETRY, IS_TRANSIENT, arg0 = timeoutMs / 100)
@@ -44,9 +44,11 @@ sequenceDiagram
     end
 ```
 
+Dispatcher gán token của pipeline cho `context.CancellationToken` trước khi chạy handler, nên handler nào truyền token này vào các lời gọi của mình sẽ bị hủy khi hết thời gian chờ.
+
 ## Định dạng directive timeout
 
-Khi `timeoutCts.Token` kích hoạt trong khi `context.CancellationToken` **chưa** bị hủy (để phân biệt timeout của handler với việc ngắt kết nối thông thường), và `DirectiveGuard` cho phép gửi, `TimeoutMiddleware` gửi một `Directive` (`0x0008`, 21 byte) lấy từ pool bằng `CancellationToken.None`:
+Khi `timeoutCts.Token` kích hoạt trong khi token của bên gọi (`context.CancellationToken` mà `TimeoutMiddleware` nhận được) **chưa** bị hủy (để phân biệt timeout của handler với việc ngắt kết nối thông thường), và `DirectiveGuard` cho phép gửi, `TimeoutMiddleware` gửi một `Directive` (`0x0008`, 21 byte) lấy từ pool bằng `CancellationToken.None`:
 
 | Trường | Giá trị |
 | :--- | :--- |

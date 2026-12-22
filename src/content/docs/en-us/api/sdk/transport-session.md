@@ -130,7 +130,7 @@ A `DatagramSession` is constructed from an established `TransportSession` (`new 
 ### 1. Automatic Reconnect (`ReconnectSupervisor`)
 When `Options.AutoReconnectEnabled = true` and an unexpected disconnect occurs (`DisconnectAsync()` was not called by the application):
 1. `ReconnectSupervisor` backs off exponentially from `Options.ReconnectBaseDelayMillis` (`500` ms) up to `Options.ReconnectMaxDelayMillis` (`30,000` ms), retrying up to `Options.ReconnectMaxAttempts` (`0` = unlimited).
-2. Calls `ConnectWithResumeDetailedAsync` to attempt a 0-RTT session resume first, falling back to `HandshakeAsync` when needed.
+2. Calls `ConnectWithResumeDetailedAsync` to attempt a 0-RTT session resume first, falling back to `HandshakeAsync` when needed. It dials the endpoint the session last connected to, including a host and port passed to `ConnectAsync`.
 3. Invokes `OnResumedAsync` (if resumed) or `OnReauthenticateAsync` (if fresh handshake) before unblocking `WaitUntilReadyAsync` and firing `OnReady`.
 
 ### 2. Keepalive Probing

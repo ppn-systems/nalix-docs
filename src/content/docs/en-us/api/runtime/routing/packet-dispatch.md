@@ -78,7 +78,7 @@ For each dequeued `IBufferLease`:
 4. **Synchronous vs. Asynchronous Completion**:
    - Calls `Options.ExecuteResolvedHandlerAsync(in handler, packet, connection, encryptedOnWire, ct)`.
    - If the `ValueTask` completes synchronously (`IsCompletedSuccessfully`), disposes `lease` immediately on the worker loop with zero continuation allocation.
-   - If the handler awaits asynchronous I/O, rents a pooled `DispatchContinuation` from `ObjectPoolManager.Shared` (`workItem.Initialize(connection, lease, pending.AsTask(), ct)`) so the worker loop is not blocked and `lease` is disposed when the task finishes.
+   - If the handler awaits asynchronous I/O, rents a pooled `DispatchContinuation` from `ObjectPoolManager.Shared` (`workItem.Initialize(connection, lease, pending.AsTask(), opcode, ct)`) so the worker loop is not blocked and `lease` is disposed when the task finishes.
 
 ## Diagnostics (`IReportable`)
 

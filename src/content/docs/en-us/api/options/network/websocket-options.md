@@ -22,7 +22,7 @@ The options map to the `[NetworkWebSocket]` INI configuration section:
 | Property | Type | Default Value | Validation | Description |
 |----------|------|---------------|------------|-------------|
 | `Port` | `ushort` | `57207` | `[ValueRange(1, 65535)]` | The local port number the WebSocket listener binds to. |
-| `Path` | `string` | `"/ws/"` | — | The URL path prefix mapped to the WebSocket upgrade handler. |
+| `Path` | `string` | `"/ws/"` | — | The URL path prefix mapped to the WebSocket upgrade handler. A missing leading `/` is added, an empty value means `/ws/`, and a path that ends with `/` also matches a request without it. |
 | `Host` | `string` | `"*"` | — | The host address to bind to (e.g., `*` for all interfaces, `+`, or `localhost`). |
 | `SubProtocol` | `string` | `"nalix.v1"` | — | The server-side subprotocol negotiated during WebSocket upgrade (`Sec-WebSocket-Protocol`). |
 | `ServerVersion` | `string` | `"1.0.0"` | — | Custom server version string exposed via the `/version` HTTP endpoint (only served when `DevOpsBearerToken` is set). |

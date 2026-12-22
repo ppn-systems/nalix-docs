@@ -90,7 +90,7 @@ Khi terminal handler ném `OperationCanceledException` (ví dụ khi `TimeoutMid
 Được cung cấp qua `PacketDispatchOptions<TPacket>.Metrics` và `PacketDispatchOptions<TPacket>.MiddlewareMetrics`:
 
 - **`PipelineMetrics`**: `ActiveExecutions` (`long`), `TotalExecutions` (`long`), `TotalExecutionTicks` (`long`), `MaxExecutionTicks` (`long`), `TotalErrors` (`long`), `AverageExecutionTime` (`TimeSpan`).
-- **`PerMiddlewareMetrics`**: `MiddlewareType` (`Type`), `TotalExecutions` (`long`), `TotalExecutionTicks` (`long`), `MaxExecutionTicks` (`long`), `TotalErrors` (`long`).
+- **`PerMiddlewareMetrics`**: `MiddlewareType` (`Type`), `TotalExecutions` (`long`), `TotalExecutionTicks` (`long`), `MaxExecutionTicks` (`long`), `TotalErrors` (`long`). Các bộ đếm được giữ nguyên khi pipeline được cấu hình lại.
 
 ## API liên quan
 

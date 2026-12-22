@@ -90,7 +90,7 @@ Configured via `PacketDispatchOptions<TPacket>.WithErrorHandlingMiddleware(bool 
 Exposed via `PacketDispatchOptions<TPacket>.Metrics` and `PacketDispatchOptions<TPacket>.MiddlewareMetrics`:
 
 - **`PipelineMetrics`**: `ActiveExecutions` (`long`), `TotalExecutions` (`long`), `TotalExecutionTicks` (`long`), `MaxExecutionTicks` (`long`), `TotalErrors` (`long`), `AverageExecutionTime` (`TimeSpan`).
-- **`PerMiddlewareMetrics`**: `MiddlewareType` (`Type`), `TotalExecutions` (`long`), `TotalExecutionTicks` (`long`), `MaxExecutionTicks` (`long`), `TotalErrors` (`long`).
+- **`PerMiddlewareMetrics`**: `MiddlewareType` (`Type`), `TotalExecutions` (`long`), `TotalExecutionTicks` (`long`), `MaxExecutionTicks` (`long`), `TotalErrors` (`long`). The counters are kept when the pipeline is reconfigured.
 
 ## Related APIs
 
