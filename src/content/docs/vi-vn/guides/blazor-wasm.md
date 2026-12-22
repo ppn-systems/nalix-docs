@@ -99,7 +99,7 @@ Khi khởi động, server in ra public key của nó (`HandshakeHandlers.Server
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.9" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.9" PrivateAssets="all" />
-    <PackageReference Include="Nalix.SDK" Version="14.3.1" />
+    <PackageReference Include="Nalix.SDK" Version="14.4.5" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\BlazorWasm.Contracts\BlazorWasm.Contracts.csproj" />

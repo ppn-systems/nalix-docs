@@ -2,6 +2,7 @@
   "comment": "Accepted audit findings. Every entry needs a reason; remove it once the docs cover the item. Keys are '<code>|<page>|<detail>' as printed by scripts/docs-audit.mjs --json.",
   "accepted": {
     "A010||ClosedGenericRegistration": "Nested model type of SerializeFormatterGenerator, public only for Roslyn incremental-generator caching; not a user-facing API.",
-    "A010||RpcParameterKind": "Nested model enum of RpcClientGenerator, public only for Roslyn incremental-generator caching; not a user-facing API."
+    "A010||RpcParameterKind": "Nested model enum of RpcClientGenerator, public only for Roslyn incremental-generator caching; not a user-facing API.",
+    "A011|guides/blazor-wasm.md|Nalix.SDK:14.4.5": "Released as tag v14.4.5 (nalix 2e40a61); src/Version.props still says 14.4.2 there. Remove once Version.props or the samples name 14.4.5 or newer."
   }
 }

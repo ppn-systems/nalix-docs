@@ -178,7 +178,7 @@
     "concepts/internals/zero-allocation.md": "f572b744ec74152c",
     "guides/application/middleware-usage.md": "f89254ab0f9067bb",
     "guides/application/packet-handlers.md": "d850a62ed1956f9d",
-    "guides/blazor-wasm.md": "f6e65e8f867cfda5",
+    "guides/blazor-wasm.md": "458e9d71d706ebf7",
     "guides/build-a-chat-room.md": "dc5ceb6dc571ee8c",
     "guides/deployment/production-checklist.md": "a57afc13e03fc3c7",
     "guides/deployment/reverse-proxy-tls.md": "498997a6a3ac448d",
