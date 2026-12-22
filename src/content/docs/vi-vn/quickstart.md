@@ -247,3 +247,4 @@ Có thể một tiến trình khác đang lắng nghe trên cổng 57206. Hãy d
 - [Máy chủ đầu tiên của bạn](./guides/getting-started/your-first-server.md) — xem kỹ hơn những gì đang diễn ra trong mẫu này
 - [Xây dựng phòng chat](./guides/build-a-chat-room.md) — thêm tính năng đẩy tin nhắn từ máy chủ đến client
 - [Gói tin hoạt động như thế nào](./concepts/how-packets-work.md) — giải thích các attribute của gói tin
+- [Giám sát với n12d](./guides/deployment/n12d-dashboard.md) — theo dõi máy chủ trực tiếp tại [n12d.ppnsys.com](https://n12d.ppnsys.com)

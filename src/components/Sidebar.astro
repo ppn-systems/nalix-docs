@@ -49,7 +49,7 @@ function getScopedSidebarItems(): { sectionLabel: string; items: NavItem[] } {
         {
           title: 'Getting Started',
           titles: { [locale]: t('nav.gettingStarted') },
-          items: startItems,
+          items: [...startItems, { title: t('nav.n12d'), href: 'https://n12d.ppnsys.com' }],
         },
         ...guideGroups,
       ],

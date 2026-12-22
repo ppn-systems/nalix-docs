@@ -10,6 +10,8 @@ export interface NavItem {
   slug?: string;
   /** Source markdown file path relative to locale folder */
   file?: string;
+  /** Link to another site, used in place of `slug` by sidebar-only items. */
+  href?: string;
   items?: NavItem[];
 }
 

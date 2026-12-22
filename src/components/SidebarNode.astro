@@ -77,6 +77,20 @@ const shouldOpenByDefault =
       ))}
     </div>
   </details>
+) : item.href ? (
+  <a
+    href={item.href}
+    class="nlx-nav-link"
+    target="_blank"
+    rel="noopener noreferrer"
+    data-nav-leaf
+    data-nav-title={label.toLowerCase()}
+  >
+    {label}
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left: 6px; flex-shrink: 0;">
+      <path d="M15 3h6v6M10 14 21 3M18 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5" />
+    </svg>
+  </a>
 ) : (
   <a
     href={localizePath(folderIndexSlug ?? '', locale)}
