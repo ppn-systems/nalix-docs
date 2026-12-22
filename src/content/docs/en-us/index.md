@@ -40,6 +40,10 @@ Nalix is a real-time TCP and UDP networking framework for .NET 10 and .NET 11. Y
 - [Securing Your Server](./guides/securing-your-server.md) — enable encryption and multiple transports
 - [Guides overview](./guides/index.md) — the full list
 
+## Monitor your server
+
+[n12d](https://n12d.ppnsys.com) is the official dashboard for Nalix servers: live metrics, health and history in the browser. See [Monitoring with n12d](./guides/deployment/n12d-dashboard.md) to connect yours.
+
 ## Concepts
 
 - [How Packets Work](./concepts/how-packets-work.md)

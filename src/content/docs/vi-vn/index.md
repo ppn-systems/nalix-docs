@@ -40,6 +40,10 @@ Nalix là framework mạng TCP và UDP thời gian thực cho .NET 10 và .NET 1
 - [Bảo mật máy chủ](./guides/securing-your-server.md) — bật mã hóa và nhiều transport
 - [Tổng quan hướng dẫn](./guides/index.md) — danh sách đầy đủ
 
+## Giám sát máy chủ
+
+[n12d](https://n12d.ppnsys.com) là dashboard chính thức của máy chủ Nalix: số liệu trực tiếp, sức khỏe và lịch sử ngay trong trình duyệt. Xem [Giám sát với n12d](./guides/deployment/n12d-dashboard.md) để kết nối máy chủ của bạn.
+
 ## Khái niệm
 
 - [Gói tin hoạt động như thế nào](./concepts/how-packets-work.md)

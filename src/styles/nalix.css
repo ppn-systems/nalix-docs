@@ -1090,6 +1090,19 @@ html[data-intro] .nlx-brand > span {
   text-underline-offset: 0.22em;
 }
 
+/* n12d card below the product grid */
+.nlx-home-n12d {
+  flex-flow: row wrap;
+  align-items: center;
+  margin-top: 20px;
+}
+
+.nlx-home-n12d__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
 /* Home Footer */
 .nlx-home-footer {
   margin-top: 16px;
@@ -1421,6 +1434,11 @@ details[open] > .nlx-nav-summary .nlx-nav-chevron {
   line-height: var(--prose-leading, 1.75);
   letter-spacing: -0.004em;
   color: var(--text-body);
+}
+
+.nlx-prose img {
+  max-width: 100%;
+  height: auto;
 }
 
 .nlx-prose h2 {

@@ -40,4 +40,5 @@ Các hướng dẫn này đi qua những mẫu thực tế, chạy được ngay
 
 - [Danh mục kiểm tra Production](./deployment/production-checklist.md) — cổng kiểm soát trước khi phát hành, kèm ví dụ minh họa
 - [Reverse Proxy & TLS Termination](./deployment/reverse-proxy-tls.md) — cấu hình HAProxy, Nginx, Cloudflare và PROXY Protocol v2
+- [Giám sát với n12d](./deployment/n12d-dashboard.md) — dashboard chính thức cho máy chủ đang chạy
 - [Hướng dẫn xử lý sự cố](./deployment/troubleshooting.md) — các vấn đề thường gặp và nơi nên kiểm tra trước

@@ -141,6 +141,8 @@ Trước khi đưa lên production, hãy đảm bảo bạn lấy được:
 - báo cáo dispatch
 - báo cáo limiter/gate khi cần thiết
 
+[Dashboard n12d](./n12d-dashboard.md) hiển thị trực tiếp các báo cáo này trong trình duyệt.
+
 Nếu việc gỡ lỗi cần đính kèm debugger chỉ để biết trạng thái cơ bản của hệ thống, thì khả năng quan sát vẫn còn quá yếu.
 
 ## 11. Kiểm tra riêng cho UDP
