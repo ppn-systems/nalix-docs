@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { remarkNalixDocs } from '../src/plugins/remark-nalix-docs';
+import { remarkNalixDocs, splitCodeForWrapping } from '../src/plugins/remark-nalix-docs';
 
 describe('remarkNalixDocs AST Transformations', () => {
   const plugin = remarkNalixDocs();
@@ -74,5 +74,43 @@ describe('remarkNalixDocs AST Transformations', () => {
     expect(node.data.hProperties.className).toContain('nlx-callout--warning');
     expect(node.children[0].type).toBe('html');
     expect(node.children[0].value).toContain('Thread Safety');
+  });
+
+  it('gives long code in tables break points and leaves short names whole', () => {
+    expect(splitCodeForWrapping('TimeoutMs')).toEqual(['TimeoutMs']);
+    expect(splitCodeForWrapping('CurrentDifficulty')).toEqual(['CurrentDifficulty']);
+    expect(splitCodeForWrapping('ArgumentOutOfRangeException')).toEqual(['Argument', 'OutOfRange', 'Exception']);
+    const long = 'BanEndpoint(IPAddress, TimeSpan)';
+    expect(splitCodeForWrapping(long).join('')).toBe(long);
+  });
+
+  const cell = (value: string) => ({ type: 'tableCell', children: [{ type: 'text', value }] });
+  const chartTree = (value: string): any => ({
+    type: 'root',
+    children: [
+      { type: 'leafDirective', name: 'bar-chart', attributes: { column: '2', better: 'higher', highlight: 'nalix' }, children: [] },
+      {
+        type: 'table',
+        children: [['Library', 'ops/s'], ['grpc', '500'], ['nalix-tcp', value]].map((row) => ({
+          type: 'tableRow',
+          children: row.map(cell),
+        })),
+      },
+    ],
+  });
+
+  it('draws a bar chart from the table that follows, best value first', () => {
+    const tree = chartTree('1,000 (±2%)');
+    plugin(tree, { path: '/workspace/src/content/docs/en-us/index.md' });
+    const html = tree.children[0].value;
+    expect(html).toContain('ops/s, higher is better');
+    expect(html.indexOf('nalix-tcp')).toBeLessThan(html.indexOf('grpc'));
+    expect(html).toContain('is-highlight');
+    expect(html).toContain('width:50.0%');
+    expect(tree.children[1].type).toBe('table');
+  });
+
+  it('refuses a chart column that is not numeric', () => {
+    expect(() => plugin(chartTree('fast'), { path: '/workspace/src/content/docs/en-us/index.md' })).toThrow('not a number');
   });
 });

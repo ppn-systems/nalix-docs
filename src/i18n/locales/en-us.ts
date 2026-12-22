@@ -85,6 +85,8 @@ export const enUs = {
   'doc.backToTop': 'Back to top',
   'doc.previous': 'Previous',
   'doc.next': 'Next',
+  'chart.lowerIsBetter': 'lower is better',
+  'chart.higherIsBetter': 'higher is better',
   'doc.copyCode': 'Copy',
   'doc.copiedCode': 'Copied',
   'doc.copyMarkdown': 'Copy Markdown',

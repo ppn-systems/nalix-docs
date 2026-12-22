@@ -55,3 +55,9 @@ package: Nalix.Codec          # Optional — only on package/API pages
 - A `title` starting lowercase fails the "enterprise title" test even if it is a type name — capitalize or rephrase.
 - An unclosed fence makes the rest of the file count as code and hides other violations; the test reports it at EOF.
 - Unquoted `description` containing `: ` breaks YAML parsing.
+
+## Bar charts
+
+`::bar-chart{column="3" better="lower" highlight="nalix"}` directly above a table draws that column (counted from 1) as a bar chart, best value first; `better` is `lower` or `higher`, and `highlight` colors the rows whose first cell starts with that text. The numbers come from the table, so never write them twice. Example: `benchmarks/network-comparison.md`.
+
+After changing `src/plugins/remark-nalix-docs.ts`, delete `node_modules/.astro/data-store.json` before `npm run build`: Astro reuses the cached HTML of pages whose text did not change.

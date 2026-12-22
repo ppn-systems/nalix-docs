@@ -99,6 +99,8 @@ benchmarks/run-comparison.sh        # Linux/macOS
 
 ### Latency — 32 B payload, 1 client, sequential request/response
 
+::bar-chart{column="3" better="lower" highlight="nalix"}
+
 | Library | mean (µs) | p50 (µs) | p90 (µs) | p99 (µs) | p99.9 (µs) | run spread (p50) | server alloc/op (B) |
 |:--|--:|--:|--:|--:|--:|--:|--:|
 | raw-tcp | 43.8 | 28.5 | 89.3 | 118.4 | 245.1 | ±30.6% | 144 |
@@ -132,6 +134,8 @@ benchmarks/run-comparison.sh        # Linux/macOS
 | magiconion-hub | 106.2 | 97.7 | 150.4 | 246.0 | 845.2 | ±7.6% | 1192 |
 
 ### Throughput — 32 B payload, N clients closed-loop (ops/s, median of runs)
+
+::bar-chart{column="4" better="higher" highlight="nalix"}
 
 | Library | 1 client | 16 clients | 64 clients |
 |:--|--:|--:|--:|

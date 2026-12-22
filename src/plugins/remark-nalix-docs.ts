@@ -1,5 +1,5 @@
 import { visit } from 'unist-util-visit';
-import { DEFAULT_LOCALE, resolveLocaleCode, type LocaleCode } from '../i18n';
+import { DEFAULT_LOCALE, resolveLocaleCode, useTranslations, type LocaleCode } from '../i18n';
 import { resolveMarkdownHref } from '../utils/docs';
 
 const CALLOUT_DEFAULT_TITLES: Record<string, Record<LocaleCode, string>> = {
@@ -51,6 +51,67 @@ function extractFileInfo(filePath: string | undefined): { locale: LocaleCode; re
   };
 }
 
+/** Longer names than this get break points in table cells; shorter ones stay on one line. */
+const MAX_UNBROKEN_CODE = 20;
+const MIN_CODE_CHUNK = 8;
+
+/** Splits a long identifier where a reader expects it: after `.`, `(`, `<`, `,`, `_`, `/` or before a capital. */
+export function splitCodeForWrapping(code: string): string[] {
+  const chunks: string[] = [];
+  for (const word of code.split(/(?<= )/)) {
+    if (word.trimEnd().length <= MAX_UNBROKEN_CODE) {
+      chunks.push(word);
+      continue;
+    }
+    let chunk = '';
+    let left = word.length;
+    for (const part of word.split(/(?<=[.(<,_/])|(?<=[a-z0-9])(?=[A-Z])/)) {
+      if (chunk.length >= MIN_CODE_CHUNK && left >= MIN_CODE_CHUNK) {
+        chunks.push(chunk);
+        chunk = '';
+      }
+      chunk += part;
+      left -= part.length;
+    }
+    chunks.push(chunk);
+  }
+  return chunks;
+}
+
+function plainText(node: any): string {
+  return typeof node.value === 'string' ? node.value : (node.children ?? []).map(plainText).join('');
+}
+
+/**
+ * `::bar-chart{column="3" better="lower" highlight="nalix"}` draws one column (counted from 1) of the table
+ * that follows it, best value first. The table stays the only place where the numbers are written.
+ */
+function renderBarChart(attributes: Record<string, string>, table: any, locale: LocaleCode): string {
+  const column = Number(attributes.column) - 1;
+  const lower = attributes.better === 'lower';
+  const [header, ...body] = table.children;
+  const rows = body
+    .map((row: any) => {
+      const text = plainText(row.children[column]).replace(/\s*\(.*\)$/, '').trim();
+      return { label: plainText(row.children[0]).trim(), text, value: Number(text.replace(/,/g, '')) };
+    })
+    .sort((a: any, b: any) => (lower ? a.value - b.value : b.value - a.value));
+  const bad = rows.find((row: any) => !Number.isFinite(row.value));
+  if (bad) throw new Error(`bar-chart: "${bad.text}" (${bad.label}) is not a number`);
+
+  const max = Math.max(...rows.map((row: any) => row.value));
+  const title = `${plainText(header.children[column]).trim()}, ${useTranslations(locale)(lower ? 'chart.lowerIsBetter' : 'chart.higherIsBetter')}`;
+  const bars = rows
+    .map((row: any) => {
+      const own = attributes.highlight && row.label.startsWith(attributes.highlight);
+      const width = ((row.value / max) * 100).toFixed(1);
+      return `<div class="nlx-bars__row${own ? ' is-highlight' : ''}"><span class="nlx-bars__label">${escapeHtml(row.label)}</span><span class="nlx-bars__track"><span class="nlx-bars__bar" style="width:${width}%"></span></span><span class="nlx-bars__value">${escapeHtml(row.text)}</span></div>`;
+    })
+    .join('');
+  // The table right below holds the same numbers for assistive technology.
+  return `<figure class="nlx-bars" aria-hidden="true"><figcaption>${escapeHtml(title)}</figcaption>${bars}</figure>`;
+}
+
 export function remarkNalixDocs() {
   return (tree: any, file: any) => {
     const { locale, relFile } = extractFileInfo(file?.path || file?.history?.[0]);
@@ -84,7 +145,31 @@ export function remarkNalixDocs() {
         return;
       }
 
-      // 4. Transform :::note[Title] ... ::: container directives into admonition callouts
+      // 4. Break points for long code in table cells
+      if (node.type === 'tableCell') {
+        visit(node, 'inlineCode', (code: any) => {
+          const chunks = splitCodeForWrapping(code.value);
+          if (chunks.length < 2) return;
+          code.data = {
+            ...code.data,
+            hChildren: chunks.flatMap((value, i) => [
+              ...(i ? [{ type: 'element', tagName: 'wbr', properties: {}, children: [] }] : []),
+              { type: 'text', value },
+            ]),
+          };
+        });
+        return;
+      }
+
+      // 5. Draw ::bar-chart{...} from the table that follows it
+      if (node.type === 'leafDirective' && node.name === 'bar-chart' && parent && typeof index === 'number') {
+        const table = parent.children[index + 1];
+        if (table?.type !== 'table') throw new Error(`bar-chart in ${relFile} must be directly above a table`);
+        parent.children[index] = { type: 'html', value: renderBarChart(node.attributes ?? {}, table, locale) };
+        return;
+      }
+
+      // 6. Transform :::note[Title] ... ::: container directives into admonition callouts
       if (node.type === 'containerDirective') {
         const rawKind = (node.name || 'note').toLowerCase();
         const kind = CALLOUT_DEFAULT_TITLES[rawKind] ? rawKind : 'note';
