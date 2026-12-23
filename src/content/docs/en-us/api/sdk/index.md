@@ -11,7 +11,7 @@ package: Nalix.SDK
 `Nalix.SDK` is the client-side transport and protocol package for Nalix. It provides concrete client sessions (`TcpSession`, `DatagramSession`, `WebSocketSession`), an abstract/interface session contract (`TransportSession` / `ITransportSession`), X25519 handshakes with TOFU/pinning and Proof-of-Work solving, 0-RTT session resumption, HKDF key rotation (`RekeyAsync`), correlated request/response helpers (`RequestAsync` / `TryRequestAsync`), streaming (`StreamAsync` / `RequestWithStreamAsync`), and source-generated RPC client proxies (`CreateRpcClient<T>`).
 
 :::important[Client-Side Package Only]
-`Nalix.SDK` is designed exclusively for client applications (desktop, mobile, Unity, Godot, Blazor WASM, console clients). Server applications should use `Nalix.Hosting`, `Nalix.Runtime`, and `Nalix.Network`.
+`Nalix.SDK` is designed exclusively for client applications (desktop, mobile, Godot, Blazor WASM, console clients). Server applications should use `Nalix.Hosting`, `Nalix.Runtime`, and `Nalix.Network`. Unity cannot use the SDK, because it does not run .NET 10: see [Clients Outside .NET](../../guides/native-clients/index.md).
 :::
 
 ## Source Mapping
@@ -70,7 +70,7 @@ flowchart TD
 - [Subscriptions (On&lt;TPacket&gt;, CompositeSubscription)](./subscriptions.md): Strongly-typed packet subscriptions.
 
 ### Utilities & Options
-- [Thread Dispatching (IThreadDispatcher, InlineDispatcher)](./thread-dispatching.md): UI/main-thread marshalling for Unity, MAUI, WPF, and Godot.
+- [Thread Dispatching (IThreadDispatcher, InlineDispatcher)](./thread-dispatching.md): UI/main-thread marshalling for MAUI, WPF, and Godot.
 - [Protocol String Extensions (ToDisplayString)](./protocol-string-extensions.md): Human-readable UI descriptions for `ProtocolReason` and `ProtocolAdvice`.
 - [Session Diagnostics](./diagnostics.md): Client lifecycle and error observability patterns, `DiagnosticsEvents`, and `SdkTelemetry` tracing and metrics.
 - [Transport Options](../options/sdk/transport-options.md)

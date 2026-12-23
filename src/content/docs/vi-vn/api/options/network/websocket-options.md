@@ -44,7 +44,7 @@ Trình duyệt gắn header `Origin` vào mọi yêu cầu nâng cấp WebSocket
 
 - Khớp chính xác về scheme, host và port. Scheme và host được so sánh không phân biệt hoa thường, và dấu `/` ở cuối bị bỏ qua. `https://app.example.com` **không** khớp với `http://app.example.com`, `https://app.example.com:8443` hay `https://evil.app.example.com`.
 - Không có ký tự đại diện. `*` không có ý nghĩa đặc biệt; hãy liệt kê tường minh từng origin.
-- Yêu cầu không có `Origin` chỉ được chấp nhận khi `AllowMissingOrigin = true`. Client native (SDK Nalix, console/MAUI/Unity) không gửi header này. Hãy đặt thành `false` cho các triển khai chỉ dành cho trình duyệt.
+- Yêu cầu không có `Origin` chỉ được chấp nhận khi `AllowMissingOrigin = true`. Client native (SDK Nalix, console/MAUI) không gửi header này. Hãy đặt thành `false` cho các triển khai chỉ dành cho trình duyệt.
 - Yêu cầu bị từ chối nhận `HTTP/1.1 403 Forbidden` và socket bị đóng. Không có kết nối hay phiên nào được tạo. Listener ghi cảnh báo chẩn đoán `NW.ws:origin` (`ws-origin-rejected`) kèm origin và endpoint từ xa.
 
 Mặc định (`AllowedOrigins` rỗng) giữ hành vi chấp nhận tất cả như cũ để tương thích ngược. Listener ghi cảnh báo `ws-origin-check-disabled` khi khởi động trong trường hợp đó. Hãy đặt `AllowedOrigins` trong mọi triển khai mà trình duyệt có thể truy cập được.

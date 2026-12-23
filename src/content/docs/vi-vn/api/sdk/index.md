@@ -11,7 +11,7 @@ package: Nalix.SDK
 `Nalix.SDK` là gói transport và giao thức phía client của Nalix. Nó cung cấp các phiên client cụ thể (`TcpSession`, `DatagramSession`, `WebSocketSession`), một contract phiên trừu tượng/interface (`TransportSession` / `ITransportSession`), handshake X25519 với TOFU/ghim khóa và giải Proof-of-Work, tiếp tục phiên 0-RTT, xoay khóa HKDF (`RekeyAsync`), các helper yêu cầu/phản hồi có ghép cặp (`RequestAsync` / `TryRequestAsync`), streaming (`StreamAsync` / `RequestWithStreamAsync`), và các RPC client proxy được sinh từ mã nguồn (`CreateRpcClient<T>`).
 
 :::important[Chỉ dành cho gói phía client]
-`Nalix.SDK` chỉ được thiết kế cho ứng dụng client (desktop, mobile, Unity, Godot, Blazor WASM, console client). Ứng dụng server nên dùng `Nalix.Hosting`, `Nalix.Runtime` và `Nalix.Network`.
+`Nalix.SDK` chỉ được thiết kế cho ứng dụng client (desktop, mobile, Godot, Blazor WASM, console client). Ứng dụng server nên dùng `Nalix.Hosting`, `Nalix.Runtime` và `Nalix.Network`. Unity không dùng được SDK vì không chạy .NET 10: xem [Client ngoài .NET](../../guides/native-clients/index.md).
 :::
 
 ## Ánh xạ mã nguồn
@@ -70,7 +70,7 @@ flowchart TD
 - [Subscriptions (On&lt;TPacket&gt;, CompositeSubscription)](./subscriptions.md): Đăng ký gói tin có kiểu rõ ràng.
 
 ### Tiện ích & tùy chọn
-- [Thread Dispatching (IThreadDispatcher, InlineDispatcher)](./thread-dispatching.md): Chuyển luồng về main thread/UI cho Unity, MAUI, WPF và Godot.
+- [Thread Dispatching (IThreadDispatcher, InlineDispatcher)](./thread-dispatching.md): Chuyển luồng về main thread/UI cho MAUI, WPF và Godot.
 - [Protocol String Extensions (ToDisplayString)](./protocol-string-extensions.md): Mô tả dễ đọc cho `ProtocolReason` và `ProtocolAdvice` trên giao diện.
 - [Session Diagnostics](./diagnostics.md): Các mẫu quan sát vòng đời và lỗi phía client, `DiagnosticsEvents`, cùng tracing và metrics của `SdkTelemetry`.
 - [Transport Options](../options/sdk/transport-options.md)

@@ -12,7 +12,7 @@ section: Guides
 These pages describe version 0.3.0, which targets Nalix 14.4.5.
 
 :::tip[Writing the client in .NET?]
-Use `Nalix.SDK` instead, also for Blazor, Unity and Godot: see [Client Sessions](../networking/connecting-clients.md).
+Use `Nalix.SDK` instead, also for Blazor and Godot: see [Client Sessions](../networking/connecting-clients.md). Unity is the exception: it does not run .NET 10, which the SDK needs, so it has to call the [C library](./c.md).
 :::
 
 ## Choose a client

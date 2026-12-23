@@ -12,7 +12,7 @@ section: Guides
 Các trang này mô tả phiên bản 0.3.0, dành cho Nalix 14.4.5.
 
 :::tip[Bạn viết client bằng .NET?]
-Hãy dùng `Nalix.SDK`, kể cả với Blazor, Unity và Godot: xem [Phiên kết nối Client](../networking/connecting-clients.md).
+Hãy dùng `Nalix.SDK`, kể cả với Blazor và Godot: xem [Phiên kết nối Client](../networking/connecting-clients.md). Unity là ngoại lệ: nó không chạy .NET 10 mà SDK cần, nên phải gọi [thư viện C](./c.md).
 :::
 
 ## Chọn client
