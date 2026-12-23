@@ -6,6 +6,8 @@ section: Guides
 
 This guide walks through creating, configuring, and connecting a client session using `Nalix.SDK`. It focuses on the actual SDK surface in the current source tree: `TransportOptions`, `TcpSession`, `DatagramSession`, and the transport extension methods built on top of them.
 
+For a client in TypeScript, Rust or C, see [Clients Outside .NET](../native-clients/index.md).
+
 If you haven't yet, start with [Your First Server](../getting-started/your-first-server.md) — it covers the simpler `session.RequestAsync<T>()` path this guide builds on.
 
 :::danger[Security Warning]

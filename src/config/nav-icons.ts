@@ -12,6 +12,7 @@ export const NAV_ICONS: Record<string, string> = {
     '<rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="15" y="15" width="6" height="6" rx="1.5"/><path d="M9 6h3a3 3 0 0 1 3 3v6"/>',
   Networking:
     '<circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="19" r="2.2"/><circle cx="19" cy="19" r="2.2"/><path d="M12 7.2v4.3M12 11.5 6.4 17M12 11.5 17.6 17"/>',
+  'Clients Outside .NET': '<path d="m8 6-6 6 6 6M16 6l6 6-6 6M13.5 4l-3 16"/>',
   Extensibility:
     '<rect x="3" y="14" width="7" height="7" rx="1.2"/><rect x="14" y="14" width="7" height="7" rx="1.2"/><rect x="3" y="3" width="7" height="7" rx="1.2"/><path d="M17.5 3v7M14 6.5h7"/>',
   'Deployment & Operations':

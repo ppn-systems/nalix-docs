@@ -37,7 +37,7 @@ Trang này giải thích cách `SerializeFormatterGenerator`, `LiteSerializer` v
 Nalix không dùng reflection lúc chạy hay `System.Reflection.Emit` để tuần tự hóa đối tượng. Thay vào đó, `SerializeFormatterGenerator` kiểm tra các kiểu được đánh dấu `[GenerateFormatter]` ngay lúc biên dịch:
 
 1. **`SerializeLayout.Explicit` (mặc định cho `[SerializePackable(SerializeLayout.Explicit)]`)**:
-   - Chỉ các trường và thuộc tính có `[SerializeOrder(n)]` (hoặc `[SerializeHeader]`) được tuần tự hóa, sắp xếp theo thứ tự tăng dần của `Order`.
+   - Các trường và thuộc tính có `[SerializeOrder(n)]` (hoặc `[SerializeHeader]`) được tuần tự hóa theo thứ tự tăng dần của `Order`. Thành viên public và internal không có attribute cũng được tuần tự hóa, sau tất cả thành viên có thứ tự; hãy loại chúng bằng `[SerializeIgnore]`.
    - `PacketBase<TSelf>` đặt `Header` (`PacketHeader`) ở vị trí `0` qua `[SerializeHeader(0)]`. Các trường người dùng trong lớp con của `PacketBase<TSelf>` cũng bắt đầu `[SerializeOrder]` từ `0` (trình sinh luôn đặt `Header` lên đầu trước các thành viên người dùng).
    - Thành viên công khai không có `[SerializeOrder]` hoặc `[SerializeIgnore]` sẽ kích hoạt cảnh báo analyzer **`NALIX013`**.
 2. **`SerializeLayout.Sequential` (`[SerializePackable(SerializeLayout.Sequential)]`)**:

@@ -49,6 +49,8 @@ dotnet add package Nalix.SDK
 
 `Nalix.SDK` tham chiếu bắc cầu đến `Nalix.Codec`, `Nalix.Environment` và `Nalix.Abstractions`.
 
+Client viết bằng TypeScript, Rust hoặc C không dùng NuGet: xem [Client ngoài .NET](./guides/native-clients/index.md).
+
 ### Contract dùng chung
 
 Nếu định nghĩa gói tin của bạn nằm trong một assembly riêng:

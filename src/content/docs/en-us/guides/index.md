@@ -25,6 +25,14 @@ These guides walk through real, runnable samples — start with the one closest 
 - [UDP Security Guide](./networking/datagram-security.md) — secure session handover for UDP
 - [Idle Timeout Configuration](./networking/idle-timeout-configuration.md) — tuning connection timeouts
 
+## Clients outside .NET
+
+- [Overview](./native-clients/index.md) — choosing a client and preparing the server
+- [NxProto](./native-clients/nxproto.md) — generating packet code from your C# contracts
+- [TypeScript Client](./native-clients/typescript.md) — web pages and Node.js
+- [Rust Client](./native-clients/rust.md) — TCP and WebSocket from Rust
+- [C Library](./native-clients/c.md) — C, C++ and every language that can call C
+
 ## Extensibility
 
 - [Custom Middleware Guide](./extensibility/custom-middleware.md) — building your own pipeline components

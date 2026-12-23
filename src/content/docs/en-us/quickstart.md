@@ -248,3 +248,4 @@ Another process may already be listening on 57206. Stop it, or change the port i
 - [Build a Chat Room](./guides/build-a-chat-room.md) — add server-to-client push messaging
 - [How Packets Work](./concepts/how-packets-work.md) — the packet attributes explained
 - [Monitoring with n12d](./guides/deployment/n12d-dashboard.md) — watch your server live at [n12d.ppnsys.com](https://n12d.ppnsys.com)
+- [Clients Outside .NET](./guides/native-clients/index.md) — connect from TypeScript, Rust or C
