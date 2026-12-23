@@ -147,6 +147,42 @@ export const NAVIGATION_TREE: NavItem[] = [
         ]
       },
       {
+        "title": "Clients Outside .NET",
+        "titles": { "vi-vn": "Client ngoài .NET" },
+        "items": [
+          {
+            "title": "Overview",
+            "titles": { "vi-vn": "Tổng quan" },
+            "slug": "guides/native-clients",
+            "file": "guides/native-clients/index.md"
+          },
+          {
+            "title": "NxProto",
+            "titles": { "vi-vn": "NxProto" },
+            "slug": "guides/native-clients/nxproto",
+            "file": "guides/native-clients/nxproto.md"
+          },
+          {
+            "title": "TypeScript Client",
+            "titles": { "vi-vn": "Client TypeScript" },
+            "slug": "guides/native-clients/typescript",
+            "file": "guides/native-clients/typescript.md"
+          },
+          {
+            "title": "Rust Client",
+            "titles": { "vi-vn": "Client Rust" },
+            "slug": "guides/native-clients/rust",
+            "file": "guides/native-clients/rust.md"
+          },
+          {
+            "title": "C Library",
+            "titles": { "vi-vn": "Thư viện C" },
+            "slug": "guides/native-clients/c",
+            "file": "guides/native-clients/c.md"
+          }
+        ]
+      },
+      {
         "title": "Extensibility",
         "titles": { "vi-vn": "Mở rộng hệ thống" },
         "items": [

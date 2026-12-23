@@ -49,6 +49,8 @@ dotnet add package Nalix.SDK
 
 `Nalix.SDK` transitively references `Nalix.Codec`, `Nalix.Environment`, and `Nalix.Abstractions`.
 
+Clients in TypeScript, Rust or C do not use NuGet: see [Clients Outside .NET](./guides/native-clients/index.md).
+
 ### Shared contracts
 
 If your packet definitions live in a separate assembly:

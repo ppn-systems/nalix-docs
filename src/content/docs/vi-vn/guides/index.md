@@ -25,6 +25,14 @@ Các hướng dẫn này đi qua những mẫu thực tế, chạy được ngay
 - [Hướng dẫn Bảo mật UDP](./networking/datagram-security.md) — bàn giao phiên an toàn cho UDP
 - [Cấu hình thời gian chờ kết nối rỗi](./networking/idle-timeout-configuration.md) — tinh chỉnh timeout kết nối
 
+## Client ngoài .NET
+
+- [Tổng quan](./native-clients/index.md) — chọn client và chuẩn bị máy chủ
+- [NxProto](./native-clients/nxproto.md) — sinh mã gói tin từ contract C#
+- [Client TypeScript](./native-clients/typescript.md) — trang web và Node.js
+- [Client Rust](./native-clients/rust.md) — TCP và WebSocket từ Rust
+- [Thư viện C](./native-clients/c.md) — C, C++ và mọi ngôn ngữ gọi được C
+
 ## Mở rộng
 
 - [Hướng dẫn Tùy chỉnh Middleware](./extensibility/custom-middleware.md) — xây dựng các thành phần pipeline của riêng bạn

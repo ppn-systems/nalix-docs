@@ -6,12 +6,16 @@ section: Concepts
 
 This document defines the wire format used by the Nalix framework for packet serialization. It is intended for developers implementing Nalix SDKs in languages other than C# (e.g., Rust, Go, TypeScript).
 
+:::tip[Clients that already exist]
+For TypeScript, Rust, C and every language that can call C, use [Nalix Native](../../guides/native-clients/index.md). Its generator [NxProto](../../guides/native-clients/nxproto.md) writes this format for you.
+:::
+
 ---
 
 ## 1. Core Principles
 
 - **Byte Order**: Always **Little-Endian** for all numeric types.
-- **Alignment**: No padding or alignment is added between fields. Data is tightly packed.
+- **Alignment**: No padding or alignment is added between fields. Data is tightly packed. The exception is a struct or tuple that Nalix copies from memory, see [Value Tuples](#value-tuples).
 - **Sentinel Values**:
   - `Null` is represented by `-1` (0xFFFFFFFF) in length prefixes.
   - `Empty` is represented by `0` (0x00000000).
@@ -42,7 +46,7 @@ All fixed-size primitives are written bit-for-bit using their standard represent
 | :--- | :--- | :--- |
 | `Guid` | 16 | .NET internal: `[Data1:int32][Data2:int16][Data3:int16][Data4:8 bytes]`. |
 | `decimal` | 16 | Four 32-bit integers: `[lo][mid][hi][flags]`. |
-| `DateTimeOffset` | 16 | `[DateTime:8 bytes][OffsetTicks:8 bytes]`. |
+| `DateTimeOffset` | 16 | `[UtcTicks:int64][OffsetMinutes:int16][Zeros:6 bytes]`. |
 
 ---
 
@@ -50,9 +54,12 @@ All fixed-size primitives are written bit-for-bit using their standard represent
 
 ### Value Tuples
 
-`ValueTuple<T1, T2, ...>` and C# Tuples `(a, b)` are serialized as a sequence of their components without any headers or metadata.
+`ValueTuple<T1, T2, ...>` and C# Tuples `(a, b)` have no header or metadata. The format depends on their elements:
 
-- **Format**: `[Element 0][Element 1]...[Element N]`
+- **At least one element is not unmanaged**, such as `(int, string)`: `[Element 0][Element 1]...[Element N]`
+- **All elements are unmanaged**, such as `(int, bool, int)`: the memory of the tuple as .NET lays it out, which can move larger elements to the front and adds padding. `(1, true, 2)` is 12 bytes: `1`, `2`, `true` and 3 bytes of padding.
+
+For contracts shared with other languages, prefer a struct with `[GenerateFormatter]`: its members are written one by one without padding.
 
 ### Memory<`T`> and ReadOnlyMemory<`T`>
 
@@ -63,11 +70,11 @@ Only unmanaged element types are supported for direct memory serialization.
 
 ### Date and Time
 
-Temporal types are serialized as 64-bit signed integers representing **Ticks** (1 tick = 100ns since 0001-01-01).
+Times are counted in **ticks** of 100 ns. For `DateTime`, they start at 0001-01-01.
 
 | Type | Bytes | Description |
 | :--- | :--- | :--- |
-| `DateTime` | 8 | Total ticks. |
+| `DateTime` | 8 | Ticks in the lower 62 bits, `Kind` in the upper two: `0` unspecified, `1` UTC, `2` local. |
 | `TimeSpan` | 8 | Duration in ticks. |
 | `DateOnly` | 4 | Days since epoch (Int32). |
 | `TimeOnly` | 8 | Ticks since midnight (Int64). |
@@ -97,11 +104,10 @@ Nalix uses a **1-byte presence flag** to handle optional data for types that don
 
 ### Nullable Reference Types (Class Fields)
 
-When a class member is a reference type (e.g., `public MyClass? Item { get; set; }`):
+When a class member is another class with `[GenerateFormatter]` (e.g., `public MyClass Item { get; set; }`):
 
-- **Format**: `[Presence:byte][ObjectData...]`
-  - `0x00`: Null reference.
-  - `0x01`: Instance present (followed by recursive serialization of the object).
+- **Format**: `[ObjectData...]`, the members of the object without a presence flag.
+- `null` cannot be written: serialization throws. Always assign an instance.
 
 ---
 
@@ -130,20 +136,19 @@ If the element type `T` is **Unmanaged** or an **Enum**, Nalix uses a "Fast-Path
 
 ## 7. Complex Type Layout
 
-### Automatic Layout (`[SerializePackable]`)
+### Member Order
 
-Fields are sorted at compile-time/warmup to minimize memory gaps. A parser must reproduce this order:
+The source generator writes members in the same order for every `SerializeLayout`. A parser must reproduce it:
 
-1. **Headers**: Fields with `[SerializeHeader(Order)]`. Sorted by `Order` ascending.
-2. **Body**: Remaining fields sorted by **Type Size (Descending)**.
-   - *Primitives*: Fixed size (1, 2, 4, 8, 16).
-   - *Reference Types*: Treated as 8 bytes (pointer-size).
-   - *Enums*: Size of underlying type.
-3. **Tie-breaker**: If sizes are equal, use **Declaration Order** (sequential discovery from derived to base).
+1. **Headers**: Members with `[SerializeHeader(Order)]`, by `Order` ascending. In a packet this is the 6-byte header.
+2. **Ordered members**: Members with `[SerializeOrder(Order)]`, by `Order` ascending.
+3. **Remaining members**: Public and internal members without an order, in declaration order, base classes first.
+
+Members with `[SerializeIgnore]` are left out. Members are never sorted by size.
 
 ### Explicit Layout (`SerializeLayout.Explicit`)
 
-Fields are written strictly in ascending order of their `[SerializeOrder(Order)]` attribute value.
+The order on the wire is the one above. What this layout adds is the analyzer warning `NALIX013` for a member without `[SerializeOrder]`, so the order does not depend on where a member is declared.
 
 ---
 

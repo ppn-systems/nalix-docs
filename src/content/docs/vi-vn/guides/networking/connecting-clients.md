@@ -6,6 +6,8 @@ section: Guides
 
 Hướng dẫn này trình bày cách tạo, cấu hình và kết nối một phiên client bằng `Nalix.SDK`. Nó tập trung vào bề mặt SDK thực tế trong cây mã nguồn hiện tại: `TransportOptions`, `TcpSession`, `DatagramSession` và các extension method của transport được xây dựng trên chúng.
 
+Với client viết bằng TypeScript, Rust hoặc C, xem [Client ngoài .NET](../native-clients/index.md).
+
 Nếu bạn chưa làm, hãy bắt đầu với [Máy chủ đầu tiên](../getting-started/your-first-server.md) — trang đó đề cập đến đường `session.RequestAsync<T>()` đơn giản hơn mà hướng dẫn này xây dựng trên đó.
 
 :::danger[Cảnh báo bảo mật]

@@ -37,7 +37,7 @@ This page explains how `SerializeFormatterGenerator`, `LiteSerializer`, and `For
 Nalix does not use runtime reflection or `System.Reflection.Emit` to serialize objects. Instead, `SerializeFormatterGenerator` inspects types marked with `[GenerateFormatter]` at compile time:
 
 1. **`SerializeLayout.Explicit` (Default for `[SerializePackable(SerializeLayout.Explicit)]`)**:
-   - Only fields and properties annotated with `[SerializeOrder(n)]` (or `[SerializeHeader]`) are serialized, sorted in ascending order of `Order`.
+   - Fields and properties annotated with `[SerializeOrder(n)]` (or `[SerializeHeader]`) are serialized in ascending order of `Order`. Public and internal members without the attribute are serialized too, after all ordered ones; exclude them with `[SerializeIgnore]`.
    - `PacketBase<TSelf>` places `Header` (`PacketHeader`) at order `0` via `[SerializeHeader(0)]`. User fields on `PacketBase<TSelf>` subclasses also start their `[SerializeOrder]` at `0` (the generator always emits `Header` first before user members).
    - Public members without `[SerializeOrder]` or `[SerializeIgnore]` trigger analyzer warning **`NALIX013`**.
 2. **`SerializeLayout.Sequential` (`[SerializePackable(SerializeLayout.Sequential)]`)**:
