@@ -44,7 +44,7 @@ Browsers attach an `Origin` header to every WebSocket upgrade, and any page the 
 
 - The match is exact on scheme, host and port. Scheme and host compare case-insensitively, and a trailing `/` is ignored. `https://app.example.com` does **not** match `http://app.example.com`, `https://app.example.com:8443` or `https://evil.app.example.com`.
 - There is no wildcard. `*` is not special; list every origin explicitly.
-- A request without `Origin` is accepted only if `AllowMissingOrigin = true`. Native clients (the Nalix SDK, console/MAUI/Unity) send none. Set it to `false` for browser-only deployments.
+- A request without `Origin` is accepted only if `AllowMissingOrigin = true`. Native clients (the Nalix SDK, console/MAUI) send none. Set it to `false` for browser-only deployments.
 - A rejected request gets `HTTP/1.1 403 Forbidden` and the socket is closed. No connection or session is created. The listener writes a `NW.ws:origin` warning diagnostic (`ws-origin-rejected`) with the origin and remote endpoint.
 
 The default (`AllowedOrigins` empty) keeps the legacy accept-everything behaviour for backward compatibility. The listener writes a `ws-origin-check-disabled` warning at startup in that case. Set `AllowedOrigins` in any deployment that browsers can reach.

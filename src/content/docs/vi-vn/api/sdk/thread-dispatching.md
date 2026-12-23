@@ -8,7 +8,7 @@ package: Nalix.SDK
 **Namespace:** `Nalix.SDK`  
 **Assembly:** `Nalix.SDK`
 
-`IThreadDispatcher` trừu tượng hóa cách các callback từ luồng nhận mạng chạy nền được lên lịch sang luồng đích của ứng dụng (chẳng hạn vòng lặp chính của Unity, luồng chính của Godot, `Dispatcher` của WPF/WinUI hoặc `MainThread` của MAUI).
+`IThreadDispatcher` trừu tượng hóa cách các callback từ luồng nhận mạng chạy nền được lên lịch sang luồng đích của ứng dụng (chẳng hạn luồng chính của Godot, `Dispatcher` của WPF/WinUI hoặc `MainThread` của MAUI).
 
 ## Ánh xạ mã nguồn
 
@@ -40,15 +40,15 @@ public sealed class InlineDispatcher : IThreadDispatcher
 
 ## Triển khai `IThreadDispatcher` cho engine game và UI
 
-### Unity (`SynchronizationContext` / hàng đợi luồng chính)
+### Godot (hàng đợi luồng chính)
 
 ```csharp
 using System;
 using System.Collections.Concurrent;
+using Godot;
 using Nalix.SDK;
-using UnityEngine;
 
-public sealed class UnityMainThreadDispatcher : MonoBehaviour, IThreadDispatcher
+public sealed partial class GodotMainThreadDispatcher : Node, IThreadDispatcher
 {
     private readonly ConcurrentQueue<Action> _queue = new();
 
@@ -60,7 +60,7 @@ public sealed class UnityMainThreadDispatcher : MonoBehaviour, IThreadDispatcher
         }
     }
 
-    private void Update()
+    public override void _Process(double delta)
     {
         while (_queue.TryDequeue(out Action? action))
         {

@@ -8,7 +8,7 @@ package: Nalix.SDK
 **Namespace:** `Nalix.SDK`  
 **Assembly:** `Nalix.SDK`
 
-`IThreadDispatcher` abstracts how callbacks from background network receive threads are scheduled onto an application's target thread (such as the Unity main loop, Godot main thread, WPF/WinUI `Dispatcher`, or MAUI `MainThread`).
+`IThreadDispatcher` abstracts how callbacks from background network receive threads are scheduled onto an application's target thread (such as the Godot main thread, WPF/WinUI `Dispatcher`, or MAUI `MainThread`).
 
 ## Source Mapping
 
@@ -40,15 +40,15 @@ public sealed class InlineDispatcher : IThreadDispatcher
 
 ## Implementing `IThreadDispatcher` for Game & UI Engines
 
-### Unity (`SynchronizationContext` / Main Thread Queue)
+### Godot (Main Thread Queue)
 
 ```csharp
 using System;
 using System.Collections.Concurrent;
+using Godot;
 using Nalix.SDK;
-using UnityEngine;
 
-public sealed class UnityMainThreadDispatcher : MonoBehaviour, IThreadDispatcher
+public sealed partial class GodotMainThreadDispatcher : Node, IThreadDispatcher
 {
     private readonly ConcurrentQueue<Action> _queue = new();
 
@@ -60,7 +60,7 @@ public sealed class UnityMainThreadDispatcher : MonoBehaviour, IThreadDispatcher
         }
     }
 
-    private void Update()
+    public override void _Process(double delta)
     {
         while (_queue.TryDequeue(out Action? action))
         {
